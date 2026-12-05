@@ -77,6 +77,13 @@
   .visits .days div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;font-size:.68rem;color:var(--muted);height:100%}
   .visits .days i{display:block;width:70%;background:#5f7a5a;border-radius:4px 4px 0 0;min-height:2px}
   .visits .days div.hoy i{background:var(--gold)}
+  .visits.ventas{background:linear-gradient(135deg,#241d12,#15110c);border-color:#8a6a3a}
+  .visits .lbl small{color:var(--muted);font-size:.8rem}
+  .visits .funnel{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .visits .funnel div{background:#0f0c08;border:1px solid #3a2f20;border-radius:12px;padding:10px 6px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px}
+  .visits .funnel b{font-family:"Cormorant Garamond",serif;font-size:2.6rem;line-height:1;color:var(--gold2)}
+  .visits .funnel .ic{font-size:1.2rem}.visits .funnel .t{font-size:.85rem;font-weight:600;line-height:1.15}
+  .visits .funnel small{color:var(--muted);font-size:.72rem}
   .visits small.err{color:var(--muted);font-size:.8rem}
   .cathead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;flex-wrap:wrap}
   .cathead h1{font-family:"Cormorant Garamond",serif;color:var(--gold2);font-size:1.9rem;letter-spacing:.06em}
@@ -204,6 +211,7 @@
 
   <section id="pick" hidden>
     <div class="visits" id="visits" hidden></div>
+    <div class="visits ventas" id="ventas" hidden></div>
     <h1>¿Qué catálogo querés editar?</h1>
     <p>Cada catálogo tiene sus propios precios, ofertas y stock.</p>
     <button class="choice may" data-cat="mayorista"><small>CATÁLOGO</small><b>MAYORISTA</b><span id="cntMay">Pedido mínimo 3 perfumes</span><em>Entrar →</em></button>
@@ -871,7 +879,9 @@ grant usage, select on sequence public.visitas_id_seq to anon, authenticated;`;
       box.innerHTML = `<div><b>Contador de visitas</b><br><small class="err">Para activarlo, abrí el SQL Editor de Supabase, pegá esto y tocá Run. Después recargá esta página.</small></div><textarea readonly rows="5" style="font-size:.75rem;color:var(--gold2)" onclick="this.select()">${esc(SQL_VISITAS)}</textarea>`;
       return;
     }
-    const uniq = (f) => new Set(rows.filter(f).map(r=>r.visitante)).size;
+    const VIS = ["inicio","mayorista","minorista"];
+    const uniq = (f) => new Set(rows.filter(r=>VIS.includes(r.lugar||"inicio") && f(r)).map(r=>r.visitante)).size;
+    const u2 = (pref, d) => new Set(rows.filter(r=>r.dia===d && String(r.lugar||"").startsWith(pref)).map(r=>r.visitante)).size;
     const hoy = dias[6];
     const nHoy = uniq(r=>r.dia===hoy), nMay = uniq(r=>r.dia===hoy&&r.lugar==="mayorista"), nMin = uniq(r=>r.dia===hoy&&r.lugar==="minorista");
     const porDia = dias.map(d=>uniq(r=>r.dia===d)), max = Math.max(1,...porDia);
@@ -879,6 +889,13 @@ grant usage, select on sequence public.visitas_id_seq to anon, authenticated;`;
     box.innerHTML = `<div class="top"><div class="num">${nHoy}</div><div class="lbl"><b>${nHoy===1?"persona entró":"personas entraron"} hoy</b><small><span class="live"></span>Se actualiza solo · vuelve a 0 a las 00:00</small></div></div>
       <div class="split"><span>Mayorista: <b>${nMay}</b></span><span>Minorista: <b>${nMin}</b></span><span>Ayer: <b>${porDia[5]}</b></span><span>Últimos 7 días: <b>${uniq(()=>true)}</b></span></div>
       <div class="days">${porDia.map((n,i)=>`<div class="${i===6?"hoy":""}"><span>${n}</span><i style="height:${Math.round(n/max*40)}px"></i>${i===6?"hoy":corto(dias[i])}</div>`).join("")}</div>`;
+    const vb = $("#ventas"); vb.hidden = false;
+    const pd = (pref) => dias.map(d=>u2(pref,d));
+    const cDia = pd("carrito"), pDia = pd("pedido");
+    const caja = (ic,t,n,a,b,y) => `<div><span class="ic">${ic}</span><b>${n}</b><span class="t">${t}</span><small>Mayorista ${a} · Minorista ${b}</small><small>Ayer: ${y}</small></div>`;
+    vb.innerHTML = `<div class="lbl"><b>Carritos y pedidos de hoy</b><small>Vuelve a 0 a las 00:00</small></div>
+      <div class="funnel">${caja("🛒","Armaron un carrito",cDia[6],u2("carrito-mayorista",hoy),u2("carrito-minorista",hoy),cDia[5])}${caja("📲","Mandaron el pedido por WhatsApp",pDia[6],u2("pedido-mayorista",hoy),u2("pedido-minorista",hoy),pDia[5])}</div>
+      <div class="split"><span>Últimos 7 días: <b>${new Set(rows.filter(r=>/^carrito/.test(r.lugar||"")).map(r=>r.visitante+r.dia)).size}</b> carritos · <b>${new Set(rows.filter(r=>/^pedido/.test(r.lugar||"")).map(r=>r.visitante+r.dia)).size}</b> pedidos</span></div>`;
     clearTimeout(visTimer);
     visTimer = setTimeout(()=>{ if(!$("#pick").hidden) cargarVisitas() }, 60000);
   }

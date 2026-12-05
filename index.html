@@ -1028,13 +1028,14 @@ function onSend(e){
   [...SHIP_FIELDS,"#cName","#cAddress","#mAddr"].forEach(sel=>$(sel).classList.toggle("bad", empty.includes(sel)));
   if(empty.length){ e.preventDefault(); $(empty[0]).focus(); $("#minWarn").hidden=false; $("#minWarn").textContent = isCorreo() ? "Completá todos los datos para el envío." : dv==="moto" ? "Completá la dirección exacta del envío." : "Completá tu nombre" + (need.length>1?" y la dirección.":" para el pedido."); return }
   updateWaLink();
+  contarVisita("pedido-"+MODE);   // contador del admin: personas que mandaron el pedido
 }
 
 document.addEventListener("click", e=>{
   const t = e.target;
   if(t.dataset.addopt){ const a = $("#aroma").value; if(!a){ $("#aroma").classList.add("bad"); $("#aroma").focus(); return }
-    const k = t.dataset.addopt+"||"+a; cart[k]=(cart[k]||0)+1; save(); renderCart(); toast() }
-  else if(t.matches(".add[data-id]")){ cart[t.dataset.id]=(cart[t.dataset.id]||0)+1; save(); renderCart(); toast() }
+    const k = t.dataset.addopt+"||"+a; cart[k]=(cart[k]||0)+1; save(); renderCart(); toast(); contarVisita("carrito-"+MODE) }
+  else if(t.matches(".add[data-id]")){ cart[t.dataset.id]=(cart[t.dataset.id]||0)+1; save(); renderCart(); toast(); contarVisita("carrito-"+MODE) }
   else if(t.dataset.inc){ cart[t.dataset.inc]=(cart[t.dataset.inc]||0)+1; save(); renderCart() }
   else if(t.dataset.dec){ if(--cart[t.dataset.dec]<=0) delete cart[t.dataset.dec]; save(); renderCart() }
   else if(t.matches(".chip")){ filter=t.dataset.c; renderChips(); render() }
