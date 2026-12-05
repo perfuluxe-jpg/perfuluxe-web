@@ -1062,9 +1062,9 @@ fillDelivery();
 route();
 
 load();
-// Recarga precios cada 60 s por si cambiaste la planilla con la página abierta
+// Recarga precios cada 5 min por si cambiaste la planilla con la página abierta
 if(CONFIG.SUPABASE_URL || CONFIG.SHEET_CSV_URL){
-  setInterval(load, 60000);
+  setInterval(load, 300000);
   document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) load() });
 }
 </script>
