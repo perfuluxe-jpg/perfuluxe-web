@@ -839,7 +839,7 @@ function secOf(p){
 }
 function renderSecs(){
   const n = k => products.filter(p=>k==="ofertas" ? p.antesN>0 : secOf(p)===k).length;
-  const vis = SECCIONES.filter(([k])=>k==="ofertas" || n(k));
+  const vis = SECCIONES.filter(([k])=>k==="ofertas" ? MODE==="minorista" : n(k));   // sección Ofertas solo en el minorista
   if(!vis.some(([k])=>k===seccion) && vis.length) seccion = vis[0][0];
   $("#secs").hidden = vis.length < 2;
   $("#secs").style.gridTemplateColumns = `repeat(${vis.length},1fr)`;
@@ -848,7 +848,7 @@ function renderSecs(){
 function renderChips(){
   renderSecs();
   const inSec = products.filter(enSec);
-  const cats = ["Todos", ...(seccion==="perfumes"?["Navidad"]:[]), ...[...new Set(inSec.map(p=>p.marca).filter(Boolean))].sort(byName)];
+  const cats = ["Todos", ...(MODE!=="minorista" && inSec.some(p=>p.antesN)?["Ofertas"]:[]), ...(seccion==="perfumes"?["Navidad"]:[]), ...[...new Set(inSec.map(p=>p.marca).filter(Boolean))].sort(byName)];
   if(!cats.includes(filter)) filter = "Todos";
   $("#chips").innerHTML = cats.map(c=>`<button class="chip ${c===filter?"on":""} ${c==="Ofertas"?"hot":""} ${c==="Navidad"?"xmas":""}" data-c="${esc(c)}">${c==="Ofertas"?"🔥 Ofertas":c==="Navidad"?"🎁 Combos":esc(c)}</button>`).join("");
 }
