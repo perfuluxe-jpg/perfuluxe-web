@@ -54,9 +54,17 @@
   .sync b{color:var(--gold2)}
   .sync .row2{display:flex;flex-wrap:wrap;gap:10px}
   .sync small{color:var(--muted)}
-  .tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
-  .tab{background:var(--card);border:1px solid var(--line);color:var(--muted);border-radius:12px;padding:12px;font-weight:600;min-height:48px;letter-spacing:.04em}
-  .tab.on{background:var(--gold);color:#1a1209;border-color:var(--gold)}
+  #pick{max-width:640px;margin:6vh auto 0;display:flex;flex-direction:column;gap:16px}
+  #pick h1{font-family:"Cormorant Garamond",serif;color:var(--gold2);font-size:2rem;text-align:center}
+  #pick > p{color:var(--muted);text-align:center;font-size:.9rem;margin-top:-8px}
+  .choice{display:flex;flex-direction:column;gap:6px;text-align:left;background:linear-gradient(135deg,#221b12,#15110c);border:1px solid var(--gold);border-radius:18px;padding:24px 22px;color:var(--text)}
+  .choice small{color:var(--muted);letter-spacing:.15em;font-size:.72rem}
+  .choice b{font-family:"Cormorant Garamond",serif;font-size:2.1rem;color:var(--gold2);letter-spacing:.08em;line-height:1}
+  .choice span{color:var(--muted);font-size:.9rem}
+  .choice em{font-style:normal;color:var(--gold);font-weight:600;margin-top:4px}
+  .choice.min{border-color:#8a6a3a}
+  .cathead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+  .cathead h1{font-family:"Cormorant Garamond",serif;color:var(--gold2);font-size:1.9rem;letter-spacing:.06em}
   .empty{color:var(--muted);text-align:center;padding:30px;background:var(--card);border-radius:14px;border:1px solid var(--line)}
   .empty .btn{margin-top:14px}
   @media(max-width:700px){
@@ -92,8 +100,15 @@
     Falta conectar la base de datos. Completá <b>SUPABASE_URL</b> y <b>SUPABASE_KEY</b> en <b>config.js</b> (ver GUIA.md).
   </div>
 
+  <section id="pick" hidden>
+    <h1>¿Qué catálogo querés editar?</h1>
+    <p>Cada catálogo tiene sus propios precios, ofertas y stock.</p>
+    <button class="choice may" data-cat="mayorista"><small>CATÁLOGO</small><b>MAYORISTA</b><span id="cntMay">Pedido mínimo 3 perfumes</span><em>Entrar →</em></button>
+    <button class="choice min" data-cat="minorista"><small>CATÁLOGO</small><b>MINORISTA</b><span id="cntMin">Desde 1 perfume</span><em>Entrar →</em></button>
+  </section>
+
   <section id="app" hidden>
-    <div class="tabs"><button class="tab on" data-cat="mayorista">MAYORISTA</button><button class="tab" data-cat="minorista">MINORISTA</button></div>
+    <div class="cathead"><h1 id="catTitle">Catálogo Mayorista</h1><button class="btn ghost" id="backPick">← Cambiar catálogo</button></div>
     <div class="tools">
       <input id="q" type="search" placeholder="Buscar perfume…">
       <select id="fMarca"><option value="">Todas las marcas</option></select>
@@ -150,8 +165,8 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
 
   async function boot(){
     const { data:{ session } } = await sb.auth.getSession();
-    $("#login").hidden = !!session; $("#app").hidden = !session; $("#logout").hidden = !session;
-    if(session) loadItems();
+    $("#login").hidden = !!session; $("#logout").hidden = !session;
+    if(session) route(); else { $("#app").hidden = true; $("#pick").hidden = true }
   }
 
   $("#login").addEventListener("submit", async e=>{
@@ -175,10 +190,26 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
   }
 
   let hasCatCol = true;
-  document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{
-    CAT = t.dataset.cat; document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("on",x===t));
-    $("#q").value=""; $("#fMarca").value=""; $("#fEstado").value=""; loadItems();
-  });
+  /* Pantalla de entrada: elegir catálogo (#mayorista / #minorista en la dirección) */
+  async function route(){
+    const h = location.hash.replace("#","");
+    if(h==="mayorista" || h==="minorista"){
+      CAT = h; $("#pick").hidden = true; $("#app").hidden = false;
+      $("#catTitle").textContent = "Catálogo " + (CAT==="mayorista" ? "Mayorista" : "Minorista");
+      $("#q").value=""; $("#fMarca").value=""; $("#fEstado").value=""; $("#list").innerHTML=""; $("#sync").hidden = true;
+      loadItems();
+    } else {
+      $("#app").hidden = true; $("#pick").hidden = false;
+      const { data } = await sb.from("productos").select("catalogo");
+      if(data){ const n = c => data.filter(i=>catOf(i)===c).length;
+        $("#cntMay").textContent = `${n("mayorista")} perfumes · pedido mínimo 3`;
+        $("#cntMin").textContent = `${n("minorista")} perfumes · desde 1 perfume`; }
+    }
+    window.scrollTo(0,0);
+  }
+  document.querySelectorAll(".choice").forEach(b=>b.onclick=()=>{ location.hash = b.dataset.cat });
+  $("#backPick").onclick = ()=>{ location.hash = "" };
+  window.addEventListener("hashchange", ()=>{ if(!$("#logout").hidden) route() });
   const estadoOk = (i,e) => !e || (e==="con"&&i.stock) || (e==="sin"&&!i.stock) || (e==="oferta"&&Number(i.precio_antes)>Number(i.precio)) || (e==="sinprecio"&&!Number(i.precio));
   function render(){
     const q = $("#q").value.toLowerCase(), m = $("#fMarca").value, e = $("#fEstado").value;
