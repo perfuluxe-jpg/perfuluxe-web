@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PERFU LUXE</title>
+<meta name="description" content="Perfumes árabes originales. Armá tu pedido y envialo por WhatsApp.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0f0d0a; --card:#1a1612; --line:#2e2720; --gold:#c9a45c; --gold2:#e8cf96;
+    --text:#f3ece0; --muted:#a89c8a; --ok:#25d366;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  [hidden]{display:none!important}
+  body{font-family:Inter,system-ui,sans-serif;background:var(--bg);color:var(--text);line-height:1.5}
+  img{max-width:100%;display:block}
+  button{font:inherit;cursor:pointer}
+  header{position:sticky;top:0;z-index:20;background:rgba(15,13,10,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+  .bar{max-width:1200px;margin:auto;display:flex;align-items:center;justify-content:space-between;padding:14px 20px;gap:12px}
+  .logo img{mix-blend-mode:lighten}
+  .logo{display:flex;align-items:center;gap:10px;text-decoration:none;font-family:"Cormorant Garamond",serif;font-size:1.8rem;font-weight:700;color:var(--gold2);letter-spacing:.04em}
+  .logo span{letter-spacing:.12em;white-space:nowrap;font-size:clamp(1.15rem,4.5vw,1.8rem)}
+  .cart-btn{background:var(--gold);color:#1a1209;border:0;border-radius:999px;padding:10px 18px;font-weight:600;display:flex;gap:8px;align-items:center}
+  .cart-btn .count{background:#1a1209;color:var(--gold2);border-radius:999px;min-width:22px;height:22px;display:inline-grid;place-items:center;font-size:.8rem;padding:0 6px}
+  .hero{text-align:center;padding:28px 20px 22px;background:radial-gradient(ellipse at top,#2a2015 0%,transparent 70%)}
+  .hero h1{font-family:"Cormorant Garamond",serif;font-size:clamp(2.2rem,6vw,3.8rem);color:var(--gold2);line-height:1.1}
+  .hero p{color:var(--muted);max-width:560px;margin:0 auto}
+  .group{grid-column:1/-1;font-family:"Cormorant Garamond",serif;font-size:1.7rem;color:var(--gold2);border-bottom:1px solid var(--line);padding:18px 0 6px}
+  .price.offer{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;color:#ff6b6b}
+  .price.offer s{color:var(--muted);font-size:.85em;font-weight:500;text-decoration-color:#ff6b6b;text-decoration-thickness:2px}
+  .badge.sale{left:auto;right:10px;background:#d63b3b;color:#fff;border-color:#ff8a8a;font-weight:700;letter-spacing:.04em;animation:pulse 2s ease-in-out infinite}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 0 #d63b3b88}50%{box-shadow:0 0 0 6px #d63b3b00}}
+  @media(prefers-reduced-motion:reduce){.badge.sale{animation:none}}
+  .chip.hot{border-color:#d63b3b;color:#ff8a8a}.chip.hot.on{background:#3a1414;color:#ffb3b3}
+  .price.ask{font-size:1rem;color:var(--muted)}
+  .controls{max-width:1200px;margin:0 auto;padding:0 20px 20px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  .controls input{flex:1 1 220px;background:var(--card);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:11px 14px;font:inherit}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{background:transparent;border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:8px 14px;font-size:.9rem}
+  .chip.on{border-color:var(--gold);color:var(--gold2);background:#231c13}
+  .grid{max-width:1200px;margin:0 auto;padding:0 20px 80px;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:18px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
+  .card .img{aspect-ratio:1/1;background:#221c15;display:grid;place-items:center;overflow:hidden;position:relative}
+  .card .img img,.card .img svg{width:100%;height:100%;object-fit:cover;display:block}
+  .card .img .ph{font-size:3.5rem;opacity:.5}
+  .badge{position:absolute;top:10px;left:10px;background:#000a;color:var(--gold2);font-size:.72rem;padding:4px 9px;border-radius:999px;border:1px solid var(--gold)}
+  .badge.out{color:#ff9b9b;border-color:#ff9b9b}
+  .card .body{padding:14px 16px 16px;display:flex;flex-direction:column;gap:4px;flex:1}
+  .brand{font-size:.72rem;letter-spacing:.18em;text-transform:uppercase;color:var(--gold)}
+  .name{font-family:"Cormorant Garamond",serif;font-size:1.35rem;font-weight:700;line-height:1.15}
+  .desc{font-size:.85rem;color:var(--muted);flex:1}
+  .price{font-size:1.25rem;font-weight:600;color:var(--gold2);margin-top:6px}
+  .add{margin-top:10px;background:transparent;border:1px solid var(--gold);color:var(--gold2);border-radius:10px;padding:10px;font-weight:600}
+  .add:hover{background:var(--gold);color:#1a1209}
+  .add:disabled{opacity:.4;cursor:not-allowed;background:transparent;color:var(--muted);border-color:var(--line)}
+  .step{margin-top:10px;display:flex;align-items:center;justify-content:space-between;background:var(--gold);color:#1a1209;border-radius:10px;font-weight:600;font-size:.9rem;overflow:hidden}
+  .step button{width:44px;height:42px;border:0;background:#0000;color:#1a1209;font-size:1.4rem;font-weight:700}
+  .step button:active{background:#0002}
+  .step span{white-space:nowrap}
+  .empty{grid-column:1/-1;text-align:center;color:var(--muted);padding:40px}
+  /* Carrito */
+  .overlay{position:fixed;inset:0;background:#000a;opacity:0;pointer-events:none;transition:.25s;z-index:30}
+  .overlay.on{opacity:1;pointer-events:auto}
+  aside{position:fixed;top:0;right:0;height:100%;width:min(420px,100%);background:#14110d;border-left:1px solid var(--line);z-index:40;transform:translateX(100%);transition:.3s;display:flex;flex-direction:column}
+  aside.on{transform:none}
+  .a-head{display:flex;justify-content:space-between;align-items:center;padding:18px 20px;border-bottom:1px solid var(--line)}
+  .a-head h2{font-family:"Cormorant Garamond",serif;color:var(--gold2);font-size:1.6rem}
+  .x{background:none;border:0;color:var(--muted);font-size:1.6rem}
+  .items{flex:1;overflow:auto;padding:10px 20px}
+  .item{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);align-items:center}
+  .item .info{flex:1;min-width:0}
+  .item .info span{display:block}
+  .off{font-style:normal;font-size:.7rem;font-weight:700;color:#fff;background:#d63b3b;border-radius:4px;padding:1px 5px;margin-left:4px}
+  .thumb{width:64px;height:64px;flex:none;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:#221c15}
+  .thumb img,.thumb svg{width:100%;height:100%;object-fit:cover;display:block}
+  .item .info b{display:block;font-weight:600}
+  .item .info span{font-size:.85rem;color:var(--muted)}
+  .qty{display:flex;align-items:center;gap:6px}
+  .qty button{width:28px;height:28px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--text)}
+  .a-foot{padding:16px 20px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
+  .a-foot input,.a-foot select,.a-foot textarea{background:var(--card);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:10px 12px;font:inherit;width:100%}
+  .total{display:flex;justify-content:space-between;font-size:1.2rem;font-weight:600}
+  .total span:last-child{color:var(--gold2)}
+  .wa{text-decoration:none;background:var(--ok);color:#06280f;border:0;border-radius:12px;padding:14px;font-weight:700;font-size:1rem;display:flex;align-items:center;justify-content:center;gap:8px}
+  .wa.off{opacity:.4}
+  .note{font-size:.75rem;color:var(--muted);text-align:center}
+  @media(max-width:600px){
+    .chips{flex-wrap:nowrap;overflow-x:auto;width:100%;padding-bottom:4px;scrollbar-width:none}
+    .chips::-webkit-scrollbar{display:none}
+    .chip{flex:none}
+    .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:0 12px 60px}
+    .card .body{padding:10px 10px 12px}
+    .name{font-size:1.1rem}.desc{font-size:.78rem}.price{font-size:1.05rem}
+    .add{padding:9px 4px;font-size:.85rem}
+    .step small{display:none}.step span{font-size:1.05rem}
+  }
+  .home{min-height:calc(100vh - 77px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:36px 18px 48px;background:radial-gradient(ellipse at top,#2a2015 0%,transparent 65%)}
+  .home-logo{mix-blend-mode:lighten;width:110px;height:auto}
+  .home h1,.hero h1{font-family:"Cormorant Garamond",serif;color:var(--gold2);font-size:clamp(2rem,6vw,3rem);line-height:1.05;text-align:center}
+  .home-top{display:flex;align-items:center;justify-content:center;gap:clamp(4px,2vw,24px);width:min(720px,100%)}
+  .flank{width:clamp(110px,30vw,260px);height:auto;flex:none;overflow:visible}
+  .flank.r{transform:scaleX(-1)}
+  .flank .tr{stroke-dasharray:260;stroke-dashoffset:260;animation:drift 4.5s ease-in-out infinite}
+  .flank .sp{transform-box:fill-box;transform-origin:center;animation:twinkle 2.6s ease-in-out infinite;opacity:0}
+  @keyframes drift{0%{stroke-dashoffset:260;opacity:0}25%{opacity:1}65%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:-260;opacity:0}}
+  @keyframes twinkle{0%,100%{opacity:0;transform:scale(.4)}50%{opacity:1;transform:scale(1)}}
+  @media(prefers-reduced-motion:reduce){.flank .tr{animation:none;stroke-dashoffset:0}.flank .sp{animation:none;opacity:.8}}
+  .welcome{display:flex;align-items:center;gap:14px;font-family:"Cormorant Garamond",serif;font-style:italic;font-size:clamp(1.4rem,5vw,1.9rem);color:var(--gold2)}
+  .welcome::before,.welcome::after{content:"";width:clamp(28px,8vw,60px);height:1px;background:linear-gradient(90deg,transparent,var(--gold))}
+  .welcome::after{transform:scaleX(-1)}
+  .choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;width:min(860px,100%)}
+  .choice{position:relative;display:flex;flex-direction:column;gap:8px;padding:22px 20px;border-radius:20px;text-decoration:none;color:var(--text);border:1px solid var(--gold);overflow:hidden;transition:transform .2s,box-shadow .2s}
+  .choice:hover,.choice:focus-visible{transform:translateY(-3px);box-shadow:0 14px 40px #c9a45c33}
+  .choice.may{background:linear-gradient(145deg,#e8cf96,#b88a3a 60%,#7a5a24);color:#1a1209}
+  .choice.min{background:linear-gradient(145deg,#231c13,#14110d)}
+  .choice b{font-family:"Cormorant Garamond",serif;font-weight:700;font-size:clamp(2rem,7vw,2.9rem);line-height:.95;letter-spacing:.04em;text-transform:uppercase}
+  .choice b small{display:block;font-size:1em;letter-spacing:inherit}
+  .choice.min b{color:var(--gold2);text-shadow:0 0 24px #c9a45c55}
+  .choice.may b{text-shadow:0 1px 0 #fff6}
+  .choice::before{content:"";position:absolute;inset:0;background-size:180px;opacity:1;pointer-events:none;mask-image:radial-gradient(ellipse at center,transparent 45%,#000 88%);-webkit-mask-image:radial-gradient(ellipse at center,transparent 45%,#000 88%)}
+  .choice>*{position:relative;z-index:1}
+  .choice.may::before{background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22220%22 height=%22220%22 viewBox=%220 0 220 220%22%3E%3Cg fill=%22none%22 stroke=%22%233a2608%22 stroke-opacity=%220.35%22 stroke-width=%221.4%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%0A%3Cg transform=%22translate%2818 18%29%22%3E%3Crect x=%226%22 y=%2218%22 width=%2230%22 height=%2240%22 rx=%225%22/%3E%3Crect x=%2214%22 y=%228%22 width=%2214%22 height=%2210%22 rx=%222%22/%3E%3Crect x=%2217%22 y=%222%22 width=%228%22 height=%226%22 rx=%221%22/%3E%3Cpath d=%22M12 32h18M12 40h18%22/%3E%3C/g%3E%0A%3Cg transform=%22translate%28128 26%29 rotate%2812%29%22%3E%3Cpath d=%22M10 26q-8 8-8 18 0 16 18 16t18-16q0-10-8-18z%22/%3E%3Crect x=%2214%22 y=%2214%22 width=%2212%22 height=%2212%22 rx=%222%22/%3E%3Cpath d=%22M20 14V6m-6 0h12%22/%3E%3Ccircle cx=%2220%22 cy=%2244%22 r=%226%22/%3E%3C/g%3E%0A%3Cg transform=%22translate%2870 104%29%22%3E%3Crect x=%224%22 y=%2216%22 width=%2222%22 height=%2236%22 rx=%2211%22/%3E%3Crect x=%2210%22 y=%228%22 width=%2210%22 height=%228%22 rx=%221%22/%3E%3Cpath d=%22M20 10h10q6 0 6 6v6%22/%3E%3Ccircle cx=%2242%22 cy=%2230%22 r=%227%22/%3E%3Cpath d=%22M42 23v-6%22/%3E%3C/g%3E%0A%3Cg transform=%22translate%28160 132%29%22%3E%3Cpath d=%22M14 2l3 9 9 3-9 3-3 9-3-9-9-3 9-3z%22/%3E%3C/g%3E%0A%3Cg transform=%22translate%2820 150%29 rotate%28-10%29%22%3E%3Cpath d=%22M18 40c0-14 0-24 0-34%22/%3E%3Cpath d=%22M18 18c-10-6-14-12-12-18 8 2 12 8 12 18zM18 26c10-6 16-10 16-18-8 0-14 6-16 18z%22/%3E%3C/g%3E%0A%3Cg transform=%22translate%28118 176%29%22%3E%3Cpath d=%22M6 2l2 6 6 2-6 2-2 6-2-6-6-2 6-2z%22/%3E%3C/g%3E%0A%3Cg transform=%22translate%28184 74%29%22%3E%3Ccircle cx=%226%22 cy=%226%22 r=%222%22/%3E%3Ccircle cx=%2216%22 cy=%2212%22 r=%221.4%22/%3E%3Ccircle cx=%228%22 cy=%2218%22 r=%221%22/%3E%3C/g%3E%0A%3C/g%3E%3C/svg%3E")}
+  .choice.min::before{background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22220%22 height=%22220%22 viewBox=%220 0 220 220%22%3E%3Cg fill=%22none%22 stroke=%22%23e8cf96%22 stroke-opacity=%220.22%22 stroke-width=%221.4%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%0A%3Cg transform=%22translate%2818 18%29%22%3E%3Crect x=%226%22 y=%2218%22 width=%2230%22 height=%2240%22 rx=%225%22/%3E%3Crect x=%2214%22 y=%228%22 width=%2214%22 height=%2210%22 rx=%222%22/%3E%3Crect x=%2217%22 y=%222%22 width=%228%22 height=%226%22 rx=%221%22/%3E%3Cpath d=%22M12 32h18M12 40h18%22/%3E%3C/g%3E%0A%3Cg transform=%22translate%28128 26%29 rotate%2812%29%22%3E%3Cpath d=%22M10 26q-8 8-8 18 0 16 18 16t18-16q0-10-8-18z%22/%3E%3Crect x=%2214%22 y=%2214%22 width=%2212%22 height=%2212%22 rx=%222%22/%3E%3Cpath d=%22M20 14V6m-6 0h12%22/%3E%3Ccircle cx=%2220%22 cy=%2244%22 r=%226%22/%3E%3C/g%3E%0A%3Cg transform=%22translate%2870 104%29%22%3E%3Crect x=%224%22 y=%2216%22 width=%2222%22 height=%2236%22 rx=%2211%22/%3E%3Crect x=%2210%22 y=%228%22 width=%2210%22 height=%228%22 rx=%221%22/%3E%3Cpath d=%22M20 10h10q6 0 6 6v6%22/%3E%3Ccircle cx=%2242%22 cy=%2230%22 r=%227%22/%3E%3Cpath d=%22M42 23v-6%22/%3E%3C/g%3E%0A%3Cg transform=%22translate%28160 132%29%22%3E%3Cpath d=%22M14 2l3 9 9 3-9 3-3 9-3-9-9-3 9-3z%22/%3E%3C/g%3E%0A%3Cg transform=%22translate%2820 150%29 rotate%28-10%29%22%3E%3Cpath d=%22M18 40c0-14 0-24 0-34%22/%3E%3Cpath d=%22M18 18c-10-6-14-12-12-18 8 2 12 8 12 18zM18 26c10-6 16-10 16-18-8 0-14 6-16 18z%22/%3E%3C/g%3E%0A%3Cg transform=%22translate%28118 176%29%22%3E%3Cpath d=%22M6 2l2 6 6 2-6 2-2 6-2-6-6-2 6-2z%22/%3E%3C/g%3E%0A%3Cg transform=%22translate%28184 74%29%22%3E%3Ccircle cx=%226%22 cy=%226%22 r=%222%22/%3E%3Ccircle cx=%2216%22 cy=%2212%22 r=%221.4%22/%3E%3Ccircle cx=%228%22 cy=%2218%22 r=%221%22/%3E%3C/g%3E%0A%3C/g%3E%3C/svg%3E")}
+  .home{background-image:radial-gradient(ellipse at top,#2a2015 0%,transparent 65%),url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22220%22 height=%22220%22 viewBox=%220 0 220 220%22%3E%3Cg fill=%22none%22 stroke=%22%23c9a45c%22 stroke-opacity=%220.07%22 stroke-width=%221.4%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%0A%3Cg transform=%22translate%2818 18%29%22%3E%3Crect x=%226%22 y=%2218%22 width=%2230%22 height=%2240%22 rx=%225%22/%3E%3Crect x=%2214%22 y=%228%22 width=%2214%22 height=%2210%22 rx=%222%22/%3E%3Crect x=%2217%22 y=%222%22 width=%228%22 height=%226%22 rx=%221%22/%3E%3Cpath d=%22M12 32h18M12 40h18%22/%3E%3C/g%3E%0A%3Cg transform=%22translate%28128 26%29 rotate%2812%29%22%3E%3Cpath d=%22M10 26q-8 8-8 18 0 16 18 16t18-16q0-10-8-18z%22/%3E%3Crect x=%2214%22 y=%2214%22 width=%2212%22 height=%2212%22 rx=%222%22/%3E%3Cpath d=%22M20 14V6m-6 0h12%22/%3E%3Ccircle cx=%2220%22 cy=%2244%22 r=%226%22/%3E%3C/g%3E%0A%3Cg transform=%22translate%2870 104%29%22%3E%3Crect x=%224%22 y=%2216%22 width=%2222%22 height=%2236%22 rx=%2211%22/%3E%3Crect x=%2210%22 y=%228%22 width=%2210%22 height=%228%22 rx=%221%22/%3E%3Cpath d=%22M20 10h10q6 0 6 6v6%22/%3E%3Ccircle cx=%2242%22 cy=%2230%22 r=%227%22/%3E%3Cpath d=%22M42 23v-6%22/%3E%3C/g%3E%0A%3Cg transform=%22translate%28160 132%29%22%3E%3Cpath d=%22M14 2l3 9 9 3-9 3-3 9-3-9-9-3 9-3z%22/%3E%3C/g%3E%0A%3Cg transform=%22translate%2820 150%29 rotate%28-10%29%22%3E%3Cpath d=%22M18 40c0-14 0-24 0-34%22/%3E%3Cpath d=%22M18 18c-10-6-14-12-12-18 8 2 12 8 12 18zM18 26c10-6 16-10 16-18-8 0-14 6-16 18z%22/%3E%3C/g%3E%0A%3Cg transform=%22translate%28118 176%29%22%3E%3Cpath d=%22M6 2l2 6 6 2-6 2-2 6-2-6-6-2 6-2z%22/%3E%3C/g%3E%0A%3Cg transform=%22translate%28184 74%29%22%3E%3Ccircle cx=%226%22 cy=%226%22 r=%222%22/%3E%3Ccircle cx=%2216%22 cy=%2212%22 r=%221.4%22/%3E%3Ccircle cx=%228%22 cy=%2218%22 r=%221%22/%3E%3C/g%3E%0A%3C/g%3E%3C/svg%3E");background-size:auto,240px}
+  .choice.may::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,#fff7 50%,transparent 65%);transform:translateX(-120%);animation:shine 3.5s ease-in-out infinite;pointer-events:none}
+  .choice.min{box-shadow:0 0 0 1px var(--gold),0 0 30px #c9a45c22 inset}
+  @keyframes shine{0%,55%{transform:translateX(-120%)}100%{transform:translateX(120%)}}
+  @media(prefers-reduced-motion:reduce){.choice.may::after{animation:none;display:none}}
+  .choice{align-items:center;text-align:center}
+  .choice .tag{align-self:center;font-size:.75rem;font-weight:600;padding:4px 10px;border-radius:999px;border:1px solid currentColor;opacity:.85}
+  .choice .sub{font-size:.82rem;opacity:.85;line-height:1.4}
+  .choice .go{margin-top:6px;font-weight:600}
+  .choice.min .go,.choice.min strong{color:var(--gold2)}
+  .hero h1{margin:6px 0 4px}
+  .back{color:var(--muted);text-decoration:none;font-size:.9rem}
+  .back:hover{color:var(--gold2)}
+  .soon{max-width:520px;margin:10px auto 80px;text-align:center;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:30px 22px;display:flex;flex-direction:column;gap:12px}
+  .soon b{font-family:"Cormorant Garamond",serif;font-size:2rem;color:var(--gold2)}
+  .soon p{color:var(--muted)}
+  .min-warn{background:#3a2a12;border:1px solid var(--gold);color:var(--gold2);border-radius:10px;padding:9px 12px;font-size:.9rem;text-align:center}
+  .choice.talk{grid-column:1/-1;flex-direction:row;flex-wrap:wrap;justify-content:center;gap:6px 14px;padding:18px 20px;background:linear-gradient(145deg,#1b1610,#100d0a);border-color:#3b5e45;box-shadow:0 0 0 1px #25d36655,0 0 28px #25d36618 inset}
+  .choice.talk b{font-size:clamp(1.5rem,5vw,2rem);color:#f3ece0}
+  .choice.talk .sub{flex-basis:100%;text-align:center}
+  .wa-ico{width:34px;height:34px;color:#25d366;flex:none}
+  .choice.talk::before{display:none}
+  @media(max-width:640px){ .choices{grid-template-columns:1fr} .choice{padding:18px 16px} .choice.talk b{font-size:1.25rem;letter-spacing:.02em} .wa-ico{width:26px;height:26px} .choice.talk{gap:6px 8px} }
+  footer{border-top:1px solid var(--line);text-align:center;color:var(--muted);font-size:.85rem;padding:24px}
+  .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--gold);color:#1a1209;padding:10px 18px;border-radius:999px;font-weight:600;transition:.3s;z-index:50}
+  .toast.on{transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="bar">
+    <a class="logo" id="storeName" href="#"><img src="logo-pl.png" alt="" width="44" height="48"><span>PERFU LUXE</span></a>
+    <button class="cart-btn" id="openCart">🛍️ Carrito <span class="count" id="count">0</span></button>
+  </div>
+</header>
+
+<section id="home" class="home">
+  <div class="home-top">
+    <svg class="flank" viewBox="0 0 200 150" aria-hidden="true">
+      <defs><linearGradient id="fta" x1="0" x2="1"><stop offset="0" stop-color="#e8cf96" stop-opacity="0"/><stop offset=".35" stop-color="#c9a45c" stop-opacity=".8"/><stop offset=".85" stop-color="#f3d98f" stop-opacity="1"/><stop offset="1" stop-color="#f3d98f" stop-opacity="0"/></linearGradient></defs>
+      <g fill="none" stroke="url(#fta)" stroke-linecap="round"><path class="tr" style="animation-delay:0.00s;animation-duration:4.20s" d="M0 70 C40 40, 80 95, 120 60 S 170 40, 200 55" stroke-width="2.2"/><path class="tr" style="animation-delay:0.55s;animation-duration:4.55s" d="M0 82 C45 70, 85 110, 130 80 S 175 70, 200 78" stroke-width="1.6"/><path class="tr" style="animation-delay:1.10s;animation-duration:4.90s" d="M0 58 C35 20, 90 60, 125 35 S 170 20, 200 32" stroke-width="1.4"/><path class="tr" style="animation-delay:1.65s;animation-duration:5.25s" d="M0 95 C50 100, 90 130, 140 100 S 180 95, 200 100" stroke-width="1.2"/><path class="tr" style="animation-delay:2.20s;animation-duration:5.60s" d="M0 45 C30 10, 70 30, 110 15 S 160 5, 200 12" stroke-width="1"/><path class="tr" style="animation-delay:2.75s;animation-duration:5.95s" d="M0 108 C40 125, 100 140, 150 118 S 185 112, 200 118" stroke-width="0.9"/><path class="tr" style="animation-delay:3.30s;animation-duration:6.30s" d="M0 66 C55 55, 95 75, 140 62 S 180 60, 200 66" stroke-width="1.8"/></g>
+      <g fill="#f3d98f"><path class="sp" style="animation-delay:0.00s" d="M150 31.2l1.80 7.00 7.00 1.80 -7.00 1.80 -1.80 7.00 -1.80 -7.00 -7.00 -1.80 7.00 -1.80z"/><path class="sp" style="animation-delay:0.45s" d="M178 63.4l1.35 5.25 5.25 1.35 -5.25 1.35 -1.35 5.25 -1.35 -5.25 -5.25 -1.35 5.25 -1.35z"/><path class="sp" style="animation-delay:0.90s" d="M120 89.5l1.12 4.38 4.38 1.12 -4.38 1.12 -1.12 4.38 -1.12 -4.38 -4.38 -1.12 4.38 -1.12z"/><path class="sp" style="animation-delay:1.35s" d="M90 45.6l0.90 3.50 3.50 0.90 -3.50 0.90 -0.90 3.50 -0.90 -3.50 -3.50 -0.90 3.50 -0.90z"/><path class="sp" style="animation-delay:1.80s" d="M60 24.72l1.08 4.20 4.20 1.08 -4.20 1.08 -1.08 4.20 -1.08 -4.20 -4.20 -1.08 4.20 -1.08z"/><path class="sp" style="animation-delay:2.25s" d="M165 100.6l0.90 3.50 3.50 0.90 -3.50 0.90 -0.90 3.50 -0.90 -3.50 -3.50 -0.90 3.50 -0.90z"/><path class="sp" style="animation-delay:2.70s" d="M105 18.04l0.81 3.15 3.15 0.81 -3.15 0.81 -0.81 3.15 -0.81 -3.15 -3.15 -0.81 3.15 -0.81z"/><path class="sp" style="animation-delay:3.15s" d="M40 86.48l0.72 2.80 2.80 0.72 -2.80 0.72 -0.72 2.80 -0.72 -2.80 -2.80 -0.72 2.80 -0.72z"/></g>
+    </svg>
+    <img class="home-logo" src="logo-pl.png" alt="" width="120" height="130">
+    <svg class="flank r" viewBox="0 0 200 150" aria-hidden="true">
+      <defs><linearGradient id="ftb" x1="0" x2="1"><stop offset="0" stop-color="#e8cf96" stop-opacity="0"/><stop offset=".35" stop-color="#c9a45c" stop-opacity=".8"/><stop offset=".85" stop-color="#f3d98f" stop-opacity="1"/><stop offset="1" stop-color="#f3d98f" stop-opacity="0"/></linearGradient></defs>
+      <g fill="none" stroke="url(#ftb)" stroke-linecap="round"><path class="tr" style="animation-delay:0.00s;animation-duration:4.20s" d="M0 70 C40 40, 80 95, 120 60 S 170 40, 200 55" stroke-width="2.2"/><path class="tr" style="animation-delay:0.55s;animation-duration:4.55s" d="M0 82 C45 70, 85 110, 130 80 S 175 70, 200 78" stroke-width="1.6"/><path class="tr" style="animation-delay:1.10s;animation-duration:4.90s" d="M0 58 C35 20, 90 60, 125 35 S 170 20, 200 32" stroke-width="1.4"/><path class="tr" style="animation-delay:1.65s;animation-duration:5.25s" d="M0 95 C50 100, 90 130, 140 100 S 180 95, 200 100" stroke-width="1.2"/><path class="tr" style="animation-delay:2.20s;animation-duration:5.60s" d="M0 45 C30 10, 70 30, 110 15 S 160 5, 200 12" stroke-width="1"/><path class="tr" style="animation-delay:2.75s;animation-duration:5.95s" d="M0 108 C40 125, 100 140, 150 118 S 185 112, 200 118" stroke-width="0.9"/><path class="tr" style="animation-delay:3.30s;animation-duration:6.30s" d="M0 66 C55 55, 95 75, 140 62 S 180 60, 200 66" stroke-width="1.8"/></g>
+      <g fill="#f3d98f"><path class="sp" style="animation-delay:0.00s" d="M150 31.2l1.80 7.00 7.00 1.80 -7.00 1.80 -1.80 7.00 -1.80 -7.00 -7.00 -1.80 7.00 -1.80z"/><path class="sp" style="animation-delay:0.45s" d="M178 63.4l1.35 5.25 5.25 1.35 -5.25 1.35 -1.35 5.25 -1.35 -5.25 -5.25 -1.35 5.25 -1.35z"/><path class="sp" style="animation-delay:0.90s" d="M120 89.5l1.12 4.38 4.38 1.12 -4.38 1.12 -1.12 4.38 -1.12 -4.38 -4.38 -1.12 4.38 -1.12z"/><path class="sp" style="animation-delay:1.35s" d="M90 45.6l0.90 3.50 3.50 0.90 -3.50 0.90 -0.90 3.50 -0.90 -3.50 -3.50 -0.90 3.50 -0.90z"/><path class="sp" style="animation-delay:1.80s" d="M60 24.72l1.08 4.20 4.20 1.08 -4.20 1.08 -1.08 4.20 -1.08 -4.20 -4.20 -1.08 4.20 -1.08z"/><path class="sp" style="animation-delay:2.25s" d="M165 100.6l0.90 3.50 3.50 0.90 -3.50 0.90 -0.90 3.50 -0.90 -3.50 -3.50 -0.90 3.50 -0.90z"/><path class="sp" style="animation-delay:2.70s" d="M105 18.04l0.81 3.15 3.15 0.81 -3.15 0.81 -0.81 3.15 -0.81 -3.15 -3.15 -0.81 3.15 -0.81z"/><path class="sp" style="animation-delay:3.15s" d="M40 86.48l0.72 2.80 2.80 0.72 -2.80 0.72 -0.72 2.80 -0.72 -2.80 -2.80 -0.72 2.80 -0.72z"/></g>
+    </svg>
+  </div>
+  <p class="welcome">Te damos la bienvenida</p>
+  <div class="choices">
+    <a class="choice may" href="#mayorista">
+      <span class="tag">Por mayor</span>
+      <b><small>Catálogo</small>MAYORISTA</b>
+      <span class="sub">A partir de <strong>3 perfumes</strong>. Podés combinar modelos y marcas. Precios especiales para revender.</span>
+      <span class="go">Entrar →</span>
+    </a>
+    <a class="choice min" href="#minorista">
+      <span class="tag">Por unidad</span>
+      <b><small>Catálogo</small>MINORISTA</b>
+      <span class="sub">A partir de <strong>1 perfume</strong>. Ideal para uso personal o para regalar.</span>
+      <span class="go">Entrar →</span>
+    </a>
+    <a class="choice talk" id="talkBtn" href="#" target="_blank" rel="noopener">
+      <svg class="wa-ico" viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M16 3a13 13 0 0 0-11.2 19.6L3 29l6.6-1.7A13 13 0 1 0 16 3zm0 23.6c-2 0-4-.5-5.7-1.6l-.4-.2-3.9 1 1-3.8-.3-.4A10.6 10.6 0 1 1 16 26.6zm5.8-7.9c-.3-.2-1.9-.9-2.2-1s-.5-.2-.7.2-.8 1-1 1.2-.4.2-.7 0a8.7 8.7 0 0 1-4.3-3.8c-.3-.6.3-.5.9-1.7.1-.2 0-.4 0-.5l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6a1.2 1.2 0 0 0-.9.4 3.6 3.6 0 0 0-1.1 2.7 6.3 6.3 0 0 0 1.3 3.3 14.4 14.4 0 0 0 5.5 4.9c2 .9 2.8.9 3.8.8a3.2 3.2 0 0 0 2.1-1.5 2.6 2.6 0 0 0 .2-1.5c-.1-.2-.3-.3-.6-.4z"/></svg>
+      <b>HABLÁ CON NOSOTROS</b>
+      <span class="sub">Consultas, pedidos especiales o asesoramiento. Te respondemos por WhatsApp.</span>
+    </a>
+  </div>
+</section>
+
+<section id="shop" hidden>
+  <div class="hero">
+    <a class="back" href="#">← Cambiar catálogo</a>
+    <h1 id="shopTitle">Catálogo Mayorista</h1>
+    <p id="shopSub">Pedido mínimo: <strong>3 perfumes</strong> (podés combinar). Armá tu carrito y envialo por WhatsApp.</p>
+  </div>
+  <div id="shopBody">
+    <div class="controls">
+      <input id="search" type="search" placeholder="Buscar perfume o marca…">
+      <div class="chips" id="chips"></div>
+    </div>
+    <main class="grid" id="grid"><p class="empty">Cargando perfumes…</p></main>
+  </div>
+  <div id="soon" class="soon" hidden>
+    <b>Muy pronto</b>
+    <p>Estamos preparando el catálogo minorista. Mientras tanto, escribinos por WhatsApp y te asesoramos.</p>
+    <a class="wa" id="soonWa" href="#" target="_blank" rel="noopener">Escribinos por WhatsApp</a>
+  </div>
+</section>
+
+<footer>© <span id="year"></span> Perfu Luxe · Precios actualizados al momento · Pedidos por WhatsApp</footer>
+
+<div class="overlay" id="overlay"></div>
+<aside id="cart" aria-label="Carrito">
+  <div class="a-head"><h2>Tu pedido</h2><button class="x" id="closeCart" aria-label="Cerrar">×</button></div>
+  <div class="items" id="items"></div>
+  <div class="a-foot">
+    <div class="total"><span>Total</span><span id="total">$0</span></div>
+    <input id="cName" placeholder="Tu nombre" autocomplete="name">
+    <select id="cDelivery">
+      <option value="Envío a domicilio">Envío a domicilio</option>
+      <option value="Retiro en persona">Retiro en persona</option>
+    </select>
+    <input id="cAddress" placeholder="Dirección / localidad (si es envío)" autocomplete="street-address">
+    <textarea id="cNotes" rows="2" placeholder="Comentarios (opcional)"></textarea>
+    <p class="min-warn" id="minWarn" hidden></p>
+    <a class="wa" id="sendWa" href="#" target="_blank" rel="noopener">Enviar pedido por WhatsApp</a>
+    <p class="note">Se abre WhatsApp con tu pedido listo. Solo tocás “Enviar”.</p>
+  </div>
+</aside>
+<div class="toast" id="toast">Agregado al carrito</div>
+
+<script src="config.js"></script>
+<script>
+/* =========================================================
+   CONFIGURACIÓN — lo único que tenés que cambiar
+   ========================================================= */
+const CONFIG = Object.assign({
+  WHATSAPP: "5491166864918",
+  SUPABASE_URL: "", SUPABASE_KEY: "",
+  SHEET_CSV_URL: "",   // opcional: planilla de Google publicada como CSV
+  MONEDA: "ARS",
+}, window.PL_CONFIG || {});
+
+/* Catálogo base (se usa solo si no hay planilla conectada). Precio vacío = "Consultar" */
+const CATALOGO = [
+  {"id": "1", "nombre": "9AM Dive EDP", "marca": "Afnan", "categoria": "Hombre", "ml": "100", "precio": "56900", "precio_antes": "", "stock": "si", "imagen": "fotos/afnan-9am-dive-edp.jpg", "descripcion": "Limón, menta, grosella e incienso"},
+  {"id": "2", "nombre": "9AM EDP", "marca": "Afnan", "categoria": "Hombre", "ml": "100", "precio": "50900", "precio_antes": "56200", "stock": "si", "imagen": "fotos/afnan-9am-edp.jpg", "descripcion": ""},
+  {"id": "3", "nombre": "9AM Pour Femme EDP", "marca": "Afnan", "categoria": "Mujer", "ml": "100", "precio": "50900", "precio_antes": "51800", "stock": "si", "imagen": "fotos/afnan-9am-pour-femme-edp.jpg", "descripcion": ""},
+  {"id": "4", "nombre": "9PM EDP", "marca": "Afnan", "categoria": "Hombre", "ml": "100", "precio": "49900", "precio_antes": "51600", "stock": "si", "imagen": "fotos/afnan-9pm-edp.jpg", "descripcion": "Manzana, canela, lavanda y vainilla"},
+  {"id": "5", "nombre": "9PM Elixir Parfum", "marca": "Afnan", "categoria": "Hombre", "ml": "100", "precio": "66800", "precio_antes": "", "stock": "si", "imagen": "fotos/afnan-9pm-elixir-parfum.jpg", "descripcion": ""},
+  {"id": "6", "nombre": "9PM Night Out Extrait DP", "marca": "Afnan", "categoria": "", "ml": "100", "precio": "87800", "precio_antes": "", "stock": "si", "imagen": "fotos/afnan-9pm-night-out-extrait-dp.jpg", "descripcion": ""},
+  {"id": "7", "nombre": "9PM Pour Femme EDP", "marca": "Afnan", "categoria": "Mujer", "ml": "100", "precio": "54500", "precio_antes": "", "stock": "si", "imagen": "fotos/afnan-9pm-pour-femme-edp.jpg", "descripcion": ""},
+  {"id": "8", "nombre": "9PM Rebel EDP", "marca": "Afnan", "categoria": "Hombre", "ml": "100", "precio": "76000", "precio_antes": "", "stock": "si", "imagen": "fotos/afnan-9pm-rebel-edp.jpg", "descripcion": "Ananá, manzana, caramelo y vainilla"},
+  {"id": "9", "nombre": "Supremacy Collector's Edition EDP", "marca": "Afnan", "categoria": "Hombre", "ml": "100", "precio": "103700", "precio_antes": "", "stock": "si", "imagen": "fotos/afnan-supremacy-collector-s-edition-edp.jpg", "descripcion": "Frutas, cuero y maderas"},
+  {"id": "10", "nombre": "Supremacy Silver EDP", "marca": "Afnan", "categoria": "Hombre", "ml": "100", "precio": "59200", "precio_antes": "", "stock": "no", "imagen": "fotos/afnan-supremacy-silver-edp.jpg", "descripcion": "Grosella, manzana, ananá y almizcle"},
+  {"id": "11", "nombre": "Thurathi Blue EDP", "marca": "Afnan", "categoria": "Hombre", "ml": "90", "precio": "58300", "precio_antes": "", "stock": "no", "imagen": "fotos/afnan-thurathi-blue-edp.jpg", "descripcion": ""},
+  {"id": "12", "nombre": "Thurathi Brown EDP", "marca": "Afnan", "categoria": "Hombre", "ml": "90", "precio": "59300", "precio_antes": "", "stock": "si", "imagen": "fotos/afnan-thurathi-brown-edp.jpg", "descripcion": ""},
+  {"id": "13", "nombre": "Thurathi Electric EDP", "marca": "Afnan", "categoria": "Unisex", "ml": "100", "precio": "59900", "precio_antes": "", "stock": "si", "imagen": "fotos/afnan-thurathi-electric-edp.jpg", "descripcion": ""},
+  {"id": "14", "nombre": "Thurathi Purple EDP", "marca": "Afnan", "categoria": "Unisex", "ml": "90", "precio": "59300", "precio_antes": "", "stock": "si", "imagen": "fotos/afnan-thurathi-purple-edp.jpg", "descripcion": ""},
+  {"id": "15", "nombre": "Thurathi Red EDP", "marca": "Afnan", "categoria": "Unisex", "ml": "90", "precio": "60900", "precio_antes": "", "stock": "si", "imagen": "fotos/afnan-thurathi-red-edp.jpg", "descripcion": ""},
+  {"id": "16", "nombre": "Amber Oud Aqua Extrait DP", "marca": "Al Haramain", "categoria": "", "ml": "100", "precio": "81000", "precio_antes": "84000", "stock": "no", "imagen": "fotos/al-haramain-amber-oud-aqua-extrait-dp.jpg", "descripcion": ""},
+  {"id": "17", "nombre": "Amber Oud Carbon Edition EDP", "marca": "Al Haramain", "categoria": "", "ml": "100", "precio": "87000", "precio_antes": "95500", "stock": "si", "imagen": "fotos/al-haramain-amber-oud-carbon-edition-edp.jpg", "descripcion": ""},
+  {"id": "18", "nombre": "Amber Oud Dubai Night Extrait DP", "marca": "Al Haramain", "categoria": "", "ml": "100", "precio": "69100", "precio_antes": "", "stock": "no", "imagen": "fotos/al-haramain-amber-oud-dubai-night-extrait-dp.jpg", "descripcion": ""},
+  {"id": "19", "nombre": "Amber Oud Gold Edition EDP", "marca": "Al Haramain", "categoria": "", "ml": "120", "precio": "89900", "precio_antes": "", "stock": "no", "imagen": "fotos/al-haramain-amber-oud-gold-edition-edp.jpg", "descripcion": ""},
+  {"id": "20", "nombre": "Amber Oud Ruby Edition EDP", "marca": "Al Haramain", "categoria": "", "ml": "120", "precio": "79600", "precio_antes": "", "stock": "no", "imagen": "fotos/al-haramain-amber-oud-ruby-edition-edp.jpg", "descripcion": ""},
+  {"id": "21", "nombre": "Amber Oud Ultra Violet EDP", "marca": "Al Haramain", "categoria": "", "ml": "100", "precio": "79900", "precio_antes": "86000", "stock": "si", "imagen": "fotos/al-haramain-amber-oud-ultra-violet-edp.jpg", "descripcion": ""},
+  {"id": "22", "nombre": "Freya EDP", "marca": "Al Haramain", "categoria": "", "ml": "100", "precio": "54900", "precio_antes": "59900", "stock": "no", "imagen": "fotos/al-haramain-freya-edp.jpg", "descripcion": ""},
+  {"id": "23", "nombre": "Durrat Al Aros EDP", "marca": "Al Wataniah", "categoria": "", "ml": "100", "precio": "37700", "precio_antes": "", "stock": "si", "imagen": "fotos/al-wataniah-durrat-al-aros-edp.jpg", "descripcion": ""},
+  {"id": "24", "nombre": "Sabah Al Ward EDP", "marca": "Al Wataniah", "categoria": "", "ml": "100", "precio": "40200", "precio_antes": "", "stock": "si", "imagen": "fotos/al-wataniah-sabah-al-ward-edp.jpg", "descripcion": ""},
+  {"id": "25", "nombre": "Sabah Al Ward Sugar EDP", "marca": "Al Wataniah", "categoria": "", "ml": "100", "precio": "37500", "precio_antes": "", "stock": "si", "imagen": "fotos/al-wataniah-sabah-al-ward-sugar-edp.jpg", "descripcion": ""},
+  {"id": "26", "nombre": "Sabah Al Ward Valentine EDP", "marca": "Al Wataniah", "categoria": "", "ml": "100", "precio": "50700", "precio_antes": "", "stock": "si", "imagen": "fotos/al-wataniah-sabah-al-ward-valentine-edp.jpg", "descripcion": ""},
+  {"id": "27", "nombre": "Shagaf Al Ward EDP", "marca": "Al Wataniah", "categoria": "", "ml": "100", "precio": "34600", "precio_antes": "", "stock": "no", "imagen": "fotos/al-wataniah-shagaf-al-ward-edp.jpg", "descripcion": ""},
+  {"id": "28", "nombre": "Thahaani EDP", "marca": "Al Wataniah", "categoria": "", "ml": "100", "precio": "35700", "precio_antes": "36700", "stock": "si", "imagen": "fotos/al-wataniah-thahaani-edp.jpg", "descripcion": ""},
+  {"id": "29", "nombre": "Club De Nuit Bling EDP", "marca": "Armaf", "categoria": "", "ml": "100", "precio": "82800", "precio_antes": "", "stock": "si", "imagen": "fotos/armaf-club-de-nuit-bling-edp.jpg", "descripcion": ""},
+  {"id": "30", "nombre": "Club De Nuit Elite EDP", "marca": "Armaf", "categoria": "", "ml": "100", "precio": "126900", "precio_antes": "", "stock": "si", "imagen": "fotos/armaf-club-de-nuit-elite-edp.jpg", "descripcion": ""},
+  {"id": "31", "nombre": "Club De Nuit Iconic EDP", "marca": "Armaf", "categoria": "", "ml": "105", "precio": "66300", "precio_antes": "", "stock": "no", "imagen": "fotos/armaf-club-de-nuit-iconic-edp.jpg", "descripcion": ""},
+  {"id": "32", "nombre": "Club De Nuit Imperiale", "marca": "Armaf", "categoria": "", "ml": "105", "precio": "64200", "precio_antes": "", "stock": "si", "imagen": "fotos/armaf-club-de-nuit-imperiale.jpg", "descripcion": ""},
+  {"id": "33", "nombre": "Club De Nuit Intense Man EDP", "marca": "Armaf", "categoria": "", "ml": "105", "precio": "59900", "precio_antes": "", "stock": "si", "imagen": "fotos/armaf-club-de-nuit-intense-man-edp.jpg", "descripcion": ""},
+  {"id": "34", "nombre": "Club De Nuit Intense Overdose Extrait DP", "marca": "Armaf", "categoria": "", "ml": "100", "precio": "103100", "precio_antes": "", "stock": "si", "imagen": "fotos/armaf-club-de-nuit-intense-overdose-extrait-dp.jpg", "descripcion": ""},
+  {"id": "35", "nombre": "Club De Nuit Intense Woman EDP", "marca": "Armaf", "categoria": "", "ml": "105", "precio": "49500", "precio_antes": "", "stock": "no", "imagen": "fotos/armaf-club-de-nuit-intense-woman-edp.jpg", "descripcion": ""},
+  {"id": "36", "nombre": "Club De Nuit Lionheart Man EDP", "marca": "Armaf", "categoria": "", "ml": "105", "precio": "65600", "precio_antes": "", "stock": "si", "imagen": "fotos/armaf-club-de-nuit-lionheart-man-edp.jpg", "descripcion": ""},
+  {"id": "37", "nombre": "Club De Nuit Lionheart Woman EDP", "marca": "Armaf", "categoria": "", "ml": "105", "precio": "64500", "precio_antes": "", "stock": "si", "imagen": "fotos/armaf-club-de-nuit-lionheart-woman-edp.jpg", "descripcion": ""},
+  {"id": "38", "nombre": "Club De Nuit Maleka", "marca": "Armaf", "categoria": "", "ml": "105", "precio": "67800", "precio_antes": "", "stock": "si", "imagen": "fotos/armaf-club-de-nuit-maleka.jpg", "descripcion": ""},
+  {"id": "39", "nombre": "Club De Nuit Milestone EDP", "marca": "Armaf", "categoria": "", "ml": "105", "precio": "57800", "precio_antes": "", "stock": "si", "imagen": "fotos/armaf-club-de-nuit-milestone-edp.jpg", "descripcion": ""},
+  {"id": "40", "nombre": "Club De Nuit Oud Parfum", "marca": "Armaf", "categoria": "", "ml": "105", "precio": "83100", "precio_antes": "", "stock": "si", "imagen": "fotos/armaf-club-de-nuit-oud-parfum.jpg", "descripcion": ""},
+  {"id": "41", "nombre": "Club De Nuit Precieux", "marca": "Armaf", "categoria": "", "ml": "55", "precio": "94000", "precio_antes": "", "stock": "si", "imagen": "fotos/armaf-club-de-nuit-precieux.jpg", "descripcion": ""},
+  {"id": "42", "nombre": "Club De Nuit Precieux IV Extrait DP", "marca": "Armaf", "categoria": "", "ml": "55", "precio": "96500", "precio_antes": "", "stock": "si", "imagen": "fotos/armaf-club-de-nuit-precieux-iv-extrait-dp.jpg", "descripcion": ""},
+  {"id": "43", "nombre": "Club De Nuit Sillage", "marca": "Armaf", "categoria": "", "ml": "105", "precio": "59900", "precio_antes": "", "stock": "si", "imagen": "fotos/armaf-club-de-nuit-sillage.jpg", "descripcion": ""},
+  {"id": "44", "nombre": "Club De Nuit Untold EDP", "marca": "Armaf", "categoria": "", "ml": "105", "precio": "63800", "precio_antes": "", "stock": "no", "imagen": "fotos/armaf-club-de-nuit-untold-edp.jpg", "descripcion": ""},
+  {"id": "45", "nombre": "Club De Nuit Urban Man EDP", "marca": "Armaf", "categoria": "", "ml": "105", "precio": "59900", "precio_antes": "", "stock": "si", "imagen": "fotos/armaf-club-de-nuit-urban-man-edp.jpg", "descripcion": ""},
+  {"id": "46", "nombre": "Club De Nuit Urban Man Elixir EDP", "marca": "Armaf", "categoria": "", "ml": "105", "precio": "62000", "precio_antes": "", "stock": "no", "imagen": "fotos/armaf-club-de-nuit-urban-man-elixir-edp.jpg", "descripcion": ""},
+  {"id": "47", "nombre": "Club De Nuit Woman EDP", "marca": "Armaf", "categoria": "", "ml": "105", "precio": "57300", "precio_antes": "60300", "stock": "si", "imagen": "fotos/armaf-club-de-nuit-woman-edp.jpg", "descripcion": ""},
+  {"id": "48", "nombre": "Odyssey Aoud EDP", "marca": "Armaf", "categoria": "", "ml": "100", "precio": "47000", "precio_antes": "", "stock": "si", "imagen": "fotos/armaf-odyssey-aoud-edp.jpg", "descripcion": ""},
+  {"id": "49", "nombre": "Odyssey Aqua EDP", "marca": "Armaf", "categoria": "", "ml": "100", "precio": "54900", "precio_antes": "59900", "stock": "no", "imagen": "fotos/armaf-odyssey-aqua-edp.jpg", "descripcion": ""},
+  {"id": "50", "nombre": "Odyssey Artisto EDP", "marca": "Armaf", "categoria": "", "ml": "100", "precio": "64600", "precio_antes": "", "stock": "si", "imagen": "fotos/armaf-odyssey-artisto-edp.jpg", "descripcion": ""},
+  {"id": "51", "nombre": "Odyssey Bahamas EDP", "marca": "Armaf", "categoria": "", "ml": "100", "precio": "42500", "precio_antes": "49000", "stock": "si", "imagen": "fotos/armaf-odyssey-bahamas-edp.jpg", "descripcion": ""},
+  {"id": "52", "nombre": "Odyssey Candee EDP", "marca": "Armaf", "categoria": "", "ml": "100", "precio": "44900", "precio_antes": "", "stock": "si", "imagen": "fotos/armaf-odyssey-candee-edp.jpg", "descripcion": ""},
+  {"id": "53", "nombre": "Odyssey Dubai Chocolate EDP", "marca": "Armaf", "categoria": "", "ml": "100", "precio": "38200", "precio_antes": "", "stock": "si", "imagen": "fotos/armaf-odyssey-dubai-chocolate-edp.jpg", "descripcion": ""},
+  {"id": "54", "nombre": "Odyssey Go Mango EDP", "marca": "Armaf", "categoria": "", "ml": "100", "precio": "55800", "precio_antes": "57700", "stock": "si", "imagen": "fotos/armaf-odyssey-go-mango-edp.jpg", "descripcion": ""},
+  {"id": "55", "nombre": "Odyssey Homme Black EDP", "marca": "Armaf", "categoria": "", "ml": "100", "precio": "40800", "precio_antes": "42800", "stock": "si", "imagen": "fotos/armaf-odyssey-homme-black-edp.jpg", "descripcion": ""},
+  {"id": "56", "nombre": "Odyssey Homme White EDP", "marca": "Armaf", "categoria": "", "ml": "100", "precio": "59900", "precio_antes": "", "stock": "si", "imagen": "fotos/armaf-odyssey-homme-white-edp.jpg", "descripcion": ""},
+  {"id": "57", "nombre": "Odyssey Limoni EDP", "marca": "Armaf", "categoria": "", "ml": "100", "precio": "43900", "precio_antes": "", "stock": "si", "imagen": "fotos/armaf-odyssey-limoni-edp.jpg", "descripcion": ""},
+  {"id": "58", "nombre": "Odyssey Mandarin Sky EDP", "marca": "Armaf", "categoria": "", "ml": "100", "precio": "49900", "precio_antes": "", "stock": "si", "imagen": "fotos/armaf-odyssey-mandarin-sky-edp.jpg", "descripcion": ""},
+  {"id": "59", "nombre": "Odyssey Mandarin Sky Elixir EDP", "marca": "Armaf", "categoria": "", "ml": "100", "precio": "65000", "precio_antes": "66100", "stock": "no", "imagen": "fotos/armaf-odyssey-mandarin-sky-elixir-edp.jpg", "descripcion": ""},
+  {"id": "60", "nombre": "Odyssey Mandarin Sky Vintage EDP", "marca": "Armaf", "categoria": "", "ml": "100", "precio": "73000", "precio_antes": "77000", "stock": "si", "imagen": "fotos/armaf-odyssey-mandarin-sky-vintage-edp.jpg", "descripcion": ""},
+  {"id": "61", "nombre": "Odyssey Marshmellow EDP", "marca": "Armaf", "categoria": "", "ml": "100", "precio": "55000", "precio_antes": "", "stock": "si", "imagen": "fotos/armaf-odyssey-marshmellow-edp.jpg", "descripcion": ""},
+  {"id": "62", "nombre": "Odyssey Mega EDP", "marca": "Armaf", "categoria": "", "ml": "100", "precio": "45800", "precio_antes": "", "stock": "si", "imagen": "fotos/armaf-odyssey-mega-edp.jpg", "descripcion": ""},
+  {"id": "63", "nombre": "Odyssey Nexus EDP", "marca": "Armaf", "categoria": "", "ml": "100", "precio": "85000", "precio_antes": "", "stock": "si", "imagen": "fotos/armaf-odyssey-nexus-edp.jpg", "descripcion": ""},
+  {"id": "64", "nombre": "Odyssey Revolution EDP", "marca": "Armaf", "categoria": "", "ml": "100", "precio": "47700", "precio_antes": "", "stock": "si", "imagen": "fotos/armaf-odyssey-revolution-edp.jpg", "descripcion": ""},
+  {"id": "65", "nombre": "Odyssey Spectra EDP", "marca": "Armaf", "categoria": "", "ml": "100", "precio": "43100", "precio_antes": "", "stock": "si", "imagen": "fotos/armaf-odyssey-spectra-edp.jpg", "descripcion": ""},
+  {"id": "66", "nombre": "Odyssey Tyrant EDP", "marca": "Armaf", "categoria": "", "ml": "100", "precio": "40700", "precio_antes": "", "stock": "si", "imagen": "fotos/armaf-odyssey-tyrant-edp.jpg", "descripcion": ""},
+  {"id": "67", "nombre": "Bharara Double Bleu EDP", "marca": "Bharara", "categoria": "", "ml": "100", "precio": "72800", "precio_antes": "", "stock": "si", "imagen": "fotos/bharara-bharara-double-bleu-edp.jpg", "descripcion": ""},
+  {"id": "68", "nombre": "Bharara King EDP", "marca": "Bharara", "categoria": "", "ml": "100", "precio": "90900", "precio_antes": "", "stock": "no", "imagen": "fotos/bharara-bharara-king-edp.jpg", "descripcion": ""},
+  {"id": "69", "nombre": "Bharara King Parfum", "marca": "Bharara", "categoria": "", "ml": "100", "precio": "114200", "precio_antes": "", "stock": "si", "imagen": "fotos/bharara-bharara-king-parfum.jpg", "descripcion": ""},
+  {"id": "70", "nombre": "Bharara King Soleil EDP", "marca": "Bharara", "categoria": "", "ml": "100", "precio": "110500", "precio_antes": "", "stock": "no", "imagen": "fotos/bharara-bharara-king-soleil-edp.jpg", "descripcion": ""},
+  {"id": "71", "nombre": "Bharara Niche Femme EDP", "marca": "Bharara", "categoria": "", "ml": "100", "precio": "85500", "precio_antes": "", "stock": "si", "imagen": "fotos/bharara-bharara-niche-femme-edp.jpg", "descripcion": ""},
+  {"id": "72", "nombre": "Bharara Niche Parfum", "marca": "Bharara", "categoria": "", "ml": "100", "precio": "76200", "precio_antes": "", "stock": "si", "imagen": "fotos/bharara-bharara-niche-parfum.jpg", "descripcion": ""},
+  {"id": "73", "nombre": "Bharara Rey De Reyes EDP", "marca": "Bharara", "categoria": "", "ml": "100", "precio": "118000", "precio_antes": "", "stock": "si", "imagen": "fotos/bharara-bharara-rey-de-reyes-edp.jpg", "descripcion": ""},
+  {"id": "74", "nombre": "Bharara Rose EDP", "marca": "Bharara", "categoria": "", "ml": "100", "precio": "78300", "precio_antes": "", "stock": "si", "imagen": "fotos/bharara-bharara-rose-edp.jpg", "descripcion": ""},
+  {"id": "75", "nombre": "Mast Rome Extradose Pour Femme EDP", "marca": "Bharara", "categoria": "", "ml": "100", "precio": "63000", "precio_antes": "", "stock": "si", "imagen": "fotos/bharara-mast-rome-extradose-pour-femme-edp.jpg", "descripcion": ""},
+  {"id": "76", "nombre": "Mast Rome Extradose Pour Homme EDP", "marca": "Bharara", "categoria": "", "ml": "100", "precio": "63000", "precio_antes": "", "stock": "si", "imagen": "fotos/bharara-mast-rome-extradose-pour-homme-edp.jpg", "descripcion": ""},
+  {"id": "77", "nombre": "Decant 10ml (Perfume a eleccion)", "marca": "Decants", "categoria": "", "ml": "10", "precio": "10000", "precio_antes": "", "stock": "si", "imagen": "fotos/decants-decant-10ml-perfume-a-eleccion.jpg", "descripcion": "Elegí el perfume que quieras y escribilo en \"Comentarios\" al hacer el pedido."},
+  {"id": "78", "nombre": "Decant 10ml Alta Gama (Perfume a eleccion)", "marca": "Decants", "categoria": "", "ml": "10", "precio": "17500", "precio_antes": "", "stock": "si", "imagen": "fotos/decants-decant-10ml-alta-gama-perfume-a-eleccion.jpg", "descripcion": "Elegí el perfume que quieras y escribilo en \"Comentarios\" al hacer el pedido."},
+  {"id": "79", "nombre": "Decant 3ml (Perfume a eleccion)", "marca": "Decants", "categoria": "", "ml": "3", "precio": "4000", "precio_antes": "", "stock": "si", "imagen": "fotos/decants-decant-3ml-perfume-a-eleccion.jpg", "descripcion": "Elegí el perfume que quieras y escribilo en \"Comentarios\" al hacer el pedido."},
+  {"id": "80", "nombre": "Decant 3ml Alta Gama (Perfume a eleccion)", "marca": "Decants", "categoria": "", "ml": "3", "precio": "8000", "precio_antes": "", "stock": "si", "imagen": "fotos/decants-decant-3ml-alta-gama-perfume-a-eleccion.jpg", "descripcion": "Elegí el perfume que quieras y escribilo en \"Comentarios\" al hacer el pedido."},
+  {"id": "81", "nombre": "Decant 5ml (Perfume a eleccion)", "marca": "Decants", "categoria": "", "ml": "5", "precio": "5500", "precio_antes": "", "stock": "si", "imagen": "fotos/decants-decant-5ml-perfume-a-eleccion.jpg", "descripcion": "Elegí el perfume que quieras y escribilo en \"Comentarios\" al hacer el pedido."},
+  {"id": "82", "nombre": "Decant 5ml Alta Gama (Perfume a eleccion)", "marca": "Decants", "categoria": "", "ml": "5", "precio": "9500", "precio_antes": "", "stock": "si", "imagen": "fotos/decants-decant-5ml-alta-gama-perfume-a-eleccion.jpg", "descripcion": "Elegí el perfume que quieras y escribilo en \"Comentarios\" al hacer el pedido."},
+  {"id": "83", "nombre": "Perfumero Recargable (5ml)", "marca": "Decants", "categoria": "", "ml": "5", "precio": "1800", "precio_antes": "", "stock": "si", "imagen": "fotos/decants-perfumero-recargable-5ml.jpg", "descripcion": ""},
+  {"id": "84", "nombre": "Aether Extrait DP", "marca": "French Avenue", "categoria": "", "ml": "100", "precio": "65200", "precio_antes": "72100", "stock": "si", "imagen": "fotos/french-avenue-aether-extrait-dp.jpg", "descripcion": ""},
+  {"id": "85", "nombre": "Atlantis Extrait DP", "marca": "French Avenue", "categoria": "", "ml": "100", "precio": "79900", "precio_antes": "", "stock": "si", "imagen": "fotos/french-avenue-atlantis-extrait-dp.jpg", "descripcion": ""},
+  {"id": "86", "nombre": "Azzure Aoud EDP", "marca": "French Avenue", "categoria": "", "ml": "100", "precio": "49400", "precio_antes": "", "stock": "no", "imagen": "fotos/french-avenue-azzure-aoud-edp.jpg", "descripcion": ""},
+  {"id": "87", "nombre": "Cocoa Morado EDP", "marca": "French Avenue", "categoria": "", "ml": "100", "precio": "46300", "precio_antes": "48300", "stock": "si", "imagen": "fotos/french-avenue-cocoa-morado-edp.jpg", "descripcion": ""},
+  {"id": "88", "nombre": "Divin Aoud EDP", "marca": "French Avenue", "categoria": "", "ml": "100", "precio": "66900", "precio_antes": "", "stock": "si", "imagen": "fotos/french-avenue-divin-aoud-edp.jpg", "descripcion": ""},
+  {"id": "89", "nombre": "Eclair Affair EDP", "marca": "French Avenue", "categoria": "", "ml": "100", "precio": "56100", "precio_antes": "", "stock": "si", "imagen": "fotos/french-avenue-eclair-affair-edp.jpg", "descripcion": ""},
+  {"id": "90", "nombre": "Ghost Spectre EDP", "marca": "French Avenue", "categoria": "", "ml": "80", "precio": "70900", "precio_antes": "", "stock": "si", "imagen": "fotos/french-avenue-ghost-spectre-edp.jpg", "descripcion": ""},
+  {"id": "91", "nombre": "Liquid Brun EDP", "marca": "French Avenue", "categoria": "", "ml": "100", "precio": "77000", "precio_antes": "", "stock": "si", "imagen": "fotos/french-avenue-liquid-brun-edp.jpg", "descripcion": ""},
+  {"id": "92", "nombre": "Melingue EDP", "marca": "French Avenue", "categoria": "", "ml": "100", "precio": "58300", "precio_antes": "", "stock": "si", "imagen": "fotos/french-avenue-melingue-edp.jpg", "descripcion": ""},
+  {"id": "93", "nombre": "Veneno Bianco EDP", "marca": "French Avenue", "categoria": "", "ml": "100", "precio": "59900", "precio_antes": "63700", "stock": "no", "imagen": "fotos/french-avenue-veneno-bianco-edp.jpg", "descripcion": ""},
+  {"id": "94", "nombre": "Veneno EDP", "marca": "French Avenue", "categoria": "", "ml": "100", "precio": "80300", "precio_antes": "89300", "stock": "si", "imagen": "fotos/french-avenue-veneno-edp.jpg", "descripcion": ""},
+  {"id": "95", "nombre": "Veneno Scarlet Extrait DP", "marca": "French Avenue", "categoria": "", "ml": "100", "precio": "73400", "precio_antes": "", "stock": "si", "imagen": "fotos/french-avenue-veneno-scarlet-extrait-dp.jpg", "descripcion": ""},
+  {"id": "96", "nombre": "Vulcan Baie EDP", "marca": "French Avenue", "categoria": "", "ml": "100", "precio": "56300", "precio_antes": "", "stock": "no", "imagen": "fotos/french-avenue-vulcan-baie-edp.jpg", "descripcion": ""},
+  {"id": "97", "nombre": "Vulcan Black Friday EDP", "marca": "French Avenue", "categoria": "", "ml": "100", "precio": "71500", "precio_antes": "", "stock": "si", "imagen": "fotos/french-avenue-vulcan-black-friday-edp.jpg", "descripcion": ""},
+  {"id": "98", "nombre": "Vulcan Feu EDP", "marca": "French Avenue", "categoria": "", "ml": "100", "precio": "70600", "precio_antes": "", "stock": "si", "imagen": "fotos/french-avenue-vulcan-feu-edp.jpg", "descripcion": ""},
+  {"id": "99", "nombre": "Vulcan Sable EDP", "marca": "French Avenue", "categoria": "", "ml": "100", "precio": "58800", "precio_antes": "", "stock": "si", "imagen": "fotos/french-avenue-vulcan-sable-edp.jpg", "descripcion": ""},
+  {"id": "100", "nombre": "Acondicionador & Shampoo", "marca": "Karseell", "categoria": "", "ml": "500", "precio": "33900", "precio_antes": "", "stock": "si", "imagen": "fotos/karseell-acondicionador-shampoo.jpg", "descripcion": ""},
+  {"id": "101", "nombre": "Combo Oleo + Mascarilla", "marca": "Karseell", "categoria": "", "ml": "", "precio": "30800", "precio_antes": "", "stock": "si", "imagen": "fotos/karseell-combo-oleo-mascarilla.jpg", "descripcion": ""},
+  {"id": "102", "nombre": "Mascarilla Capilar", "marca": "Karseell", "categoria": "", "ml": "500", "precio": "16300", "precio_antes": "", "stock": "si", "imagen": "fotos/karseell-mascarilla-capilar.jpg", "descripcion": ""},
+  {"id": "103", "nombre": "Oleo", "marca": "Karseell", "categoria": "", "ml": "50", "precio": "14900", "precio_antes": "", "stock": "si", "imagen": "fotos/karseell-oleo.jpg", "descripcion": ""},
+  {"id": "104", "nombre": "Island Extrait DP", "marca": "Khadlaj", "categoria": "", "ml": "100", "precio": "56900", "precio_antes": "", "stock": "si", "imagen": "fotos/khadlaj-island-extrait-dp.jpg", "descripcion": ""},
+  {"id": "105", "nombre": "Island Vanilla Dunes Extrait DP", "marca": "Khadlaj", "categoria": "", "ml": "100", "precio": "55800", "precio_antes": "59900", "stock": "no", "imagen": "fotos/khadlaj-island-vanilla-dunes-extrait-dp.jpg", "descripcion": ""},
+  {"id": "106", "nombre": "Kit Bade Al Oud 4 Piezas", "marca": "Kits", "categoria": "", "ml": "", "precio": "50900", "precio_antes": "", "stock": "si", "imagen": "fotos/kits-kit-bade-al-oud-4-piezas.jpg", "descripcion": ""},
+  {"id": "107", "nombre": "Kit Club De Nuit 10 Piezas", "marca": "Kits", "categoria": "", "ml": "", "precio": "79900", "precio_antes": "", "stock": "no", "imagen": "fotos/kits-kit-club-de-nuit-10-piezas.jpg", "descripcion": ""},
+  {"id": "108", "nombre": "Kit Club De Nuit 4 Piezas", "marca": "Kits", "categoria": "", "ml": "", "precio": "80800", "precio_antes": "", "stock": "si", "imagen": "fotos/kits-kit-club-de-nuit-4-piezas.jpg", "descripcion": ""},
+  {"id": "109", "nombre": "Kit Club De Nuit Woman 4 Piezas", "marca": "Kits", "categoria": "", "ml": "", "precio": "79800", "precio_antes": "", "stock": "no", "imagen": "fotos/kits-kit-club-de-nuit-woman-4-piezas.jpg", "descripcion": ""},
+  {"id": "110", "nombre": "Kit Haya Rose 3 Piezas", "marca": "Kits", "categoria": "", "ml": "", "precio": "79900", "precio_antes": "", "stock": "si", "imagen": "fotos/kits-kit-haya-rose-3-piezas.jpg", "descripcion": ""},
+  {"id": "111", "nombre": "KIT King Of Arabia 4 Piezas", "marca": "Kits", "categoria": "", "ml": "", "precio": "66500", "precio_antes": "", "stock": "no", "imagen": "fotos/kits-kit-king-of-arabia-4-piezas.jpg", "descripcion": ""},
+  {"id": "112", "nombre": "Kit Mandarin Sky 4 Piezas", "marca": "Kits", "categoria": "", "ml": "", "precio": "80800", "precio_antes": "", "stock": "si", "imagen": "fotos/kits-kit-mandarin-sky-4-piezas.jpg", "descripcion": ""},
+  {"id": "113", "nombre": "Kit Mayar Cherry 3 Piezas", "marca": "Kits", "categoria": "", "ml": "", "precio": "70000", "precio_antes": "", "stock": "si", "imagen": "fotos/kits-kit-mayar-cherry-3-piezas.jpg", "descripcion": ""},
+  {"id": "114", "nombre": "Kit Noble Blush 3 Piezas", "marca": "Kits", "categoria": "", "ml": "", "precio": "80800", "precio_antes": "", "stock": "si", "imagen": "fotos/kits-kit-noble-blush-3-piezas.jpg", "descripcion": ""},
+  {"id": "115", "nombre": "Kit Odyssey Candee 4 Piezas", "marca": "Kits", "categoria": "", "ml": "", "precio": "79000", "precio_antes": "", "stock": "no", "imagen": "fotos/kits-kit-odyssey-candee-4-piezas.jpg", "descripcion": ""},
+  {"id": "116", "nombre": "Kit Sublime 3 Piezas", "marca": "Kits", "categoria": "", "ml": "", "precio": "59900", "precio_antes": "62900", "stock": "si", "imagen": "fotos/kits-kit-sublime-3-piezas.jpg", "descripcion": ""},
+  {"id": "117", "nombre": "KIT Yara Moi 3 Piezas", "marca": "Kits", "categoria": "", "ml": "", "precio": "62900", "precio_antes": "", "stock": "no", "imagen": "fotos/kits-kit-yara-moi-3-piezas.jpg", "descripcion": ""},
+  {"id": "118", "nombre": "24 Carat Pure Gold EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "32900", "precio_antes": "", "stock": "si", "imagen": "fotos/lattafa-24-carat-pure-gold-edp.jpg", "descripcion": ""},
+  {"id": "119", "nombre": "24 Carat White EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "32900", "precio_antes": "", "stock": "si", "imagen": "fotos/lattafa-24-carat-white-edp.jpg", "descripcion": ""},
+  {"id": "120", "nombre": "Adeeb EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "37500", "precio_antes": "", "stock": "si", "imagen": "fotos/lattafa-adeeb-edp.jpg", "descripcion": ""},
+  {"id": "121", "nombre": "Afeef EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "109700", "precio_antes": "", "stock": "no", "imagen": "fotos/lattafa-afeef-edp.jpg", "descripcion": ""},
+  {"id": "122", "nombre": "Affection EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "40400", "precio_antes": "", "stock": "si", "imagen": "fotos/lattafa-affection-edp.jpg", "descripcion": ""},
+  {"id": "123", "nombre": "Ajayeb Dubai EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "34400", "precio_antes": "", "stock": "si", "imagen": "fotos/lattafa-ajayeb-dubai-edp.jpg", "descripcion": ""},
+  {"id": "124", "nombre": "Ajwad EDP", "marca": "Lattafa", "categoria": "", "ml": "60", "precio": "34500", "precio_antes": "", "stock": "no", "imagen": "fotos/lattafa-ajwad-edp.jpg", "descripcion": ""},
+  {"id": "125", "nombre": "Ajwad Pink To Pink EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "34300", "precio_antes": "", "stock": "si", "imagen": "fotos/lattafa-ajwad-pink-to-pink-edp.jpg", "descripcion": ""},
+  {"id": "126", "nombre": "Al Nashama Caprice EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "47800", "precio_antes": "", "stock": "si", "imagen": "fotos/lattafa-al-nashama-caprice-edp.jpg", "descripcion": ""},
+  {"id": "127", "nombre": "Al Noble Ameer EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "38000", "precio_antes": "40500", "stock": "si", "imagen": "fotos/lattafa-al-noble-ameer-edp.jpg", "descripcion": ""},
+  {"id": "128", "nombre": "Al Noble Safeer EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "40000", "precio_antes": "44400", "stock": "si", "imagen": "fotos/lattafa-al-noble-safeer-edp.jpg", "descripcion": ""},
+  {"id": "129", "nombre": "Al Noble Wazeer EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "38000", "precio_antes": "42500", "stock": "si", "imagen": "fotos/lattafa-al-noble-wazeer-edp.jpg", "descripcion": ""},
+  {"id": "130", "nombre": "Al Qiam Gold EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "45800", "precio_antes": "", "stock": "si", "imagen": "fotos/lattafa-al-qiam-gold-edp.jpg", "descripcion": ""},
+  {"id": "131", "nombre": "Al Qiam Silver EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "48900", "precio_antes": "", "stock": "si", "imagen": "fotos/lattafa-al-qiam-silver-edp.jpg", "descripcion": ""},
+  {"id": "132", "nombre": "Ameer Al Oudh EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "30900", "precio_antes": "38600", "stock": "si", "imagen": "fotos/lattafa-ameer-al-oudh-edp.jpg", "descripcion": ""},
+  {"id": "133", "nombre": "Ameerat Al Arab EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "32800", "precio_antes": "34800", "stock": "si", "imagen": "fotos/lattafa-ameerat-al-arab-edp.jpg", "descripcion": ""},
+  {"id": "134", "nombre": "Ameerat Al Arab Prive Rose EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "48300", "precio_antes": "", "stock": "si", "imagen": "fotos/lattafa-ameerat-al-arab-prive-rose-edp.jpg", "descripcion": ""},
+  {"id": "135", "nombre": "Amethyst EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "38800", "precio_antes": "", "stock": "si", "imagen": "fotos/lattafa-amethyst-edp.jpg", "descripcion": ""},
+  {"id": "136", "nombre": "Ana Abiyedh EDP", "marca": "Lattafa", "categoria": "", "ml": "60", "precio": "34200", "precio_antes": "", "stock": "no", "imagen": "fotos/lattafa-ana-abiyedh-edp.jpg", "descripcion": ""},
+  {"id": "137", "nombre": "Ana Abiyedh Rouge EDP", "marca": "Lattafa", "categoria": "", "ml": "60", "precio": "34200", "precio_antes": "", "stock": "no", "imagen": "fotos/lattafa-ana-abiyedh-rouge-edp.jpg", "descripcion": ""},
+  {"id": "138", "nombre": "Angham EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "43900", "precio_antes": "47900", "stock": "si", "imagen": "fotos/lattafa-angham-edp.jpg", "descripcion": ""},
+  {"id": "139", "nombre": "Angham Second Song EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "53900", "precio_antes": "", "stock": "si", "imagen": "fotos/lattafa-angham-second-song-edp.jpg", "descripcion": ""},
+  {"id": "140", "nombre": "Ansaam Gold EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "45500", "precio_antes": "", "stock": "si", "imagen": "fotos/lattafa-ansaam-gold-edp.jpg", "descripcion": ""},
+  {"id": "141", "nombre": "Ansaam Silver EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "51200", "precio_antes": "", "stock": "no", "imagen": "fotos/lattafa-ansaam-silver-edp.jpg", "descripcion": ""},
+  {"id": "142", "nombre": "Art Of Universe EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "62000", "precio_antes": "", "stock": "si", "imagen": "fotos/lattafa-art-of-universe-edp.jpg", "descripcion": ""},
+  {"id": "143", "nombre": "Asad Bourbon EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "71300", "precio_antes": "", "stock": "si", "imagen": "fotos/lattafa-asad-bourbon-edp.jpg", "descripcion": ""},
+  {"id": "144", "nombre": "Asad EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "50900", "precio_antes": "", "stock": "no", "imagen": "fotos/lattafa-asad-edp.jpg", "descripcion": ""},
+  {"id": "145", "nombre": "Asad Elixir EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "62900", "precio_antes": "", "stock": "si", "imagen": "fotos/lattafa-asad-elixir-edp.jpg", "descripcion": ""},
+  {"id": "146", "nombre": "Asad Zanzibar EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "44700", "precio_antes": "", "stock": "si", "imagen": "fotos/lattafa-asad-zanzibar-edp.jpg", "descripcion": ""},
+  {"id": "147", "nombre": "Atlas Canyon EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "77500", "precio_antes": "", "stock": "si", "imagen": "fotos/lattafa-atlas-canyon-edp.jpg", "descripcion": ""},
+  {"id": "148", "nombre": "Atlas EDP", "marca": "Lattafa", "categoria": "", "ml": "55", "precio": "53100", "precio_antes": "", "stock": "no", "imagen": "fotos/lattafa-atlas-edp.jpg", "descripcion": ""},
+  {"id": "149", "nombre": "Atlas Glacial Valley EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "76000", "precio_antes": "", "stock": "si", "imagen": "fotos/lattafa-atlas-glacial-valley-edp.jpg", "descripcion": ""},
+  {"id": "150", "nombre": "Blue Sapphire EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "45100", "precio_antes": "", "stock": "si", "imagen": "fotos/lattafa-blue-sapphire-edp.jpg", "descripcion": ""},
+  {"id": "151", "nombre": "Confidential Gold EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "67900", "precio_antes": "", "stock": "no", "imagen": "fotos/lattafa-confidential-gold-edp.jpg", "descripcion": ""},
+  {"id": "152", "nombre": "Dynasty EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "44400", "precio_antes": "", "stock": "si", "imagen": "fotos/lattafa-dynasty-edp.jpg", "descripcion": ""},
+  {"id": "153", "nombre": "Eclaire Banoffi EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "44800", "precio_antes": "46900", "stock": "si", "imagen": "fotos/lattafa-eclaire-banoffi-edp.jpg", "descripcion": ""},
+  {"id": "154", "nombre": "Eclaire EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "66000", "precio_antes": "", "stock": "si", "imagen": "fotos/lattafa-eclaire-edp.jpg", "descripcion": ""},
+  {"id": "155", "nombre": "Eclaire Pistache EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "40600", "precio_antes": "44800", "stock": "si", "imagen": "fotos/lattafa-eclaire-pistache-edp.jpg", "descripcion": ""},
+  {"id": "156", "nombre": "Emeer EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "73200", "precio_antes": "", "stock": "si", "imagen": "fotos/lattafa-emeer-edp.jpg", "descripcion": ""},
+  {"id": "157", "nombre": "Eternal Oud EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "49200", "precio_antes": "", "stock": "si", "imagen": "fotos/lattafa-eternal-oud-edp.jpg", "descripcion": ""},
+  {"id": "158", "nombre": "Fahad EDP", "marca": "Lattafa", "categoria": "", "ml": "80", "precio": "72600", "precio_antes": "", "stock": "si", "imagen": "fotos/lattafa-fahad-edp.jpg", "descripcion": ""},
+  {"id": "159", "nombre": "Fakhar Gold EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "45800", "precio_antes": "", "stock": "no", "imagen": "fotos/lattafa-fakhar-gold-edp.jpg", "descripcion": ""},
+  {"id": "160", "nombre": "Fakhar Platinum EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "39000", "precio_antes": "42100", "stock": "si", "imagen": "fotos/lattafa-fakhar-platinum-edp.jpg", "descripcion": ""},
+  {"id": "161", "nombre": "Fakhar Rose EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "54200", "precio_antes": "", "stock": "si", "imagen": "fotos/lattafa-fakhar-rose-edp.jpg", "descripcion": ""},
+  {"id": "162", "nombre": "Fakhar Silver EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "51000", "precio_antes": "", "stock": "si", "imagen": "fotos/lattafa-fakhar-silver-edp.jpg", "descripcion": ""},
+  {"id": "163", "nombre": "Give Me Gourmand Berry On Top EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "57000", "precio_antes": "59800", "stock": "si", "imagen": "fotos/lattafa-give-me-gourmand-berry-on-top-edp.jpg", "descripcion": ""},
+  {"id": "164", "nombre": "Give Me Gourmand Choco Overdose EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "57000", "precio_antes": "59800", "stock": "si", "imagen": "fotos/lattafa-give-me-gourmand-choco-overdose-edp.jpg", "descripcion": ""},
+  {"id": "165", "nombre": "Give Me Gourmand Cookie Crave EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "57000", "precio_antes": "59800", "stock": "si", "imagen": "fotos/lattafa-give-me-gourmand-cookie-crave-edp.jpg", "descripcion": ""},
+  {"id": "166", "nombre": "Give Me Gourmand Mallow Madness EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "57000", "precio_antes": "59800", "stock": "si", "imagen": "fotos/lattafa-give-me-gourmand-mallow-madness-edp.jpg", "descripcion": ""},
+  {"id": "167", "nombre": "Give Me Gourmand Vainilla Freak EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "57000", "precio_antes": "59800", "stock": "si", "imagen": "fotos/lattafa-give-me-gourmand-vainilla-freak-edp.jpg", "descripcion": ""},
+  {"id": "168", "nombre": "Give Me Gourmand Whipped Pleasure EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "59900", "precio_antes": "", "stock": "si", "imagen": "fotos/lattafa-give-me-gourmand-whipped-pleasure-edp.jpg", "descripcion": ""},
+  {"id": "169", "nombre": "Habik EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "40500", "precio_antes": "", "stock": "si", "imagen": "fotos/lattafa-habik-edp.jpg", "descripcion": ""},
+  {"id": "170", "nombre": "Habik Pink EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "54200", "precio_antes": "", "stock": "si", "imagen": "fotos/lattafa-habik-pink-edp.jpg", "descripcion": ""},
+  {"id": "171", "nombre": "Hayaati Al Maleky EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "45300", "precio_antes": "", "stock": "si", "imagen": "fotos/lattafa-hayaati-al-maleky-edp.jpg", "descripcion": ""},
+  {"id": "172", "nombre": "Hayaati Black EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "36500", "precio_antes": "", "stock": "si", "imagen": "fotos/lattafa-hayaati-black-edp.jpg", "descripcion": ""},
+  {"id": "173", "nombre": "Hayaati Florence EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "34000", "precio_antes": "", "stock": "si", "imagen": "fotos/lattafa-hayaati-florence-edp.jpg", "descripcion": ""},
+  {"id": "174", "nombre": "Hayaati Gold EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "34000", "precio_antes": "", "stock": "si", "imagen": "fotos/lattafa-hayaati-gold-edp.jpg", "descripcion": ""},
+  {"id": "175", "nombre": "Her Confession EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "60000", "precio_antes": "", "stock": "si", "imagen": "fotos/lattafa-her-confession-edp.jpg", "descripcion": ""},
+  {"id": "176", "nombre": "His Confession EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "56200", "precio_antes": "", "stock": "no", "imagen": "fotos/lattafa-his-confession-edp.jpg", "descripcion": ""},
+  {"id": "177", "nombre": "Honor y Glory EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "43900", "precio_antes": "", "stock": "si", "imagen": "fotos/lattafa-honor-y-glory-edp.jpg", "descripcion": ""},
+  {"id": "178", "nombre": "Ishq Al Shuyukh Gold EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "43900", "precio_antes": "47600", "stock": "si", "imagen": "fotos/lattafa-ishq-al-shuyukh-gold-edp.jpg", "descripcion": ""},
+  {"id": "179", "nombre": "Ishq Al Shuyukh Silver EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "48500", "precio_antes": "", "stock": "si", "imagen": "fotos/lattafa-ishq-al-shuyukh-silver-edp.jpg", "descripcion": ""},
+  {"id": "180", "nombre": "Jasoor EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "44200", "precio_antes": "49800", "stock": "si", "imagen": "fotos/lattafa-jasoor-edp.jpg", "descripcion": ""},
+  {"id": "181", "nombre": "Khamrah Dukhan EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "42800", "precio_antes": "", "stock": "si", "imagen": "fotos/lattafa-khamrah-dukhan-edp.jpg", "descripcion": ""},
+  {"id": "182", "nombre": "Khamrah EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "52700", "precio_antes": "", "stock": "si", "imagen": "fotos/lattafa-khamrah-edp.jpg", "descripcion": ""},
+  {"id": "183", "nombre": "Khamrah Qahwa EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "42800", "precio_antes": "", "stock": "si", "imagen": "fotos/lattafa-khamrah-qahwa-edp.jpg", "descripcion": ""},
+  {"id": "184", "nombre": "Khamrah Waha EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "77500", "precio_antes": "95000", "stock": "si", "imagen": "fotos/lattafa-khamrah-waha-edp.jpg", "descripcion": ""},
+  {"id": "185", "nombre": "La Collection D'Antiques 1910 EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "63600", "precio_antes": "", "stock": "si", "imagen": "fotos/lattafa-la-collection-d-antiques-1910-edp.jpg", "descripcion": ""},
+  {"id": "186", "nombre": "Maahir Black EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "47200", "precio_antes": "", "stock": "si", "imagen": "fotos/lattafa-maahir-black-edp.jpg", "descripcion": ""},
+  {"id": "187", "nombre": "Maahir Gold EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "45100", "precio_antes": "", "stock": "si", "imagen": "fotos/lattafa-maahir-gold-edp.jpg", "descripcion": ""},
+  {"id": "188", "nombre": "Maahir Legacy EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "50000", "precio_antes": "", "stock": "si", "imagen": "fotos/lattafa-maahir-legacy-edp.jpg", "descripcion": ""},
+  {"id": "189", "nombre": "Maharjan Silver EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "52800", "precio_antes": "", "stock": "si", "imagen": "fotos/lattafa-maharjan-silver-edp.jpg", "descripcion": ""},
+  {"id": "190", "nombre": "Mayar Cherry EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "42600", "precio_antes": "", "stock": "si", "imagen": "fotos/lattafa-mayar-cherry-edp.jpg", "descripcion": ""},
+  {"id": "191", "nombre": "Mayar Intense EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "46500", "precio_antes": "", "stock": "si", "imagen": "fotos/lattafa-mayar-intense-edp.jpg", "descripcion": ""},
+  {"id": "192", "nombre": "Mayar Pink EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "49600", "precio_antes": "", "stock": "si", "imagen": "fotos/lattafa-mayar-pink-edp.jpg", "descripcion": ""},
+  {"id": "193", "nombre": "Musaman Black Intense EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "67300", "precio_antes": "", "stock": "no", "imagen": "fotos/lattafa-musaman-black-intense-edp.jpg", "descripcion": ""},
+  {"id": "194", "nombre": "Musaman EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "45700", "precio_antes": "", "stock": "no", "imagen": "fotos/lattafa-musaman-edp.jpg", "descripcion": ""},
+  {"id": "195", "nombre": "Musaman White Intense EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "68900", "precio_antes": "", "stock": "si", "imagen": "fotos/lattafa-musaman-white-intense-edp.jpg", "descripcion": ""},
+  {"id": "196", "nombre": "Nebras EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "55000", "precio_antes": "57000", "stock": "no", "imagen": "fotos/lattafa-nebras-edp.jpg", "descripcion": ""},
+  {"id": "197", "nombre": "Nebras Elixir EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "50200", "precio_antes": "", "stock": "si", "imagen": "fotos/lattafa-nebras-elixir-edp.jpg", "descripcion": ""},
+  {"id": "198", "nombre": "Noble Blush EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "47800", "precio_antes": "", "stock": "si", "imagen": "fotos/lattafa-noble-blush-edp.jpg", "descripcion": ""},
+  {"id": "199", "nombre": "Opulent Dubai EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "38800", "precio_antes": "", "stock": "si", "imagen": "fotos/lattafa-opulent-dubai-edp.jpg", "descripcion": ""},
+  {"id": "200", "nombre": "Oud For Glory EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "44100", "precio_antes": "", "stock": "si", "imagen": "fotos/lattafa-oud-for-glory-edp.jpg", "descripcion": ""},
+  {"id": "201", "nombre": "Petra EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "43200", "precio_antes": "", "stock": "si", "imagen": "fotos/lattafa-petra-edp.jpg", "descripcion": ""},
+  {"id": "202", "nombre": "Pisa EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "72600", "precio_antes": "", "stock": "si", "imagen": "fotos/lattafa-pisa-edp.jpg", "descripcion": ""},
+  {"id": "203", "nombre": "Qaed Al Fursan Black EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "39200", "precio_antes": "", "stock": "si", "imagen": "fotos/lattafa-qaed-al-fursan-black-edp.jpg", "descripcion": ""},
+  {"id": "204", "nombre": "Qaed Al Fursan Unlimited EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "34800", "precio_antes": "", "stock": "si", "imagen": "fotos/lattafa-qaed-al-fursan-unlimited-edp.jpg", "descripcion": ""},
+  {"id": "205", "nombre": "Qaed Al Fursan Untamed EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "34800", "precio_antes": "", "stock": "si", "imagen": "fotos/lattafa-qaed-al-fursan-untamed-edp.jpg", "descripcion": ""},
+  {"id": "206", "nombre": "Qimmah For Men EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "32400", "precio_antes": "", "stock": "si", "imagen": "fotos/lattafa-qimmah-for-men-edp.jpg", "descripcion": ""},
+  {"id": "207", "nombre": "Qimmah For Women EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "39800", "precio_antes": "", "stock": "si", "imagen": "fotos/lattafa-qimmah-for-women-edp.jpg", "descripcion": ""},
+  {"id": "208", "nombre": "Ramz Gold EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "29800", "precio_antes": "38500", "stock": "si", "imagen": "fotos/lattafa-ramz-gold-edp.jpg", "descripcion": ""},
+  {"id": "209", "nombre": "Ramz Silver EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "35000", "precio_antes": "38500", "stock": "si", "imagen": "fotos/lattafa-ramz-silver-edp.jpg", "descripcion": ""},
+  {"id": "210", "nombre": "Rave Now Black EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "41200", "precio_antes": "", "stock": "si", "imagen": "fotos/lattafa-rave-now-black-edp.jpg", "descripcion": ""},
+  {"id": "211", "nombre": "Rave Now Pink EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "44100", "precio_antes": "", "stock": "si", "imagen": "fotos/lattafa-rave-now-pink-edp.jpg", "descripcion": ""},
+  {"id": "212", "nombre": "Rave Now White EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "38800", "precio_antes": "", "stock": "si", "imagen": "fotos/lattafa-rave-now-white-edp.jpg", "descripcion": ""},
+  {"id": "213", "nombre": "Remas EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "59900", "precio_antes": "", "stock": "si", "imagen": "fotos/lattafa-remas-edp.jpg", "descripcion": ""},
+  {"id": "214", "nombre": "Royal Sapphire EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "45300", "precio_antes": "", "stock": "si", "imagen": "fotos/lattafa-royal-sapphire-edp.jpg", "descripcion": ""},
+  {"id": "215", "nombre": "Sakeena EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "41400", "precio_antes": "", "stock": "si", "imagen": "fotos/lattafa-sakeena-edp.jpg", "descripcion": ""},
+  {"id": "216", "nombre": "Sehr EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "50400", "precio_antes": "53400", "stock": "no", "imagen": "fotos/lattafa-sehr-edp.jpg", "descripcion": ""},
+  {"id": "217", "nombre": "Shaheen Gold EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "43300", "precio_antes": "", "stock": "si", "imagen": "fotos/lattafa-shaheen-gold-edp.jpg", "descripcion": ""},
+  {"id": "218", "nombre": "Shaheen Silver EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "45100", "precio_antes": "", "stock": "si", "imagen": "fotos/lattafa-shaheen-silver-edp.jpg", "descripcion": ""},
+  {"id": "219", "nombre": "Sublime EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "42800", "precio_antes": "", "stock": "no", "imagen": "fotos/lattafa-sublime-edp.jpg", "descripcion": ""},
+  {"id": "220", "nombre": "Sutoor EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "39600", "precio_antes": "", "stock": "si", "imagen": "fotos/lattafa-sutoor-edp.jpg", "descripcion": ""},
+  {"id": "221", "nombre": "Teriaq EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "44000", "precio_antes": "45900", "stock": "si", "imagen": "fotos/lattafa-teriaq-edp.jpg", "descripcion": ""},
+  {"id": "222", "nombre": "Teriaq Intense EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "58700", "precio_antes": "", "stock": "si", "imagen": "fotos/lattafa-teriaq-intense-edp.jpg", "descripcion": ""},
+  {"id": "223", "nombre": "Tharwah Gold EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "96900", "precio_antes": "99900", "stock": "si", "imagen": "fotos/lattafa-tharwah-gold-edp.jpg", "descripcion": ""},
+  {"id": "224", "nombre": "Tharwah Silver EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "82000", "precio_antes": "", "stock": "si", "imagen": "fotos/lattafa-tharwah-silver-edp.jpg", "descripcion": ""},
+  {"id": "225", "nombre": "The Kingdom EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "52200", "precio_antes": "", "stock": "si", "imagen": "fotos/lattafa-the-kingdom-edp.jpg", "descripcion": ""},
+  {"id": "226", "nombre": "The Kingdom Women EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "52200", "precio_antes": "", "stock": "si", "imagen": "fotos/lattafa-the-kingdom-women-edp.jpg", "descripcion": ""},
+  {"id": "227", "nombre": "Victoria EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "50900", "precio_antes": "52000", "stock": "si", "imagen": "fotos/lattafa-victoria-edp.jpg", "descripcion": ""},
+  {"id": "228", "nombre": "Vintage Radio EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "48400", "precio_antes": "49900", "stock": "si", "imagen": "fotos/lattafa-vintage-radio-edp.jpg", "descripcion": ""},
+  {"id": "229", "nombre": "Winners Trophy Gold EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "52800", "precio_antes": "", "stock": "si", "imagen": "fotos/lattafa-winners-trophy-gold-edp.jpg", "descripcion": ""},
+  {"id": "230", "nombre": "Winners Trophy Silver EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "52800", "precio_antes": "", "stock": "si", "imagen": "fotos/lattafa-winners-trophy-silver-edp.jpg", "descripcion": ""},
+  {"id": "231", "nombre": "Yara Candy EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "44900", "precio_antes": "", "stock": "no", "imagen": "fotos/lattafa-yara-candy-edp.jpg", "descripcion": ""},
+  {"id": "232", "nombre": "Yara EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "55200", "precio_antes": "", "stock": "no", "imagen": "fotos/lattafa-yara-edp.jpg", "descripcion": ""},
+  {"id": "233", "nombre": "Yara Elixir EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "55100", "precio_antes": "", "stock": "si", "imagen": "fotos/lattafa-yara-elixir-edp.jpg", "descripcion": ""},
+  {"id": "234", "nombre": "Yara Moi EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "43500", "precio_antes": "44400", "stock": "si", "imagen": "fotos/lattafa-yara-moi-edp.jpg", "descripcion": ""},
+  {"id": "235", "nombre": "Yara Tous EDP", "marca": "Lattafa", "categoria": "", "ml": "100", "precio": "42400", "precio_antes": "", "stock": "si", "imagen": "fotos/lattafa-yara-tous-edp.jpg", "descripcion": ""},
+  {"id": "236", "nombre": "Bad Femme EDP", "marca": "Maison Alhambra", "categoria": "", "ml": "100", "precio": "37300", "precio_antes": "", "stock": "si", "imagen": "fotos/maison-alhambra-bad-femme-edp.jpg", "descripcion": ""},
+  {"id": "237", "nombre": "Bad Homme EDP", "marca": "Maison Alhambra", "categoria": "", "ml": "100", "precio": "46000", "precio_antes": "", "stock": "si", "imagen": "fotos/maison-alhambra-bad-homme-edp.jpg", "descripcion": ""},
+  {"id": "238", "nombre": "Candid Tonight EDP", "marca": "Maison Alhambra", "categoria": "", "ml": "100", "precio": "37900", "precio_antes": "", "stock": "no", "imagen": "fotos/maison-alhambra-candid-tonight-edp.jpg", "descripcion": ""},
+  {"id": "239", "nombre": "Cassius EDP", "marca": "Maison Alhambra", "categoria": "", "ml": "100", "precio": "37500", "precio_antes": "", "stock": "si", "imagen": "fotos/maison-alhambra-cassius-edp.jpg", "descripcion": ""},
+  {"id": "240", "nombre": "Dark Aoud EDP", "marca": "Maison Alhambra", "categoria": "", "ml": "100", "precio": "39200", "precio_antes": "", "stock": "si", "imagen": "fotos/maison-alhambra-dark-aoud-edp.jpg", "descripcion": ""},
+  {"id": "241", "nombre": "Dark Door Intense EDP", "marca": "Maison Alhambra", "categoria": "", "ml": "100", "precio": "46000", "precio_antes": "", "stock": "si", "imagen": "fotos/maison-alhambra-dark-door-intense-edp.jpg", "descripcion": ""},
+  {"id": "242", "nombre": "Dark Door Sport EDP", "marca": "Maison Alhambra", "categoria": "", "ml": "100", "precio": "35000", "precio_antes": "", "stock": "si", "imagen": "fotos/maison-alhambra-dark-door-sport-edp.jpg", "descripcion": ""},
+  {"id": "243", "nombre": "Delilah Blanc EDP", "marca": "Maison Alhambra", "categoria": "", "ml": "100", "precio": "48400", "precio_antes": "", "stock": "si", "imagen": "fotos/maison-alhambra-delilah-blanc-edp.jpg", "descripcion": ""},
+  {"id": "244", "nombre": "Delilah Pour Femme EDP", "marca": "Maison Alhambra", "categoria": "", "ml": "100", "precio": "50900", "precio_antes": "", "stock": "si", "imagen": "fotos/maison-alhambra-delilah-pour-femme-edp.jpg", "descripcion": ""},
+  {"id": "245", "nombre": "Exquisite Club EDP", "marca": "Maison Alhambra", "categoria": "", "ml": "100", "precio": "45400", "precio_antes": "", "stock": "si", "imagen": "fotos/maison-alhambra-exquisite-club-edp.jpg", "descripcion": ""},
+  {"id": "246", "nombre": "Galactic Men Intense EDP", "marca": "Maison Alhambra", "categoria": "", "ml": "100", "precio": "37700", "precio_antes": "", "stock": "si", "imagen": "fotos/maison-alhambra-galactic-men-intense-edp.jpg", "descripcion": ""},
+  {"id": "247", "nombre": "Glacier Bella EDP", "marca": "Maison Alhambra", "categoria": "", "ml": "100", "precio": "37300", "precio_antes": "", "stock": "si", "imagen": "fotos/maison-alhambra-glacier-bella-edp.jpg", "descripcion": ""},
+  {"id": "248", "nombre": "Glacier Bold EDP", "marca": "Maison Alhambra", "categoria": "", "ml": "100", "precio": "35800", "precio_antes": "", "stock": "si", "imagen": "fotos/maison-alhambra-glacier-bold-edp.jpg", "descripcion": ""},
+  {"id": "249", "nombre": "Glacier Gold EDP", "marca": "Maison Alhambra", "categoria": "", "ml": "100", "precio": "39200", "precio_antes": "42800", "stock": "si", "imagen": "fotos/maison-alhambra-glacier-gold-edp.jpg", "descripcion": ""},
+  {"id": "250", "nombre": "Glacier Ultra EDP", "marca": "Maison Alhambra", "categoria": "", "ml": "100", "precio": "38900", "precio_antes": "", "stock": "si", "imagen": "fotos/maison-alhambra-glacier-ultra-edp.jpg", "descripcion": ""},
+  {"id": "251", "nombre": "Hercules EDP", "marca": "Maison Alhambra", "categoria": "", "ml": "100", "precio": "37900", "precio_antes": "", "stock": "no", "imagen": "fotos/maison-alhambra-hercules-edp.jpg", "descripcion": ""},
+  {"id": "252", "nombre": "Jean Lowe Immortal EDP", "marca": "Maison Alhambra", "categoria": "", "ml": "100", "precio": "46400", "precio_antes": "", "stock": "si", "imagen": "fotos/maison-alhambra-jean-lowe-immortal-edp.jpg", "descripcion": ""},
+  {"id": "253", "nombre": "Jean Lowe Maitre EDP", "marca": "Maison Alhambra", "categoria": "", "ml": "100", "precio": "40400", "precio_antes": "", "stock": "si", "imagen": "fotos/maison-alhambra-jean-lowe-maitre-edp.jpg", "descripcion": ""},
+  {"id": "254", "nombre": "Jean Lowe Noir EDP", "marca": "Maison Alhambra", "categoria": "", "ml": "100", "precio": "48700", "precio_antes": "", "stock": "si", "imagen": "fotos/maison-alhambra-jean-lowe-noir-edp.jpg", "descripcion": ""},
+  {"id": "255", "nombre": "Jean Lowe Vibe EDP", "marca": "Maison Alhambra", "categoria": "", "ml": "100", "precio": "49900", "precio_antes": "", "stock": "si", "imagen": "fotos/maison-alhambra-jean-lowe-vibe-edp.jpg", "descripcion": ""},
+  {"id": "256", "nombre": "Jorge Di Profumo Aqua EDP", "marca": "Maison Alhambra", "categoria": "", "ml": "100", "precio": "40300", "precio_antes": "", "stock": "si", "imagen": "fotos/maison-alhambra-jorge-di-profumo-aqua-edp.jpg", "descripcion": ""},
+  {"id": "257", "nombre": "Jorge Di Profumo Deep Blue EDP", "marca": "Maison Alhambra", "categoria": "", "ml": "100", "precio": "36700", "precio_antes": "", "stock": "no", "imagen": "fotos/maison-alhambra-jorge-di-profumo-deep-blue-edp.jpg", "descripcion": ""},
+  {"id": "258", "nombre": "Jorge Di Profumo EDP", "marca": "Maison Alhambra", "categoria": "", "ml": "100", "precio": "37200", "precio_antes": "", "stock": "si", "imagen": "fotos/maison-alhambra-jorge-di-profumo-edp.jpg", "descripcion": ""},
+  {"id": "259", "nombre": "Kismet Women EDP", "marca": "Maison Alhambra", "categoria": "", "ml": "100", "precio": "40600", "precio_antes": "", "stock": "si", "imagen": "fotos/maison-alhambra-kismet-women-edp.jpg", "descripcion": ""},
+  {"id": "260", "nombre": "La Rouge Baroque EDP", "marca": "Maison Alhambra", "categoria": "", "ml": "100", "precio": "34500", "precio_antes": "", "stock": "si", "imagen": "fotos/maison-alhambra-la-rouge-baroque-edp.jpg", "descripcion": ""},
+  {"id": "261", "nombre": "La Vivacite EDP", "marca": "Maison Alhambra", "categoria": "", "ml": "100", "precio": "40400", "precio_antes": "", "stock": "si", "imagen": "fotos/maison-alhambra-la-vivacite-edp.jpg", "descripcion": ""},
+  {"id": "262", "nombre": "La Vivacite Intensa EDP", "marca": "Maison Alhambra", "categoria": "", "ml": "100", "precio": "39600", "precio_antes": "", "stock": "si", "imagen": "fotos/maison-alhambra-la-vivacite-intensa-edp.jpg", "descripcion": ""},
+  {"id": "263", "nombre": "Leonie EDP", "marca": "Maison Alhambra", "categoria": "", "ml": "100", "precio": "49600", "precio_antes": "", "stock": "si", "imagen": "fotos/maison-alhambra-leonie-edp.jpg", "descripcion": ""},
+  {"id": "264", "nombre": "No 2 Men EDP", "marca": "Maison Alhambra", "categoria": "", "ml": "100", "precio": "39000", "precio_antes": "", "stock": "si", "imagen": "fotos/maison-alhambra-no-2-men-edp.jpg", "descripcion": ""},
+  {"id": "265", "nombre": "Olivia EDP", "marca": "Maison Alhambra", "categoria": "", "ml": "100", "precio": "40600", "precio_antes": "", "stock": "no", "imagen": "fotos/maison-alhambra-olivia-edp.jpg", "descripcion": ""},
+  {"id": "266", "nombre": "Pacific Blue EDP", "marca": "Maison Alhambra", "categoria": "", "ml": "100", "precio": "41000", "precio_antes": "", "stock": "si", "imagen": "fotos/maison-alhambra-pacific-blue-edp.jpg", "descripcion": ""},
+  {"id": "267", "nombre": "Panther EDP", "marca": "Maison Alhambra", "categoria": "", "ml": "100", "precio": "36000", "precio_antes": "", "stock": "si", "imagen": "fotos/maison-alhambra-panther-edp.jpg", "descripcion": ""},
+  {"id": "268", "nombre": "Perseus EDP", "marca": "Maison Alhambra", "categoria": "", "ml": "100", "precio": "38500", "precio_antes": "", "stock": "si", "imagen": "fotos/maison-alhambra-perseus-edp.jpg", "descripcion": ""},
+  {"id": "269", "nombre": "Perseus Exclusif EDP", "marca": "Maison Alhambra", "categoria": "", "ml": "100", "precio": "34900", "precio_antes": "", "stock": "si", "imagen": "fotos/maison-alhambra-perseus-exclusif-edp.jpg", "descripcion": ""},
+  {"id": "270", "nombre": "Philos Opus Noir EDP", "marca": "Maison Alhambra", "categoria": "", "ml": "100", "precio": "30500", "precio_antes": "31500", "stock": "si", "imagen": "fotos/maison-alhambra-philos-opus-noir-edp.jpg", "descripcion": ""},
+  {"id": "271", "nombre": "Philos Pura EDP", "marca": "Maison Alhambra", "categoria": "", "ml": "100", "precio": "40800", "precio_antes": "44100", "stock": "si", "imagen": "fotos/maison-alhambra-philos-pura-edp.jpg", "descripcion": ""},
+  {"id": "272", "nombre": "Philos Rosso EDP", "marca": "Maison Alhambra", "categoria": "", "ml": "100", "precio": "42000", "precio_antes": "", "stock": "si", "imagen": "fotos/maison-alhambra-philos-rosso-edp.jpg", "descripcion": ""},
+  {"id": "273", "nombre": "Philos Shine", "marca": "Maison Alhambra", "categoria": "", "ml": "", "precio": "37300", "precio_antes": "", "stock": "si", "imagen": "fotos/maison-alhambra-philos-shine.jpg", "descripcion": ""},
+  {"id": "274", "nombre": "Pink Velvet EDP", "marca": "Maison Alhambra", "categoria": "", "ml": "100", "precio": "36500", "precio_antes": "", "stock": "si", "imagen": "fotos/maison-alhambra-pink-velvet-edp.jpg", "descripcion": ""},
+  {"id": "275", "nombre": "Reyna EDP", "marca": "Maison Alhambra", "categoria": "", "ml": "100", "precio": "40600", "precio_antes": "", "stock": "si", "imagen": "fotos/maison-alhambra-reyna-edp.jpg", "descripcion": ""},
+  {"id": "276", "nombre": "Rose Origami EDP", "marca": "Maison Alhambra", "categoria": "", "ml": "100", "precio": "42000", "precio_antes": "", "stock": "si", "imagen": "fotos/maison-alhambra-rose-origami-edp.jpg", "descripcion": ""},
+  {"id": "277", "nombre": "Rose Seduction EDP", "marca": "Maison Alhambra", "categoria": "", "ml": "100", "precio": "44300", "precio_antes": "", "stock": "no", "imagen": "fotos/maison-alhambra-rose-seduction-edp.jpg", "descripcion": ""},
+  {"id": "278", "nombre": "Salvo EDP", "marca": "Maison Alhambra", "categoria": "", "ml": "100", "precio": "47100", "precio_antes": "", "stock": "si", "imagen": "fotos/maison-alhambra-salvo-edp.jpg", "descripcion": ""},
+  {"id": "279", "nombre": "Salvo Elixir EDP", "marca": "Maison Alhambra", "categoria": "", "ml": "100", "precio": "44500", "precio_antes": "", "stock": "si", "imagen": "fotos/maison-alhambra-salvo-elixir-edp.jpg", "descripcion": ""},
+  {"id": "280", "nombre": "Salvo Intense EDP", "marca": "Maison Alhambra", "categoria": "", "ml": "100", "precio": "44300", "precio_antes": "", "stock": "no", "imagen": "fotos/maison-alhambra-salvo-intense-edp.jpg", "descripcion": ""},
+  {"id": "281", "nombre": "Sceptre Amazonite EDP", "marca": "Maison Alhambra", "categoria": "", "ml": "100", "precio": "37500", "precio_antes": "", "stock": "si", "imagen": "fotos/maison-alhambra-sceptre-amazonite-edp.jpg", "descripcion": ""},
+  {"id": "282", "nombre": "Sceptre Malachite EDP", "marca": "Maison Alhambra", "categoria": "", "ml": "100", "precio": "50000", "precio_antes": "", "stock": "si", "imagen": "fotos/maison-alhambra-sceptre-malachite-edp.jpg", "descripcion": ""},
+  {"id": "283", "nombre": "Sensual Vainilla (EDP)", "marca": "Maison Alhambra", "categoria": "", "ml": "100", "precio": "37700", "precio_antes": "", "stock": "si", "imagen": "fotos/maison-alhambra-sensual-vainilla-edp.jpg", "descripcion": ""},
+  {"id": "284", "nombre": "Smooky Touch EDP", "marca": "Maison Alhambra", "categoria": "", "ml": "100", "precio": "38900", "precio_antes": "", "stock": "si", "imagen": "fotos/maison-alhambra-smooky-touch-edp.jpg", "descripcion": ""},
+  {"id": "285", "nombre": "So Candid Pour Femme EDP", "marca": "Maison Alhambra", "categoria": "", "ml": "100", "precio": "37500", "precio_antes": "", "stock": "si", "imagen": "fotos/maison-alhambra-so-candid-pour-femme-edp.jpg", "descripcion": ""},
+  {"id": "286", "nombre": "Toro EDP", "marca": "Maison Alhambra", "categoria": "", "ml": "100", "precio": "39600", "precio_antes": "", "stock": "si", "imagen": "fotos/maison-alhambra-toro-edp.jpg", "descripcion": ""},
+  {"id": "287", "nombre": "Victorioso EDP", "marca": "Maison Alhambra", "categoria": "", "ml": "100", "precio": "40600", "precio_antes": "", "stock": "si", "imagen": "fotos/maison-alhambra-victorioso-edp.jpg", "descripcion": ""},
+  {"id": "288", "nombre": "Yeah Man! EDP", "marca": "Maison Alhambra", "categoria": "", "ml": "100", "precio": "40800", "precio_antes": "", "stock": "si", "imagen": "fotos/maison-alhambra-yeah-man-edp.jpg", "descripcion": ""},
+  {"id": "289", "nombre": "Yeah! Parfum", "marca": "Maison Alhambra", "categoria": "", "ml": "100", "precio": "39000", "precio_antes": "", "stock": "si", "imagen": "fotos/maison-alhambra-yeah-parfum.jpg", "descripcion": ""},
+  {"id": "290", "nombre": "Your Touch Amber EDP", "marca": "Maison Alhambra", "categoria": "", "ml": "100", "precio": "33000", "precio_antes": "36700", "stock": "si", "imagen": "fotos/maison-alhambra-your-touch-amber-edp.jpg", "descripcion": ""},
+  {"id": "291", "nombre": "Your Touch EDP", "marca": "Maison Alhambra", "categoria": "", "ml": "100", "precio": "46100", "precio_antes": "", "stock": "si", "imagen": "fotos/maison-alhambra-your-touch-edp.jpg", "descripcion": ""},
+  {"id": "292", "nombre": "Your Touch Extrait EDP", "marca": "Maison Alhambra", "categoria": "", "ml": "100", "precio": "37900", "precio_antes": "", "stock": "si", "imagen": "fotos/maison-alhambra-your-touch-extrait-edp.jpg", "descripcion": ""},
+  {"id": "293", "nombre": "Your Touch Intense EDP", "marca": "Maison Alhambra", "categoria": "", "ml": "100", "precio": "46800", "precio_antes": "", "stock": "si", "imagen": "fotos/maison-alhambra-your-touch-intense-edp.jpg", "descripcion": ""},
+  {"id": "294", "nombre": "Your Touch Leather EDP", "marca": "Maison Alhambra", "categoria": "", "ml": "100", "precio": "43000", "precio_antes": "", "stock": "si", "imagen": "fotos/maison-alhambra-your-touch-leather-edp.jpg", "descripcion": ""},
+  {"id": "295", "nombre": "Fayora EDP", "marca": "Paris Corner", "categoria": "", "ml": "100", "precio": "54700", "precio_antes": "", "stock": "si", "imagen": "fotos/paris-corner-fayora-edp.jpg", "descripcion": ""},
+  {"id": "296", "nombre": "Khair Confection EDP", "marca": "Paris Corner", "categoria": "", "ml": "100", "precio": "39600", "precio_antes": "", "stock": "si", "imagen": "fotos/paris-corner-khair-confection-edp.jpg", "descripcion": ""},
+  {"id": "297", "nombre": "Khair Fusion EDP", "marca": "Paris Corner", "categoria": "", "ml": "100", "precio": "41400", "precio_antes": "", "stock": "no", "imagen": "fotos/paris-corner-khair-fusion-edp.jpg", "descripcion": ""},
+  {"id": "298", "nombre": "Khair Pistacho EDP", "marca": "Paris Corner", "categoria": "", "ml": "100", "precio": "42000", "precio_antes": "", "stock": "si", "imagen": "fotos/paris-corner-khair-pistacho-edp.jpg", "descripcion": ""},
+  {"id": "299", "nombre": "Marshmellow Blush EDP", "marca": "Paris Corner", "categoria": "", "ml": "100", "precio": "62000", "precio_antes": "", "stock": "si", "imagen": "fotos/paris-corner-marshmellow-blush-edp.jpg", "descripcion": ""},
+  {"id": "300", "nombre": "Minya EDP", "marca": "Paris Corner", "categoria": "", "ml": "100", "precio": "59700", "precio_antes": "", "stock": "si", "imagen": "fotos/paris-corner-minya-edp.jpg", "descripcion": ""},
+  {"id": "301", "nombre": "Molten Caramel EDP", "marca": "Paris Corner", "categoria": "", "ml": "100", "precio": "48300", "precio_antes": "", "stock": "no", "imagen": "fotos/paris-corner-molten-caramel-edp.jpg", "descripcion": ""},
+  {"id": "302", "nombre": "Nitro Red EDP", "marca": "Paris Corner", "categoria": "", "ml": "100", "precio": "66000", "precio_antes": "", "stock": "si", "imagen": "fotos/paris-corner-nitro-red-edp.jpg", "descripcion": ""},
+  {"id": "303", "nombre": "Rifaaqat Adorn EDP", "marca": "Paris Corner", "categoria": "", "ml": "85", "precio": "60600", "precio_antes": "", "stock": "si", "imagen": "fotos/paris-corner-rifaaqat-adorn-edp.jpg", "descripcion": ""},
+  {"id": "304", "nombre": "Rifaaqat EDP", "marca": "Paris Corner", "categoria": "", "ml": "85", "precio": "48200", "precio_antes": "", "stock": "si", "imagen": "fotos/paris-corner-rifaaqat-edp.jpg", "descripcion": ""},
+  {"id": "305", "nombre": "Taskeen Lactea EDP", "marca": "Paris Corner", "categoria": "", "ml": "100", "precio": "44000", "precio_antes": "", "stock": "si", "imagen": "fotos/paris-corner-taskeen-lactea-edp.jpg", "descripcion": ""},
+  {"id": "306", "nombre": "Hawas Atlantis EDP", "marca": "Rasasi", "categoria": "", "ml": "100", "precio": "65000", "precio_antes": "", "stock": "si", "imagen": "fotos/rasasi-hawas-atlantis-edp.jpg", "descripcion": ""},
+  {"id": "307", "nombre": "Hawas Black EDP", "marca": "Rasasi", "categoria": "", "ml": "100", "precio": "67300", "precio_antes": "", "stock": "si", "imagen": "fotos/rasasi-hawas-black-edp.jpg", "descripcion": ""},
+  {"id": "308", "nombre": "Hawas Chrome EDP", "marca": "Rasasi", "categoria": "", "ml": "100", "precio": "85500", "precio_antes": "87500", "stock": "si", "imagen": "fotos/rasasi-hawas-chrome-edp.jpg", "descripcion": ""},
+  {"id": "309", "nombre": "Hawas Diva EDP", "marca": "Rasasi", "categoria": "", "ml": "100", "precio": "76500", "precio_antes": "", "stock": "si", "imagen": "fotos/rasasi-hawas-diva-edp.jpg", "descripcion": ""},
+  {"id": "310", "nombre": "Hawas Eclat EDP", "marca": "Rasasi", "categoria": "", "ml": "100", "precio": "57300", "precio_antes": "60300", "stock": "si", "imagen": "fotos/rasasi-hawas-eclat-edp.jpg", "descripcion": ""},
+  {"id": "311", "nombre": "Hawas Elixir EDP", "marca": "Rasasi", "categoria": "", "ml": "100", "precio": "60600", "precio_antes": "", "stock": "si", "imagen": "fotos/rasasi-hawas-elixir-edp.jpg", "descripcion": ""},
+  {"id": "312", "nombre": "Hawas Fire EDP", "marca": "Rasasi", "categoria": "", "ml": "100", "precio": "60800", "precio_antes": "64600", "stock": "si", "imagen": "fotos/rasasi-hawas-fire-edp.jpg", "descripcion": ""},
+  {"id": "313", "nombre": "Hawas For Her EDP", "marca": "Rasasi", "categoria": "", "ml": "100", "precio": "42400", "precio_antes": "", "stock": "si", "imagen": "fotos/rasasi-hawas-for-her-edp.jpg", "descripcion": ""},
+  {"id": "314", "nombre": "Hawas For Him EDP", "marca": "Rasasi", "categoria": "", "ml": "100", "precio": "48700", "precio_antes": "", "stock": "si", "imagen": "fotos/rasasi-hawas-for-him-edp.jpg", "descripcion": ""},
+  {"id": "315", "nombre": "Hawas Ice EDP", "marca": "Rasasi", "categoria": "", "ml": "100", "precio": "67000", "precio_antes": "", "stock": "si", "imagen": "fotos/rasasi-hawas-ice-edp.jpg", "descripcion": ""},
+  {"id": "316", "nombre": "Hawas Kobra EDP", "marca": "Rasasi", "categoria": "", "ml": "100", "precio": "59900", "precio_antes": "74700", "stock": "no", "imagen": "fotos/rasasi-hawas-kobra-edp.jpg", "descripcion": ""},
+  {"id": "317", "nombre": "Hawas London EDP", "marca": "Rasasi", "categoria": "", "ml": "100", "precio": "57800", "precio_antes": "", "stock": "si", "imagen": "fotos/rasasi-hawas-london-edp.jpg", "descripcion": ""},
+  {"id": "318", "nombre": "Hawas Malibu EDP", "marca": "Rasasi", "categoria": "", "ml": "100", "precio": "64000", "precio_antes": "69900", "stock": "si", "imagen": "fotos/rasasi-hawas-malibu-edp.jpg", "descripcion": ""},
+  {"id": "319", "nombre": "Hawas Pink EDP", "marca": "Rasasi", "categoria": "", "ml": "100", "precio": "60800", "precio_antes": "66500", "stock": "si", "imagen": "fotos/rasasi-hawas-pink-edp.jpg", "descripcion": ""},
+  {"id": "320", "nombre": "Hawas Tropical EDP", "marca": "Rasasi", "categoria": "", "ml": "100", "precio": "60800", "precio_antes": "62900", "stock": "si", "imagen": "fotos/rasasi-hawas-tropical-edp.jpg", "descripcion": ""},
+  {"id": "321", "nombre": "Hawas Verde EDP", "marca": "Rasasi", "categoria": "", "ml": "100", "precio": "70300", "precio_antes": "", "stock": "si", "imagen": "fotos/rasasi-hawas-verde-edp.jpg", "descripcion": ""},
+  {"id": "322", "nombre": "Rayhaan Aura EDP", "marca": "Rayhaan", "categoria": "", "ml": "100", "precio": "69900", "precio_antes": "", "stock": "si", "imagen": "fotos/rayhaan-rayhaan-aura-edp.jpg", "descripcion": ""},
+  {"id": "323", "nombre": "Rayhaan Ayka EDP", "marca": "Rayhaan", "categoria": "", "ml": "100", "precio": "51500", "precio_antes": "", "stock": "si", "imagen": "fotos/rayhaan-rayhaan-ayka-edp.jpg", "descripcion": ""},
+  {"id": "324", "nombre": "Rayhaan Elixir EDP", "marca": "Rayhaan", "categoria": "", "ml": "100", "precio": "60000", "precio_antes": "", "stock": "si", "imagen": "fotos/rayhaan-rayhaan-elixir-edp.jpg", "descripcion": ""},
+  {"id": "325", "nombre": "Rayhaan Italia EDP", "marca": "Rayhaan", "categoria": "", "ml": "100", "precio": "85500", "precio_antes": "93500", "stock": "si", "imagen": "fotos/rayhaan-rayhaan-italia-edp.jpg", "descripcion": ""},
+  {"id": "326", "nombre": "Rayhaan Jungle Vibe EDP", "marca": "Rayhaan", "categoria": "", "ml": "100", "precio": "56200", "precio_antes": "", "stock": "si", "imagen": "fotos/rayhaan-rayhaan-jungle-vibe-edp.jpg", "descripcion": ""},
+  {"id": "327", "nombre": "Rayhaan Lion EDP", "marca": "Rayhaan", "categoria": "", "ml": "100", "precio": "45800", "precio_antes": "56600", "stock": "si", "imagen": "fotos/rayhaan-rayhaan-lion-edp.jpg", "descripcion": ""},
+  {"id": "328", "nombre": "Rayhaan Nocturno EDP", "marca": "Rayhaan", "categoria": "", "ml": "100", "precio": "60900", "precio_antes": "", "stock": "si", "imagen": "fotos/rayhaan-rayhaan-nocturno-edp.jpg", "descripcion": ""},
+  {"id": "329", "nombre": "Rayhaan Nocturno Elixir EDP", "marca": "Rayhaan", "categoria": "", "ml": "100", "precio": "60900", "precio_antes": "", "stock": "si", "imagen": "fotos/rayhaan-rayhaan-nocturno-elixir-edp.jpg", "descripcion": ""},
+  {"id": "330", "nombre": "Rayhaan Obsidian EDP", "marca": "Rayhaan", "categoria": "", "ml": "100", "precio": "66200", "precio_antes": "", "stock": "si", "imagen": "fotos/rayhaan-rayhaan-obsidian-edp.jpg", "descripcion": ""},
+  {"id": "331", "nombre": "Rayhaan Pacific Aura EDP", "marca": "Rayhaan", "categoria": "", "ml": "100", "precio": "58900", "precio_antes": "", "stock": "si", "imagen": "fotos/rayhaan-rayhaan-pacific-aura-edp.jpg", "descripcion": ""},
+  {"id": "332", "nombre": "Rayhaan Pacific Pour Homme EDP", "marca": "Rayhaan", "categoria": "", "ml": "100", "precio": "60900", "precio_antes": "", "stock": "si", "imagen": "fotos/rayhaan-rayhaan-pacific-pour-homme-edp.jpg", "descripcion": ""},
+  {"id": "333", "nombre": "Rayhaan Pharaoh EDP", "marca": "Rayhaan", "categoria": "", "ml": "100", "precio": "58000", "precio_antes": "", "stock": "si", "imagen": "fotos/rayhaan-rayhaan-pharaoh-edp.jpg", "descripcion": ""},
+  {"id": "334", "nombre": "Rayhaan Valhalla EDP", "marca": "Rayhaan", "categoria": "", "ml": "100", "precio": "52000", "precio_antes": "59300", "stock": "si", "imagen": "fotos/rayhaan-rayhaan-valhalla-edp.jpg", "descripcion": ""},
+  {"id": "335", "nombre": "Rayhaan Vibe Tropical EDP", "marca": "Rayhaan", "categoria": "", "ml": "100", "precio": "56200", "precio_antes": "", "stock": "si", "imagen": "fotos/rayhaan-rayhaan-vibe-tropical-edp.jpg", "descripcion": ""},
+  {"id": "336", "nombre": "Rayhaan Wolf EDP", "marca": "Rayhaan", "categoria": "", "ml": "100", "precio": "59400", "precio_antes": "", "stock": "si", "imagen": "fotos/rayhaan-rayhaan-wolf-edp.jpg", "descripcion": ""},
+  {"id": "337", "nombre": "Freeze Extrait DP", "marca": "Riffs", "categoria": "", "ml": "100", "precio": "85000", "precio_antes": "", "stock": "si", "imagen": "fotos/riffs-freeze-extrait-dp.jpg", "descripcion": ""},
+  {"id": "338", "nombre": "Freeze In Flames Extrait DP", "marca": "Riffs", "categoria": "", "ml": "100", "precio": "85000", "precio_antes": "", "stock": "si", "imagen": "fotos/riffs-freeze-in-flames-extrait-dp.jpg", "descripcion": ""},
+  {"id": "339", "nombre": "Momento Extrait DP", "marca": "Riffs", "categoria": "", "ml": "100", "precio": "72600", "precio_antes": "", "stock": "si", "imagen": "fotos/riffs-momento-extrait-dp.jpg", "descripcion": ""},
+  {"id": "340", "nombre": "Amber Romance", "marca": "Victoria's Secret", "categoria": "", "ml": "250", "precio": "29000", "precio_antes": "", "stock": "si", "imagen": "fotos/victoria-s-secret-amber-romance.jpg", "descripcion": ""},
+  {"id": "341", "nombre": "Amber Romance Shimmer", "marca": "Victoria's Secret", "categoria": "", "ml": "250", "precio": "30900", "precio_antes": "", "stock": "si", "imagen": "fotos/victoria-s-secret-amber-romance-shimmer.jpg", "descripcion": ""},
+  {"id": "342", "nombre": "Aqua Kiss", "marca": "Victoria's Secret", "categoria": "", "ml": "250", "precio": "29000", "precio_antes": "", "stock": "si", "imagen": "fotos/victoria-s-secret-aqua-kiss.jpg", "descripcion": ""},
+  {"id": "343", "nombre": "Aqua Kiss Shimmer", "marca": "Victoria's Secret", "categoria": "", "ml": "250", "precio": "30900", "precio_antes": "", "stock": "si", "imagen": "fotos/victoria-s-secret-aqua-kiss-shimmer.jpg", "descripcion": ""},
+  {"id": "344", "nombre": "Bare Vainilla", "marca": "Victoria's Secret", "categoria": "", "ml": "250", "precio": "29000", "precio_antes": "", "stock": "si", "imagen": "fotos/victoria-s-secret-bare-vainilla.jpg", "descripcion": ""},
+  {"id": "345", "nombre": "Bare Vainilla Shimmer", "marca": "Victoria's Secret", "categoria": "", "ml": "250", "precio": "30900", "precio_antes": "", "stock": "si", "imagen": "fotos/victoria-s-secret-bare-vainilla-shimmer.jpg", "descripcion": ""},
+  {"id": "346", "nombre": "Coconut Passion", "marca": "Victoria's Secret", "categoria": "", "ml": "250", "precio": "29000", "precio_antes": "", "stock": "si", "imagen": "fotos/victoria-s-secret-coconut-passion.jpg", "descripcion": ""},
+  {"id": "347", "nombre": "Coconut Passion Shimmer", "marca": "Victoria's Secret", "categoria": "", "ml": "250", "precio": "30900", "precio_antes": "", "stock": "si", "imagen": "fotos/victoria-s-secret-coconut-passion-shimmer.jpg", "descripcion": ""},
+  {"id": "348", "nombre": "Crema Aqua Kiss", "marca": "Victoria's Secret", "categoria": "", "ml": "236", "precio": "31000", "precio_antes": "", "stock": "si", "imagen": "fotos/victoria-s-secret-crema-aqua-kiss.jpg", "descripcion": ""},
+  {"id": "349", "nombre": "Crema Bare Vainilla", "marca": "Victoria's Secret", "categoria": "", "ml": "236", "precio": "29900", "precio_antes": "", "stock": "si", "imagen": "fotos/victoria-s-secret-crema-bare-vainilla.jpg", "descripcion": ""},
+  {"id": "350", "nombre": "Love Spell", "marca": "Victoria's Secret", "categoria": "", "ml": "250", "precio": "28000", "precio_antes": "", "stock": "no", "imagen": "fotos/victoria-s-secret-love-spell.jpg", "descripcion": ""},
+  {"id": "351", "nombre": "Love Spell Shimmer", "marca": "Victoria's Secret", "categoria": "", "ml": "250", "precio": "30900", "precio_antes": "", "stock": "si", "imagen": "fotos/victoria-s-secret-love-spell-shimmer.jpg", "descripcion": ""},
+  {"id": "352", "nombre": "Pure Seduction", "marca": "Victoria's Secret", "categoria": "", "ml": "250", "precio": "29000", "precio_antes": "", "stock": "si", "imagen": "fotos/victoria-s-secret-pure-seduction.jpg", "descripcion": ""},
+  {"id": "353", "nombre": "Pure Seduction Shimmer", "marca": "Victoria's Secret", "categoria": "", "ml": "250", "precio": "30900", "precio_antes": "", "stock": "si", "imagen": "fotos/victoria-s-secret-pure-seduction-shimmer.jpg", "descripcion": ""},
+  {"id": "354", "nombre": "Velvet Petals", "marca": "Victoria's Secret", "categoria": "", "ml": "250", "precio": "29000", "precio_antes": "", "stock": "si", "imagen": "fotos/victoria-s-secret-velvet-petals.jpg", "descripcion": ""},
+  {"id": "355", "nombre": "Velvet Petals Shimmer", "marca": "Victoria's Secret", "categoria": "", "ml": "250", "precio": "30900", "precio_antes": "", "stock": "si", "imagen": "fotos/victoria-s-secret-velvet-petals-shimmer.jpg", "descripcion": ""},
+  {"id": "356", "nombre": "Fatima Pink Extrait DP", "marca": "Zimaya", "categoria": "", "ml": "100", "precio": "55000", "precio_antes": "", "stock": "si", "imagen": "fotos/zimaya-fatima-pink-extrait-dp.jpg", "descripcion": ""},
+  {"id": "357", "nombre": "Tiramisu Caramel EDP", "marca": "Zimaya", "categoria": "", "ml": "100", "precio": "45000", "precio_antes": "50500", "stock": "si", "imagen": "fotos/zimaya-tiramisu-caramel-edp.jpg", "descripcion": ""},
+  {"id": "358", "nombre": "Tiramisu Coco EDP", "marca": "Zimaya", "categoria": "", "ml": "100", "precio": "45000", "precio_antes": "50500", "stock": "si", "imagen": "fotos/zimaya-tiramisu-coco-edp.jpg", "descripcion": ""}
+];
+
+/* ========================================================= */
+const $ = s => document.querySelector(s);
+const fmt = n => new Intl.NumberFormat("es-AR",{style:"currency",currency:CONFIG.MONEDA,maximumFractionDigits:0}).format(n);
+const esc = s => String(s ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let products = [], filter = "Todos", query = "";
+const MIN_MAYORISTA = 3;
+let cart = {}; try{ cart = JSON.parse(localStorage.getItem("pl_cart") || "{}") }catch(e){}
+
+function parseCSV(text){
+  const rows=[]; let row=[], cell="", q=false;
+  for(let i=0;i<text.length;i++){
+    const c=text[i];
+    if(q){ if(c=='"'){ if(text[i+1]=='"'){cell+='"';i++} else q=false } else cell+=c }
+    else if(c=='"') q=true;
+    else if(c==','){ row.push(cell); cell="" }
+    else if(c=='\n'||c=='\r'){ if(c=='\r'&&text[i+1]=='\n') i++; row.push(cell); rows.push(row); row=[]; cell="" }
+    else cell+=c;
+  }
+  if(cell||row.length){ row.push(cell); rows.push(row) }
+  const head = rows.shift().map(h=>h.trim().toLowerCase());
+  return rows.filter(r=>r.some(v=>v.trim())).map(r=>Object.fromEntries(head.map((h,i)=>[h,(r[i]||"").trim()])));
+}
+const toNum = v => Number(String(v).replace(/[^\d,.-]/g,"").replace(/\./g,"").replace(",", ".")) || 0;
+const byName = (a,b) => String(a||"").localeCompare(String(b||""),"es",{sensitivity:"base"});
+const inStock = p => !/^(no|0|false|agotado|sin stock)$/i.test(String(p.stock ?? "si").trim());
+
+async function load(){
+  let rows = CATALOGO;
+  if(CONFIG.SUPABASE_URL && CONFIG.SUPABASE_KEY){
+    try{
+      const r = await fetch(`${CONFIG.SUPABASE_URL.replace(/\/$/,"")}/rest/v1/productos?select=*`, {
+        headers: CONFIG.SUPABASE_KEY.startsWith("eyJ") ? {apikey:CONFIG.SUPABASE_KEY, Authorization:`Bearer ${CONFIG.SUPABASE_KEY}`} : {apikey:CONFIG.SUPABASE_KEY},
+        cache:"no-store"});
+      if(!r.ok) throw new Error(r.status);
+      const data = await r.json();
+      if(data.length) rows = data.map(p=>({...p, id:String(p.id)}));
+    }catch(e){ console.error("No se pudo leer la base de datos", e) }
+  } else if(CONFIG.SHEET_CSV_URL){
+    try{
+      const r = await fetch(CONFIG.SHEET_CSV_URL + (CONFIG.SHEET_CSV_URL.includes("?")?"&":"?") + "t=" + Date.now(), {cache:"no-store"});
+      rows = parseCSV(await r.text());
+    }catch(e){ console.error("No se pudo leer la planilla", e) }
+  }
+  products = rows.filter(p=>p.nombre).map((p,i)=>{ const precioN=toNum(p.precio), antesN=toNum(p.precio_antes);
+      return {...p, id:p.id||String(i+1), precioN, antesN: antesN>precioN && precioN>0 ? antesN : 0, disponible:inStock(p)} })
+    .sort((a,b)=>byName(a.marca,b.marca)||byName(a.nombre,b.nombre));
+  // Sacar del carrito lo que ya no existe y refrescar precios
+  for(const id in cart) if(!products.find(p=>p.id===id)) delete cart[id];
+  renderChips(); render(); renderCart();
+}
+
+/* Ilustración de frasco generada para cada perfume (se reemplaza por la foto si cargás "imagen") */
+const NOTE_COLORS = [
+  [/marin|acuát|aqua|ice|helad/i,"#5fa8d3","#1d4e6e"],
+  [/rosa|lichi|frambuesa|frutas rojas|frutos rojos/i,"#e58fa6","#7a2340"],
+  [/café|cuero|tabaco|oud/i,"#8a5a3b","#2e1a10"],
+  [/menta|vetiver|musgo|verde/i,"#7fb88a","#244a2c"],
+  [/cítric|limón|pomelo|bergamota|naranja|mandarina|ananá/i,"#f1c95a","#8a5a10"],
+  [/vainilla|caramelo|praliné|dátiles|miel|tonka|ámbar|coco/i,"#e0a458","#6b3a12"],
+  [/almizcle|blanco|flores/i,"#efe6da","#8c7b66"],
+];
+const hash = s => [...String(s)].reduce((h,c)=>(h*31+c.charCodeAt(0))>>>0,7);
+function bottle(p){
+  const d = p.descripcion||"", hit = NOTE_COLORS.find(([r])=>r.test(d)) || ["", "#c9a45c","#5a4320"];
+  const [ , light, dark] = hit, h = hash(p.marca), k = hash(p.nombre), id = "b"+p.id;
+  const shapes = [
+    "M62 74h76v96q0 8-8 8H70q-8 0-8-8z",
+    "M56 84q0-12 12-12h64q12 0 12 12v82q0 12-12 12H68q-12 0-12-12z",
+    "M70 72h60l16 16v74l-16 16H70l-16-16V88z",
+    "M78 72h44q22 20 22 52v42q0 12-12 12H68q-12 0-12-12v-42q0-32 22-52z",
+    "M66 72h68q10 0 10 10v86q0 10-10 10H66q-10 0-10-10V82q0-10 10-10z",
+  ];
+  const caps = [
+    `<rect x="84" y="30" width="32" height="38" rx="4"/>`,
+    `<path d="M80 66l6-34h28l6 34z"/>`,
+    `<rect x="78" y="40" width="44" height="28" rx="3"/><rect x="90" y="26" width="20" height="16" rx="2"/>`,
+    `<circle cx="100" cy="46" r="20"/><rect x="92" y="60" width="16" height="10"/>`,
+  ];
+  const shape = shapes[h % shapes.length], cap = caps[(h>>3) % caps.length];
+  const bg1 = ["#2a2015","#1f1a14","#261b1b","#1b2022","#221d17"][k%5];
+  const name = p.nombre.length>18 ? p.nombre.slice(0,17)+"…" : p.nombre;
+  const fs = name.length>13 ? 7 : name.length>9 ? 9 : 11;
+  return `<svg viewBox="0 0 200 200" role="img" aria-label="${esc(p.nombre)}">
+  <defs>
+    <radialGradient id="${id}bg" cx="50%" cy="35%" r="75%"><stop offset="0" stop-color="${bg1}"/><stop offset="1" stop-color="#0d0b09"/></radialGradient>
+    <linearGradient id="${id}l" x1="0" x2="1"><stop offset="0" stop-color="${dark}"/><stop offset=".45" stop-color="${light}"/><stop offset="1" stop-color="${dark}"/></linearGradient>
+    <linearGradient id="${id}g" x1="0" x2="1"><stop offset="0" stop-color="#7a5a24"/><stop offset=".5" stop-color="#f3d98f"/><stop offset="1" stop-color="#8a6a2c"/></linearGradient>
+    <clipPath id="${id}c"><path d="${shape}"/></clipPath>
+  </defs>
+  <rect width="200" height="200" fill="url(#${id}bg)"/>
+  <ellipse cx="100" cy="182" rx="56" ry="7" fill="#000" opacity=".55"/>
+  <g fill="url(#${id}g)">${cap}</g>
+  <path d="${shape}" fill="#ffffff14" stroke="#ffffff40" stroke-width="1.5"/>
+  <g clip-path="url(#${id}c)"><rect x="40" y="${92 + (k%14)}" width="120" height="100" fill="url(#${id}l)" opacity=".92"/>
+    <rect x="66" y="70" width="7" height="110" fill="#fff" opacity=".22"/></g>
+  <rect x="64" y="118" width="72" height="36" rx="3" fill="#120e0a" stroke="url(#${id}g)" stroke-width="1"/>
+  <text x="100" y="132" text-anchor="middle" font-family="Cormorant Garamond,serif" font-weight="700" font-size="${fs}" fill="#f3d98f">${esc(name)}</text>
+  <text x="100" y="146" text-anchor="middle" font-family="Inter,sans-serif" font-size="5.5" letter-spacing="1.2" fill="#c9a45c">${esc(String(p.marca).toUpperCase())}</text>
+</svg>`;
+}
+
+function renderChips(){
+  const cats = ["Todos", ...(products.some(p=>p.antesN)?["Ofertas"]:[]), ...[...new Set(products.map(p=>p.marca).filter(Boolean))].sort(byName)];
+  $("#chips").innerHTML = cats.map(c=>`<button class="chip ${c===filter?"on":""} ${c==="Ofertas"?"hot":""}" data-c="${esc(c)}">${c==="Ofertas"?"🔥 Ofertas":esc(c)}</button>`).join("");
+}
+
+function render(){
+  const q = query.toLowerCase();
+  const list = products.filter(p => (filter==="Todos"||(filter==="Ofertas"?p.antesN>0:p.marca===filter)) &&
+    (!q || (p.nombre+" "+(p.marca||"")).toLowerCase().includes(q)));
+  let last = "";
+  $("#grid").innerHTML = list.length ? list.map(p=>(p.marca!==last ? `<h2 class="group">${esc(last=p.marca)}</h2>` : "") + `
+    <article class="card">
+      <div class="img">
+        ${p.imagen?`<img src="${esc(p.imagen)}" alt="${esc(p.nombre)}" loading="lazy">`:bottle(p)}
+        ${p.disponible ? (p.ml?`<span class="badge">${esc(p.ml)} ml</span>`:"") : `<span class="badge out">Sin stock</span>`}
+        ${p.antesN ? `<span class="badge sale">OFERTA -${Math.round((1-p.precioN/p.antesN)*100)}%</span>` : ""}
+      </div>
+      <div class="body">
+        <span class="brand">${esc(p.marca)}</span>
+        <span class="name">${esc(p.nombre)}</span>
+        <span class="desc">${esc(p.descripcion)}</span>
+        ${p.precioN ? (p.antesN ? `<span class="price offer"><s>${fmt(p.antesN)}</s>${fmt(p.precioN)}</span>` : `<span class="price">${fmt(p.precioN)}</span>`) : `<span class="price ask">Consultar precio</span>`}
+        ${!p.disponible ? `<button class="add" disabled>Sin stock</button>`
+          : cart[p.id] ? `<div class="step"><button data-dec="${esc(p.id)}" aria-label="Quitar uno">−</button><span>${cart[p.id]}<small> en el carrito</small></span><button data-inc="${esc(p.id)}" aria-label="Agregar uno">+</button></div>`
+          : `<button class="add" data-id="${esc(p.id)}">Agregar al carrito</button>`}
+      </div>
+    </article>`).join("") : `<p class="empty">No encontramos perfumes con esa búsqueda.</p>`;
+}
+
+function save(){ try{ localStorage.setItem("pl_cart", JSON.stringify(cart)) }catch(e){}; render() }
+
+function renderCart(){
+  const ids = Object.keys(cart);
+  let total = 0, count = 0;
+  $("#items").innerHTML = ids.length ? ids.map(id=>{
+    const p = products.find(x=>x.id===id); if(!p) return "";
+    const qty = cart[id]; total += p.precioN*qty; count += qty;
+    return `<div class="item">
+      <div class="thumb">${p.imagen?`<img src="${esc(p.imagen)}" alt="">`:bottle(p)}</div>
+      <div class="info"><b>${esc(p.nombre)}</b><span>${esc(p.marca)}${p.ml?" · "+esc(p.ml)+" ml":""}</span><span>${p.precioN?(qty>1?qty+" × "+fmt(p.precioN)+" = ":"")+fmt(p.precioN*qty):"Precio a consultar"}${p.antesN?' <em class="off">OFERTA</em>':""}</span></div>
+      <div class="qty"><button data-dec="${esc(id)}">−</button><span>${qty}</span><button data-inc="${esc(id)}">+</button></div>
+    </div>`}).join("") : `<p class="empty">Tu carrito está vacío.</p>`;
+  $("#total").textContent = fmt(total);
+  $("#count").textContent = count;
+  const falta = Math.max(0, MIN_MAYORISTA - count);
+  $("#minWarn").hidden = !count || !falta;
+  $("#minWarn").textContent = `El pedido mayorista es a partir de ${MIN_MAYORISTA} perfumes. Te ${falta===1?"falta 1":"faltan "+falta}.`;
+  $("#sendWa").classList.toggle("off", !count || falta>0); updateWaLink();
+}
+
+function openCart(on){ $("#cart").classList.toggle("on",on); $("#overlay").classList.toggle("on",on) }
+function toast(){ const t=$("#toast"); t.classList.add("on"); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove("on"),1400) }
+
+function buildMessage(){
+  const name = $("#cName").value.trim();
+  const delivery = $("#cDelivery").value, address = $("#cAddress").value.trim(), notes = $("#cNotes").value.trim();
+  let total = 0, consult = false;
+  const lines = Object.keys(cart).map(id=>{
+    const p = products.find(x=>x.id===id); const q = cart[id]; const sub = p.precioN*q; total += sub;
+    if(!p.precioN) consult = true;
+    return `• ${q} x ${p.nombre} (${p.marca}${p.ml?" "+p.ml+"ml":""}) — ${p.precioN?fmt(sub):"precio a consultar"}${p.antesN?" (OFERTA)":""}`;
+  });
+  const msg = [
+    `¡Hola! Quiero hacer este *pedido MAYORISTA* 🛍️`, ``,
+    ...lines, ``,
+    `*Total: ${fmt(total)}*${consult?" + productos a consultar":""}`, ``,
+    `Nombre: ${name}`,
+    `Entrega: ${delivery}${address?" — "+address:""}`,
+    notes?`Comentarios: ${notes}`:"",
+  ].filter((l,i,a)=>!(l===""&&a[i-1]==="")).join("\n").trim();
+  return msg;
+}
+function updateWaLink(){
+  $("#sendWa").href = `https://wa.me/${CONFIG.WHATSAPP}?text=${encodeURIComponent(buildMessage())}`;
+}
+function onSend(e){
+  const units = Object.values(cart).reduce((a,b)=>a+b,0);
+  if(!units || units < MIN_MAYORISTA){ e.preventDefault(); $("#minWarn").hidden = !units; return }
+  if(!$("#cName").value.trim()){ e.preventDefault(); $("#cName").focus(); $("#cName").placeholder="Poné tu nombre para el pedido"; return }
+  updateWaLink();
+}
+
+document.addEventListener("click", e=>{
+  const t = e.target;
+  if(t.matches(".add")){ cart[t.dataset.id]=(cart[t.dataset.id]||0)+1; save(); renderCart(); toast() }
+  else if(t.dataset.inc){ cart[t.dataset.inc]=(cart[t.dataset.inc]||0)+1; save(); renderCart() }
+  else if(t.dataset.dec){ if(--cart[t.dataset.dec]<=0) delete cart[t.dataset.dec]; save(); renderCart() }
+  else if(t.matches(".chip")){ filter=t.dataset.c; renderChips(); render() }
+});
+$("#search").addEventListener("input", e=>{ query=e.target.value; render() });
+$("#openCart").onclick = ()=>openCart(true);
+$("#closeCart").onclick = $("#overlay").onclick = ()=>openCart(false);
+$("#sendWa").addEventListener("click", onSend);
+["#cName","#cDelivery","#cAddress","#cNotes"].forEach(sel=>$(sel).addEventListener("input", updateWaLink));
+$("#year").textContent = new Date().getFullYear();
+$("#talkBtn").href = `https://wa.me/${CONFIG.WHATSAPP}?text=${encodeURIComponent("¡Hola PERFU LUXE! Quiero hacer una consulta.")}`;
+$("#soonWa").href = `https://wa.me/${CONFIG.WHATSAPP}?text=${encodeURIComponent("¡Hola! Quiero consultar por el catálogo minorista.")}`;
+
+function route(){
+  const mode = location.hash.replace("#","");
+  const inShop = mode==="mayorista" || mode==="minorista";
+  $("#home").hidden = inShop; $("#shop").hidden = !inShop;
+  $("#openCart").style.visibility = mode==="mayorista" ? "visible" : "hidden";
+  if(mode==="minorista"){
+    $("#shopTitle").textContent = "Catálogo Minorista";
+    $("#shopSub").innerHTML = "Compra a partir de <strong>1 perfume</strong>.";
+    $("#shopBody").hidden = true; $("#soon").hidden = false;
+  } else if(mode==="mayorista"){
+    $("#shopTitle").textContent = "Catálogo Mayorista";
+    $("#shopSub").innerHTML = "Pedido mínimo: <strong>3 perfumes</strong> (podés combinar). Armá tu carrito y envialo por WhatsApp.";
+    $("#shopBody").hidden = false; $("#soon").hidden = true;
+  }
+  openCart(false); window.scrollTo(0,0);
+}
+window.addEventListener("hashchange", route);
+route();
+
+load();
+// Recarga precios cada 60 s por si cambiaste la planilla con la página abierta
+if(CONFIG.SUPABASE_URL || CONFIG.SHEET_CSV_URL){
+  setInterval(load, 60000);
+  document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) load() });
+}
+</script>
+</body>
+</html>
