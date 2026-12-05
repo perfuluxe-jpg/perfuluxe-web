@@ -104,7 +104,17 @@
   .note{font-size:.75rem;color:var(--muted);text-align:center}
   .sums{display:flex;flex-direction:column;gap:4px;font-size:.92rem;color:var(--muted)}
   .sums div{display:flex;justify-content:space-between}
-  .f-label{font-size:.85rem;color:var(--gold2);font-weight:600;margin-top:4px}
+  .f-label{font-size:1rem;color:var(--gold2);font-weight:700;margin-top:4px;display:flex;align-items:center;gap:8px}
+  .f-label b{background:#d63b3b;color:#fff;font-size:.68rem;letter-spacing:.06em;border-radius:999px;padding:2px 8px}
+  .opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .opt{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;background:#1d1812;border:2px solid #5a4728;border-radius:14px;padding:12px 12px 10px;color:var(--text);min-height:92px;position:relative;transition:.15s}
+  .opt i{font-style:normal;font-size:1.5rem;line-height:1}
+  .opt strong{font-size:.9rem;line-height:1.2}
+  .opt span{font-size:.82rem;color:var(--gold2);font-weight:700}
+  .opt.on{border-color:var(--gold);background:linear-gradient(135deg,#3a2c14,#241b0e);box-shadow:0 0 0 3px #c9a45c44}
+  .opt.on::after{content:"✓";position:absolute;top:8px;right:10px;width:22px;height:22px;border-radius:50%;background:var(--gold);color:#1a1209;font-weight:800;font-size:.8rem;display:grid;place-items:center}
+  .opts.pulse .opt{animation:optPulse 1.4s ease-in-out 3}
+  @keyframes optPulse{50%{border-color:var(--gold);box-shadow:0 0 0 4px #c9a45c55}}
   .ship{display:flex;flex-direction:column;gap:8px;background:#1d1812;border:1px solid var(--line);border-radius:12px;padding:12px}
   .ship p{font-size:.85rem;color:var(--gold2);font-weight:600}
   .ship small{font-size:.75rem;color:var(--muted);margin-top:-4px}
@@ -249,8 +259,9 @@
   <div class="a-head"><h2>Tu pedido</h2><button class="x" id="closeCart" aria-label="Cerrar">×</button></div>
   <div class="items" id="items"></div>
   <div class="a-foot">
-    <label class="f-label" for="cDelivery">¿Cómo lo querés recibir?</label>
-    <select id="cDelivery"></select>
+    <p class="f-label">🚚 Elegí cómo lo querés recibir <b>TOCÁ UNA OPCIÓN</b></p>
+    <div class="opts" id="opts"></div>
+    <select id="cDelivery" hidden></select>
     <input id="cName" placeholder="Nombre y apellido" autocomplete="name">
     <input id="cAddress" placeholder="Dirección / localidad" autocomplete="street-address" hidden>
     <div class="ship" id="motoBox" hidden>
@@ -839,7 +850,7 @@ function renderCart(){
   $("#sendWa").classList.toggle("off", !count || falta>0); updateShip();
 }
 
-function openCart(on){ $("#cart").classList.toggle("on",on); $("#overlay").classList.toggle("on",on) }
+function openCart(on){ $("#cart").classList.toggle("on",on); $("#overlay").classList.toggle("on",on); if(on){ $("#opts").classList.remove("pulse"); void $("#opts").offsetWidth; $("#opts").classList.add("pulse") } }
 function toast(){ const t=$("#toast"); t.classList.add("on"); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove("on"),1400) }
 
 const ENVIOS = {
@@ -852,13 +863,20 @@ const ENVIOS = {
   mretiro:{txt:"Retiro en persona", costo:()=>0},
 };
 const OPCIONES = {
-  mayorista:[["sucursal","Envío por correo a sucursal ($18.000)"],["domicilio","Envío por correo a domicilio ($23.000)"],["moto","Envío por motomensajería (a coordinar)"],["retiro","Retiro en domicilio"]],
-  minorista:[["menvio","Envío a domicilio (a coordinar)"],["mretiro","Retiro en persona"]],
+  mayorista:[["sucursal","📦","Correo a sucursal","$18.000"],["domicilio","🏠","Correo a domicilio","$23.000"],["moto","🛵","Motomensajería","A coordinar"],["retiro","🤝","Retiro en domicilio","Sin cargo"]],
+  minorista:[["menvio","🏠","Envío a domicilio","A coordinar"],["mretiro","🤝","Retiro en persona","Sin cargo"]],
 };
 function fillDelivery(){
-  $("#cDelivery").innerHTML = OPCIONES[MODE].map(([v,t])=>`<option value="${v}">${t}</option>`).join("");
-  $("#cDelivery").value = OPCIONES[MODE][0][0];
+  $("#cDelivery").innerHTML = `<option value=""></option>` + OPCIONES[MODE].map(([v,,t])=>`<option value="${v}">${t}</option>`).join("");
+  $("#cDelivery").value = "";
+  paintOpts();
 }
+function paintOpts(){
+  const cur = $("#cDelivery").value;
+  $("#opts").innerHTML = OPCIONES[MODE].map(([v,ic,t,pr])=>`<button type="button" class="opt ${v===cur?"on":""}" data-opt="${v}"><i>${ic}</i><strong>${t}</strong><span>${pr}</span></button>`).join("");
+}
+document.addEventListener("click", e=>{ const o = e.target.closest("[data-opt]"); if(!o) return;
+  $("#cDelivery").value = o.dataset.opt; paintOpts(); updateShip(); $("#opts").classList.remove("pulse"); if(/Elegí cómo/.test($("#minWarn").textContent)) $("#minWarn").hidden = true });
 const isCorreo = () => ["sucursal","domicilio"].includes($("#cDelivery").value);
 const SHIP_FIELDS = ["#sName","#sLoc","#sAddr","#sCP","#sEmail","#sPhone"];
 function updateShip(){
@@ -866,20 +884,20 @@ function updateShip(){
   $("#shipBox").hidden = !correo;
   $("#cAddress").hidden = v!=="menvio";
   $("#motoBox").hidden = v!=="moto";
-  $("#cName").hidden = correo || v==="moto";
-  $("#cNotes").hidden = correo || v==="moto";
-  $("#sAddr").placeholder = v==="sucursal" ? "🚚 Sucursal exacta de Correo Argentino" : "🚚 Dirección completa (calle, número, piso/depto)";
-  $("#sAddrHelp").textContent = v==="sucursal" ? "Indicá la sucursal exacta de Correo Argentino." : "Indicá la dirección completa.";
+  $("#cName").hidden = !v || correo || v==="moto";
+  $("#cNotes").hidden = !v || correo || v==="moto";
+  $("#sAddr").placeholder = v==="sucursal" ? "🚚 Sucursal exacta de Correo Argentino" : "🚚 Dirección completa";
+  $("#sAddrHelp").textContent = v==="sucursal" ? "Indicá la sucursal exacta de Correo Argentino." : "Calle, número, piso y depto.";
   const sub = Object.keys(cart).reduce((a,id)=>{ const p=products.find(x=>x.id===id); return a + (p?P(p)*cart[id]:0) },0);
-  const envio = ENVIOS[v].costo();
+  const envio = v ? ENVIOS[v].costo() : 0;
   $("#subtotal").textContent = fmt(sub);
-  $("#shipCost").textContent = envio ? fmt(envio) : (v==="moto"||v==="menvio" ? "A coordinar" : "Sin cargo");
+  $("#shipCost").textContent = !v ? "Elegí una opción" : envio ? fmt(envio) : (v==="moto"||v==="menvio" ? "A coordinar" : "Sin cargo");
   $("#total").textContent = fmt(sub + envio);
   updateWaLink();
 }
 function buildMessage(){
   const name = $("#cName").value.trim();
-  const v = $("#cDelivery").value, notes = $("#cNotes").value.trim(), envio = ENVIOS[v].costo();
+  const v = $("#cDelivery").value, notes = $("#cNotes").value.trim(), envio = v ? ENVIOS[v].costo() : 0;
   let total = 0, consult = false;
   const lines = Object.keys(cart).map(id=>{
     const p = products.find(x=>x.id===id); const q = cart[id]; const sub = P(p)*q; total += sub;
@@ -890,7 +908,7 @@ function buildMessage(){
     `¡Hola! Quiero hacer este *pedido ${MODE.toUpperCase()}* 🛍️`, ``,
     ...lines, ``,
     `Subtotal: ${fmt(total)}`,
-    `Entrega: ${ENVIOS[v].txt}${envio?" — "+fmt(envio):""}`,
+    `Entrega: ${v?ENVIOS[v].txt:"-"}${envio?" — "+fmt(envio):""}`,
     `*Total: ${fmt(total+envio)}*${consult?" + productos a consultar":""}${v==="moto"||v==="menvio"?" + envío a coordinar":""}`, ``,
     ...(isCorreo() ? [
       `📦 *Datos para el envío*`,
@@ -913,6 +931,7 @@ function onSend(e){
   const units = Object.values(cart).reduce((a,b)=>a+b,0);
   if(!units || units < MINIMO[MODE]){ e.preventDefault(); $("#minWarn").hidden = !units; return }
   const dv = $("#cDelivery").value;
+  if(!dv){ e.preventDefault(); $("#minWarn").hidden=false; $("#minWarn").textContent="Elegí cómo lo querés recibir (tocá una opción)."; $("#opts").scrollIntoView({behavior:"smooth",block:"center"}); $("#opts").classList.remove("pulse"); void $("#opts").offsetWidth; $("#opts").classList.add("pulse"); return }
   const need = isCorreo() ? SHIP_FIELDS : dv==="moto" ? ["#mAddr"] : dv==="menvio" ? ["#cName","#cAddress"] : ["#cName"];
   const empty = need.filter(sel=>!$(sel).value.trim());
   [...SHIP_FIELDS,"#cName","#cAddress","#mAddr"].forEach(sel=>$(sel).classList.toggle("bad", empty.includes(sel)));
