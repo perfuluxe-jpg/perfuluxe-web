@@ -83,6 +83,22 @@
   .rres small{color:var(--muted);display:block;font-size:.78rem}
   .rres .pr{color:var(--gold2);font-weight:600;white-space:nowrap}
   .rres .no{color:var(--red);font-size:.75rem}
+  .rchips{display:flex;gap:6px;overflow-x:auto;padding:10px 0 4px;scrollbar-width:thin}
+  .rchips button{flex:0 0 auto;border:1px solid var(--line);background:#120f0c;color:var(--text);border-radius:999px;padding:7px 14px;font-size:.88rem;min-height:38px}
+  .rchips button.on{background:var(--gold);color:#1a1209;border-color:var(--gold);font-weight:600}
+  .rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:8px;max-height:620px;overflow-y:auto;padding:2px}
+  .rgrid button{position:relative;display:flex;flex-direction:column;text-align:left;background:#120f0c;border:1px solid var(--line);border-radius:12px;overflow:hidden;padding:0}
+  .rgrid button:hover{border-color:var(--gold)}
+  .rgrid button.in{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
+  .rgrid img,.rgrid .noimg{width:100%;aspect-ratio:1;object-fit:cover;background:#221c15}
+  .rgrid .tx{padding:7px 9px 9px;display:flex;flex-direction:column;gap:2px;flex:1}
+  .rgrid .tx b{font-size:.86rem;line-height:1.2}
+  .rgrid .tx small{color:var(--muted);font-size:.74rem}
+  .rgrid .pr{color:var(--gold2);font-weight:600;font-size:.92rem;margin-top:auto}
+  .rgrid .no{color:var(--red);font-size:.72rem;font-weight:600}
+  .rgrid .cnt{position:absolute;top:6px;right:6px;background:var(--gold);color:#1a1209;font-weight:700;border-radius:999px;min-width:30px;height:30px;display:grid;place-items:center;padding:0 8px;font-size:.9rem}
+  .rgrid .plus{position:absolute;top:6px;left:6px;background:#000a;color:var(--gold2);border:1px solid var(--gold);border-radius:999px;width:30px;height:30px;display:grid;place-items:center;font-size:1.1rem}
+  @media(max-width:700px){.rgrid{grid-template-columns:repeat(2,minmax(0,1fr));max-height:70vh}}
   .rlines{display:flex;flex-direction:column;gap:8px}
   .rline{display:grid;grid-template-columns:minmax(0,1fr) 128px 130px 110px 40px;gap:8px;align-items:center;background:#120f0c;border:1px solid var(--line);border-radius:10px;padding:8px 10px}
   .rline .nm b{display:block}.rline .nm small{color:var(--muted)}
@@ -218,8 +234,10 @@
 
     <div class="rcard">
       <h3>Productos</h3>
-      <input id="rQ" type="search" placeholder="Escribí el perfume o la marca para agregarlo…" autocomplete="off">
-      <div class="rres" id="rRes"></div>
+      <input id="rQ" type="search" placeholder="Buscar perfume…" autocomplete="off">
+      <div class="rchips" id="rChips"></div>
+      <div class="rgrid" id="rRes"></div>
+      <h3 style="margin-top:16px">En este remito</h3>
       <div class="rlines" id="rLines" style="margin-top:12px"></div>
       <div class="rtot" id="rTot"></div>
     </div>
@@ -572,13 +590,17 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
   }
   const rCatProds = () => R.prods.filter(p=>catOf(p)===$("#rCat").value);
 
+  let rMarca = "";
   function rSearch(){
-    const q = norm($("#rQ").value).trim();
-    if(!q){ $("#rRes").innerHTML = ""; return }
-    const words = q.split(/\s+/);
-    const res = rCatProds().filter(p=>{ const t = norm(p.marca+" "+p.nombre+" "+(p.ml||"")); return words.every(w=>t.includes(w)) }).slice(0,8);
-    $("#rRes").innerHTML = res.map(p=>`<button type="button" data-radd="${p.id}">${p.imagen?`<img src="${esc(p.imagen)}" alt="">`:"<span></span>"}<span><b>${esc(p.nombre)}</b><small>${esc(p.marca)}${p.ml?" · "+esc(p.ml)+" ml":""}${p.stock?"":` · <span class="no">SIN STOCK</span>`}</small></span><span class="pr">${Number(p.precio)?fmt(p.precio):"Sin precio"}</span></button>`).join("")
-      || `<span class="rhint">No encontré nada con "${esc($("#rQ").value)}" en el catálogo ${$("#rCat").value}.</span>`;
+    const q = norm($("#rQ").value).trim(), words = q.split(/\s+/).filter(Boolean);
+    const ps = rCatProds();
+    const marcas = [...new Set(ps.map(p=>p.marca))].sort(byName);
+    if(rMarca && !marcas.includes(rMarca)) rMarca = "";
+    $("#rChips").innerHTML = [["","Todas"],...marcas.map(m=>[m,m])].map(([v,t])=>`<button type="button" data-rm="${esc(v)}" class="${v===rMarca?"on":""}">${esc(t)}</button>`).join("");
+    const enR = id => R.lines.filter(l=>l.id==id).reduce((a,l)=>a+l.cant,0);
+    const res = ps.filter(p=>(q || !rMarca || p.marca===rMarca) && (!words.length || words.every(w=>norm(p.marca+" "+p.nombre+" "+(p.ml||"")).includes(w))));
+    $("#rRes").innerHTML = res.map(p=>{ const n = enR(p.id); return `<button type="button" data-radd="${p.id}" class="${n?"in":""}">${p.imagen?`<img loading="lazy" src="${esc(p.imagen)}" alt="">`:`<div class="noimg"></div>`}${n?`<span class="cnt">${n}</span>`:""}<span class="plus">+</span><span class="tx"><b>${esc(p.nombre)}</b><small>${esc(p.marca)}${p.ml?" · "+esc(p.ml)+" ml":""}</small>${p.stock?"":`<span class="no">SIN STOCK</span>`}<span class="pr">${Number(p.precio)?fmt(p.precio):"Sin precio"}</span></span></button>` }).join("")
+      || `<span class="rhint">No encontré nada${q?` con "${esc($("#rQ").value)}"`:""} en el catálogo ${$("#rCat").value}.</span>`;
   }
 
   function rAdd(id){
@@ -587,7 +609,7 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
     const ex = !op.length && R.lines.find(l=>l.id==p.id);
     if(ex) ex.cant++;
     else R.lines.push({ id:p.id, nombre:p.nombre, marca:p.marca, ml:p.ml||"", base:Number(p.precio)||0, precio:Number(p.precio)||0, cant:1, aroma:"", opts:op });
-    $("#rQ").value = ""; rSearch(); rRender(); $("#rQ").focus();
+    rRender();
   }
 
   const rCalc = () => { const sub = R.lines.reduce((a,l)=>a+l.precio*l.cant,0), env = toNum($("#rEnvio").value), des = toNum($("#rDesc").value);
@@ -604,14 +626,16 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
       || `<span class="rhint">Todavía no agregaste productos. Buscalos arriba y tocalos para sumarlos.</span>`;
     const c = rCalc();
     $("#rTot").innerHTML = R.lines.length ? `<div>${c.uni} unidad${c.uni>1?"es":""} · Subtotal ${fmt(c.sub)}</div>${c.env?`<div>Envío ${fmt(c.env)}</div>`:""}${c.des?`<div>Descuento −${fmt(c.des)}</div>`:""}<div class="big">Total ${fmt(c.total)}</div>` : "";
-    rSaveDraft();
+    rSaveDraft(); if(document.activeElement!==$("#rQ")) rSearchCounts();
   }
+  function rSearchCounts(){ const st = $("#rRes").scrollTop, cs = $("#rChips").scrollLeft; rSearch(); $("#rRes").scrollTop = st; $("#rChips").scrollLeft = cs }
 
   function rBind(){
     $("#backPick2").onclick = ()=>{ location.hash = "" };
     $("#rQ").addEventListener("input", rSearch);
     $("#rQ").addEventListener("keydown", e=>{ if(e.key==="Enter"){ e.preventDefault(); const b = $("#rRes [data-radd]"); if(b) rAdd(b.dataset.radd) } });
     $("#rRes").addEventListener("click", e=>{ const b = e.target.closest("[data-radd]"); if(b) rAdd(b.dataset.radd) });
+    $("#rChips").addEventListener("click", e=>{ const b = e.target.closest("[data-rm]"); if(!b) return; rMarca = b.dataset.rm; $("#rQ").value = ""; rSearch(); $("#rRes").scrollTop = 0 });
     $("#rLines").addEventListener("click", e=>{
       const b = e.target.closest("[data-r]"); if(!b || b.tagName!=="BUTTON") return;
       const i = +b.closest(".rline").dataset.i, l = R.lines[i];
