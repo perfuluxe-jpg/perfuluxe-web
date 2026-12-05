@@ -36,3 +36,7 @@ ni tu contraseña.** Yo las pongo en `config.js`.
 - **Foto**: tocás la foto del perfume y elegís una de la galería del celular.
 - **Nuevo perfume**: botón "+ Agregar perfume".
 - **Borrar**: tocás "Borrar" dos veces.
+
+## Costos de envío (en index.html, CONFIG)
+- Mayorista: correo a sucursal $18.000, a domicilio $23.000
+- Minorista: correo a sucursal $6.000, a domicilio $10.000
