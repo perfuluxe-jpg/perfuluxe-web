@@ -34,11 +34,11 @@
   @keyframes pulse{0%,100%{box-shadow:0 0 0 0 #d63b3b88}50%{box-shadow:0 0 0 6px #d63b3b00}}
   @media(prefers-reduced-motion:reduce){.badge.sale{animation:none}}
   .chip.hot{border-color:#d63b3b;color:#ff8a8a}.chip.hot.on{background:#3a1414;color:#ffb3b3}
-  .chip.xmas{border-color:#2f8a4a;color:#9fe0b0;background:linear-gradient(90deg,#1a2a1c,#2a1414)}.chip.xmas.on{background:linear-gradient(90deg,#1f5a2e,#7a1f1f);color:#fff;border-color:#e8cf96}
-  .xmas-soon{grid-column:1/-1;text-align:center;padding:50px 20px;border:2px dashed #2f8a4a;border-radius:20px;background:radial-gradient(circle at top,#2a1414,#14110d 70%);display:flex;flex-direction:column;gap:8px;align-items:center}
+  .chip.xmas{border-color:var(--gold);color:var(--gold2)}.chip.xmas.on{background:var(--gold);color:#1a1209}
+  .xmas-soon{grid-column:1/-1;text-align:center;padding:50px 20px;border:2px dashed var(--gold);border-radius:20px;background:radial-gradient(circle at top,#2a2114,#14110d 70%);display:flex;flex-direction:column;gap:8px;align-items:center}
   .xmas-soon span{font-size:3rem}
   .xmas-soon b{font-family:"Cormorant Garamond",serif;font-size:2rem;color:var(--gold2)}
-  .xmas-soon p{font-size:1.4rem;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:#ff8a8a}
+  .xmas-soon p{font-size:1.4rem;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:var(--gold)}
   .xmas-soon small{color:var(--muted);max-width:320px}
   .price.ask{font-size:1rem;color:var(--muted)}
   .controls{max-width:1200px;margin:0 auto;padding:0 20px 20px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
@@ -849,7 +849,7 @@ function renderChips(){
   const inSec = products.filter(p=>secOf(p)===seccion);
   const cats = ["Todos", ...(inSec.some(p=>p.antesN)?["Ofertas"]:[]), ...(seccion==="perfumes"?["Navidad"]:[]), ...[...new Set(inSec.map(p=>p.marca).filter(Boolean))].sort(byName)];
   if(!cats.includes(filter)) filter = "Todos";
-  $("#chips").innerHTML = cats.map(c=>`<button class="chip ${c===filter?"on":""} ${c==="Ofertas"?"hot":""} ${c==="Navidad"?"xmas":""}" data-c="${esc(c)}">${c==="Ofertas"?"🔥 Ofertas":c==="Navidad"?"🎅🏽 Combos":esc(c)}</button>`).join("");
+  $("#chips").innerHTML = cats.map(c=>`<button class="chip ${c===filter?"on":""} ${c==="Ofertas"?"hot":""} ${c==="Navidad"?"xmas":""}" data-c="${esc(c)}">${c==="Ofertas"?"🔥 Ofertas":c==="Navidad"?"🎁 Combos":esc(c)}</button>`).join("");
 }
 
 function render(){
@@ -857,7 +857,7 @@ function render(){
   const esNavidad = p => /combo|navidad/i.test((p.categoria||"")+" "+(p.marca||""));
   if(filter==="Navidad" && !q){
     const combos = products.filter(esNavidad);
-    if(!combos.length){ $("#grid").innerHTML = `<div class="xmas-soon"><span>🎅🏽🎄🎁</span><b>Combos</b><p>Próximamente</p><small>Estamos armando combos especiales para regalar. ¡Muy pronto acá!</small></div>`; return }
+    if(!combos.length){ $("#grid").innerHTML = `<div class="xmas-soon"><span>🎁</span><b>Combos</b><p>Próximamente</p><small>Estamos armando combos especiales. ¡Muy pronto acá!</small></div>`; return }
   }
   const list = products.filter(p => (q || secOf(p)===seccion || (filter==="Navidad" && esNavidad(p))) && (filter==="Todos"||filter==="Navidad"&&esNavidad(p)||(filter==="Ofertas"?p.antesN>0:p.marca===filter)) &&
     (!q || (p.nombre+" "+(p.marca||"")).toLowerCase().includes(q)));
