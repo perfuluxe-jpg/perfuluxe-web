@@ -253,8 +253,13 @@
     <select id="cDelivery"></select>
     <input id="cName" placeholder="Nombre y apellido" autocomplete="name">
     <input id="cAddress" placeholder="Dirección / localidad" autocomplete="street-address" hidden>
+    <div class="ship" id="motoBox" hidden>
+      <p>🛵 Consultá si llegamos</p>
+      <input id="mAddr" placeholder="📍 Dirección exacta del envío" autocomplete="street-address">
+    </div>
     <div class="ship" id="shipBox">
-      <p>📦 Datos para el envío</p>
+      <p>📦 Para realizar el envío, necesitamos los siguientes datos:</p>
+      <input id="sName" placeholder="👤 Nombre y apellido" autocomplete="name">
       <input id="sLoc" placeholder="📍 Provincia y localidad" autocomplete="address-level2">
       <input id="sAddr" placeholder="🚚 Sucursal exacta de Correo Argentino">
       <small id="sAddrHelp">Indicá la sucursal exacta de Correo Argentino.</small>
@@ -855,11 +860,14 @@ function fillDelivery(){
   $("#cDelivery").value = OPCIONES[MODE][0][0];
 }
 const isCorreo = () => ["sucursal","domicilio"].includes($("#cDelivery").value);
-const SHIP_FIELDS = ["#cName","#sLoc","#sAddr","#sCP","#sEmail","#sPhone"];
+const SHIP_FIELDS = ["#sName","#sLoc","#sAddr","#sCP","#sEmail","#sPhone"];
 function updateShip(){
   const v = $("#cDelivery").value, correo = isCorreo();
   $("#shipBox").hidden = !correo;
   $("#cAddress").hidden = v!=="menvio";
+  $("#motoBox").hidden = v!=="moto";
+  $("#cName").hidden = correo || v==="moto";
+  $("#cNotes").hidden = correo || v==="moto";
   $("#sAddr").placeholder = v==="sucursal" ? "🚚 Sucursal exacta de Correo Argentino" : "🚚 Dirección completa (calle, número, piso/depto)";
   $("#sAddrHelp").textContent = v==="sucursal" ? "Indicá la sucursal exacta de Correo Argentino." : "Indicá la dirección completa.";
   const sub = Object.keys(cart).reduce((a,id)=>{ const p=products.find(x=>x.id===id); return a + (p?P(p)*cart[id]:0) },0);
@@ -886,14 +894,15 @@ function buildMessage(){
     `*Total: ${fmt(total+envio)}*${consult?" + productos a consultar":""}${v==="moto"||v==="menvio"?" + envío a coordinar":""}`, ``,
     ...(isCorreo() ? [
       `📦 *Datos para el envío*`,
-      `👤 Nombre y apellido: ${name}`,
+      `👤 Nombre y apellido: ${$("#sName").value.trim()}`,
       `📍 Provincia y localidad: ${$("#sLoc").value.trim()}`,
       `🚚 ${v==="sucursal"?"Sucursal Correo Argentino":"Dirección"}: ${$("#sAddr").value.trim()}`,
       `📮 Código postal: ${$("#sCP").value.trim()}`,
       `📧 Email: ${$("#sEmail").value.trim()}`,
       `📱 Celular: ${$("#sPhone").value.trim()}`,
-    ] : [`👤 Nombre: ${name}`, ...(v==="menvio"?[`📍 Dirección: ${$("#cAddress").value.trim()}`]:[])]),
-    notes?`Comentarios: ${notes}`:"",
+    ] : v==="moto" ? [`🛵 ¿Llegan a esta dirección?: ${$("#mAddr").value.trim()}`]
+      : [`👤 Nombre: ${name}`, ...(v==="menvio"?[`📍 Dirección: ${$("#cAddress").value.trim()}`]:[])]),
+    notes && !$("#cNotes").hidden ? `Comentarios: ${notes}`:"",
   ].filter((l,i,a)=>!(l===""&&a[i-1]==="")).join("\n").trim();
   return msg;
 }
@@ -903,10 +912,11 @@ function updateWaLink(){
 function onSend(e){
   const units = Object.values(cart).reduce((a,b)=>a+b,0);
   if(!units || units < MINIMO[MODE]){ e.preventDefault(); $("#minWarn").hidden = !units; return }
-  const need = isCorreo() ? SHIP_FIELDS : $("#cDelivery").value==="menvio" ? ["#cName","#cAddress"] : ["#cName"];
+  const dv = $("#cDelivery").value;
+  const need = isCorreo() ? SHIP_FIELDS : dv==="moto" ? ["#mAddr"] : dv==="menvio" ? ["#cName","#cAddress"] : ["#cName"];
   const empty = need.filter(sel=>!$(sel).value.trim());
-  [...SHIP_FIELDS,"#cAddress"].forEach(sel=>$(sel).classList.toggle("bad", empty.includes(sel)));
-  if(empty.length){ e.preventDefault(); $(empty[0]).focus(); $("#minWarn").hidden=false; $("#minWarn").textContent = isCorreo() ? "Completá todos los datos para el envío." : "Completá tu nombre" + (need.length>1?" y la dirección.":" para el pedido."); return }
+  [...SHIP_FIELDS,"#cName","#cAddress","#mAddr"].forEach(sel=>$(sel).classList.toggle("bad", empty.includes(sel)));
+  if(empty.length){ e.preventDefault(); $(empty[0]).focus(); $("#minWarn").hidden=false; $("#minWarn").textContent = isCorreo() ? "Completá todos los datos para el envío." : dv==="moto" ? "Completá la dirección exacta del envío." : "Completá tu nombre" + (need.length>1?" y la dirección.":" para el pedido."); return }
   updateWaLink();
 }
 
@@ -923,7 +933,7 @@ $("#search").addEventListener("input", e=>{ query=e.target.value; render() });
 $("#openCart").onclick = ()=>openCart(true);
 $("#closeCart").onclick = $("#overlay").onclick = ()=>openCart(false);
 $("#sendWa").addEventListener("click", onSend);
-["#cAddress","#cNotes",...SHIP_FIELDS].forEach(sel=>$(sel).addEventListener("input", e=>{ e.target.classList.remove("bad"); if(!document.querySelector(".a-foot .bad") && /Completá|Poné/.test($("#minWarn").textContent)) $("#minWarn").hidden = true; updateWaLink() }));
+["#cName","#cAddress","#mAddr","#cNotes",...SHIP_FIELDS].forEach(sel=>$(sel).addEventListener("input", e=>{ e.target.classList.remove("bad"); if(!document.querySelector(".a-foot .bad") && /Completá|Poné/.test($("#minWarn").textContent)) $("#minWarn").hidden = true; updateWaLink() }));
 $("#cDelivery").addEventListener("change", updateShip);
 $("#year").textContent = new Date().getFullYear();
 $("#talkBtn").href = `https://wa.me/${CONFIG.WHATSAPP}?text=${encodeURIComponent("¡Hola PERFU LUXE! Quiero hacer una consulta.")}`;
