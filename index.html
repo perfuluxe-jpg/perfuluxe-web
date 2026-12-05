@@ -38,6 +38,11 @@
   .controls{max-width:1200px;margin:0 auto;padding:0 20px 20px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
   .controls input{flex:1 1 220px;background:var(--card);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:11px 14px;font:inherit}
   .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .secs{max-width:1200px;margin:0 auto;padding:0 20px 14px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .sec{background:var(--card);border:1px solid var(--line);color:var(--muted);border-radius:14px;padding:10px 6px;font-weight:600;font-size:.92rem;display:flex;flex-direction:column;align-items:center;gap:2px;line-height:1.15}
+  .sec i{font-style:normal;font-size:1.35rem}
+  .sec small{font-weight:400;font-size:.72rem;opacity:.8}
+  .sec.on{background:var(--gold);color:#1a1209;border-color:var(--gold)}
   .chip{background:transparent;border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:8px 14px;font-size:.9rem}
   .chip.on{border-color:var(--gold);color:var(--gold2);background:#231c13}
   .grid{max-width:1200px;margin:0 auto;padding:0 20px 80px;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:18px}
@@ -238,6 +243,7 @@
     <p id="shopSub">Pedido mínimo: <strong>3 perfumes</strong> (podés combinar). Armá tu carrito y envialo por WhatsApp.</p>
   </div>
   <div id="shopBody">
+    <div class="secs" id="secs"></div>
     <div class="controls">
       <input id="search" type="search" placeholder="Buscar perfume o marca…">
       <div class="chips" id="chips"></div>
@@ -782,14 +788,38 @@ function bottle(p){
 </svg>`;
 }
 
+/* Secciones: Perfumes / Cuidado personal / Decants.
+   Se usa la "categoria" del producto si es una de estas; si no, se deduce por la marca. */
+const SECCIONES = [["perfumes","🌸","Perfumes"],["cuidado","🧴","Cuidado personal"],["decants","🧪","Decants"]];
+const CUIDADO_MARCAS = ["karseell","victoria's secret"];
+let seccion = "perfumes";
+function secOf(p){
+  const c = String(p.categoria||"").toLowerCase();
+  if(/cuidado/.test(c)) return "cuidado"; if(/decant/.test(c)) return "decants"; if(/perfume/.test(c)) return "perfumes";
+  const m = String(p.marca||"").toLowerCase();
+  if(m==="decants" || /decant|perfumero/i.test(p.nombre)) return "decants";
+  if(CUIDADO_MARCAS.includes(m)) return "cuidado";
+  return "perfumes";
+}
+function renderSecs(){
+  const n = k => products.filter(p=>secOf(p)===k).length;
+  const vis = SECCIONES.filter(([k])=>n(k));
+  if(!vis.some(([k])=>k===seccion) && vis.length) seccion = vis[0][0];
+  $("#secs").hidden = vis.length < 2;
+  $("#secs").style.gridTemplateColumns = `repeat(${vis.length},1fr)`;
+  $("#secs").innerHTML = vis.map(([k,ic,t])=>`<button class="sec ${k===seccion?"on":""}" data-sec="${k}"><i>${ic}</i>${t}<small>${n(k)} productos</small></button>`).join("");
+}
 function renderChips(){
-  const cats = ["Todos", ...(products.some(p=>p.antesN)?["Ofertas"]:[]), ...[...new Set(products.map(p=>p.marca).filter(Boolean))].sort(byName)];
+  renderSecs();
+  const inSec = products.filter(p=>secOf(p)===seccion);
+  const cats = ["Todos", ...(inSec.some(p=>p.antesN)?["Ofertas"]:[]), ...[...new Set(inSec.map(p=>p.marca).filter(Boolean))].sort(byName)];
+  if(!cats.includes(filter)) filter = "Todos";
   $("#chips").innerHTML = cats.map(c=>`<button class="chip ${c===filter?"on":""} ${c==="Ofertas"?"hot":""}" data-c="${esc(c)}">${c==="Ofertas"?"🔥 Ofertas":esc(c)}</button>`).join("");
 }
 
 function render(){
   const q = query.toLowerCase();
-  const list = products.filter(p => (filter==="Todos"||(filter==="Ofertas"?p.antesN>0:p.marca===filter)) &&
+  const list = products.filter(p => (q || secOf(p)===seccion) && (filter==="Todos"||(filter==="Ofertas"?p.antesN>0:p.marca===filter)) &&
     (!q || (p.nombre+" "+(p.marca||"")).toLowerCase().includes(q)));
   let last = "";
   $("#grid").innerHTML = list.length ? list.map(p=>(p.marca!==last ? `<h2 class="group">${esc(last=p.marca)}</h2>` : "") + `
@@ -947,6 +977,7 @@ document.addEventListener("click", e=>{
   else if(t.dataset.inc){ cart[t.dataset.inc]=(cart[t.dataset.inc]||0)+1; save(); renderCart() }
   else if(t.dataset.dec){ if(--cart[t.dataset.dec]<=0) delete cart[t.dataset.dec]; save(); renderCart() }
   else if(t.matches(".chip")){ filter=t.dataset.c; renderChips(); render() }
+  else if(t.closest("[data-sec]")){ seccion=t.closest("[data-sec]").dataset.sec; filter="Todos"; renderChips(); render() }
   else if(t.closest("[data-close]") || t.id==="det"){ $("#det").close() }
   else if(t.closest("[data-open]")){ openDet(t.closest("[data-open]").dataset.open) }
 });

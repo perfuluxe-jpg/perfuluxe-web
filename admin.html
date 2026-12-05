@@ -36,7 +36,7 @@
   .ph{width:84px;height:84px;border-radius:10px;overflow:hidden;background:#221c15;display:grid;place-items:center;color:var(--muted);font-size:.75rem;text-align:center;position:relative;border:1px dashed var(--line);cursor:pointer}
   .ph img{width:100%;height:100%;object-fit:cover}
   .ph span{position:absolute;bottom:0;left:0;right:0;background:#000b;font-size:.62rem;padding:2px;color:var(--gold2);white-space:nowrap}
-  .fields{display:grid;grid-template-columns:2fr 1.3fr .7fr 1fr 1.2fr;gap:8px;align-items:end}
+  .fields{display:grid;grid-template-columns:2fr 1.3fr .7fr 1.2fr 1fr 1.2fr;gap:8px;align-items:end}
   .fields label{display:flex;flex-direction:column;gap:3px;font-size:.75rem;color:var(--muted)}
   .fields .wide{grid-column:1/-1}
   .actions{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:10px;justify-content:space-between}
@@ -112,7 +112,7 @@
     <div class="tools">
       <input id="q" type="search" placeholder="Buscar perfume…">
       <select id="fMarca"><option value="">Todas las marcas</option></select>
-      <select id="fEstado"><option value="">Todos</option><option value="con">Con stock</option><option value="sin">Sin stock</option><option value="oferta">En oferta</option><option value="sinprecio">Sin precio</option></select>
+      <select id="fEstado"><option value="">Todos</option><option value="con">Con stock</option><option value="sin">Sin stock</option><option value="oferta">En oferta</option><option value="sinprecio">Sin precio</option><option value="s:Perfumes">Sección: Perfumes</option><option value="s:Cuidado personal">Sección: Cuidado personal</option><option value="s:Decants">Sección: Decants</option></select>
       <button class="btn" id="addBtn">+ Agregar perfume</button>
     </div>
     <div class="sync" id="sync" hidden></div>
@@ -130,7 +130,7 @@
       <label>ml<input name="ml" inputmode="numeric"></label>
       <label>Precio ($)<input name="precio" inputmode="numeric" placeholder="0 = consultar"></label>
       <label>Precio antes (oferta)<input name="precio_antes" inputmode="numeric" placeholder="Vacío = sin oferta"></label>
-      <label>Categoría<select name="categoria"><option>Hombre</option><option>Mujer</option><option>Unisex</option></select></label>
+      <label>Sección<select name="categoria"><option>Perfumes</option><option>Cuidado personal</option><option>Decants</option></select></label>
       <label class="wide">Descripción / notas<input name="descripcion"></label>
       <label class="wide">Foto<input name="foto" type="file" accept="image/*"></label>
     </div>
@@ -210,7 +210,14 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
   document.querySelectorAll(".choice").forEach(b=>b.onclick=()=>{ location.hash = b.dataset.cat });
   $("#backPick").onclick = ()=>{ location.hash = "" };
   window.addEventListener("hashchange", ()=>{ if(!$("#logout").hidden) route() });
-  const estadoOk = (i,e) => !e || (e==="con"&&i.stock) || (e==="sin"&&!i.stock) || (e==="oferta"&&Number(i.precio_antes)>Number(i.precio)) || (e==="sinprecio"&&!Number(i.precio));
+  function secName(i){
+    const c = String(i.categoria||"").toLowerCase(), m = String(i.marca||"").toLowerCase();
+    if(/cuidado/.test(c)) return "Cuidado personal"; if(/decant/.test(c)) return "Decants"; if(/perfume/.test(c)) return "Perfumes";
+    if(m==="decants" || /decant|perfumero/i.test(i.nombre)) return "Decants";
+    if(m==="karseell" || m==="victoria's secret") return "Cuidado personal";
+    return "Perfumes";
+  }
+  const estadoOk = (i,e) => !e || (e==="con"&&i.stock) || (e==="sin"&&!i.stock) || (e==="oferta"&&Number(i.precio_antes)>Number(i.precio)) || (e==="sinprecio"&&!Number(i.precio)) || (e.startsWith("s:")&&secName(i)===e.slice(2));
   function render(){
     const q = $("#q").value.toLowerCase(), m = $("#fMarca").value, e = $("#fEstado").value;
     const list = items.filter(i => (!m || i.marca===m) && estadoOk(i,e) && (!q || (i.nombre+" "+i.marca).toLowerCase().includes(q)));
@@ -226,6 +233,7 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
           <label class="name">Nombre<input data-f="nombre" value="${esc(i.nombre)}"></label>
           <label>Marca<input data-f="marca" list="marcas" value="${esc(i.marca)}"></label>
           <label>ml<input data-f="ml" inputmode="numeric" value="${esc(i.ml)}"></label>
+          <label>Sección<select data-f="categoria">${["Perfumes","Cuidado personal","Decants"].map(o=>`<option ${secName(i)===o?"selected":""}>${o}</option>`).join("")}</select></label>
           <label>Precio ($)<input data-f="precio" inputmode="numeric" value="${Number(i.precio)||""}" placeholder="Consultar"></label>
           <label class="sale-f">Precio antes (oferta)<input data-f="precio_antes" inputmode="numeric" value="${Number(i.precio_antes)||""}" placeholder="Sin oferta"></label>
           <label class="wide">Descripción / notas<input data-f="descripcion" value="${esc(i.descripcion)}"></label>
