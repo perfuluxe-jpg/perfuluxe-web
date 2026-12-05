@@ -994,29 +994,27 @@ function buildMessage(){
     return `• ${q} x ${p.nombre}${aro(id)?" — Aroma: "+aro(id):""} (${p.marca}${p.ml?" "+p.ml+"ml":""}) — ${p.precioN?fmt(sub):"precio a consultar"}${p.antesN?" (OFERTA)":""}`;
   });
   const msg = [
-    `¡Hola! Quiero hacer este *pedido ${MODE.toUpperCase()}*`, ``,
+    `¡Hola! Quiero hacer este *pedido ${MODE.toUpperCase()}* 🛍️`, ``,
     ...lines, ``,
     `Subtotal: ${fmt(total)}`,
     `Entrega: ${v?ENVIOS[v].txt:"-"}${envio?" — "+fmt(envio):""}`,
     `*Total: ${fmt(total+envio)}*${consult?" + productos a consultar":""}${v==="moto"||v==="menvio"?" + envío a coordinar":""}`, ``,
     ...(isCorreo() ? [
-      `*DATOS PARA EL ENVÍO*`,
-      `• Nombre y apellido: ${$("#sName").value.trim()}`,
-      `• Provincia y localidad: ${$("#sLoc").value.trim()}`,
-      `• ${v==="sucursal"?"Sucursal Correo Argentino":"Dirección"}: ${$("#sAddr").value.trim()}`,
-      `• Código postal: ${$("#sCP").value.trim()}`,
-      `• Email: ${$("#sEmail").value.trim()}`,
-      `• Celular: ${$("#sPhone").value.trim()}`,
-    ] : v==="moto" ? [`• ¿Llegan a esta dirección?: ${$("#mAddr").value.trim()}`]
-      : [`• Nombre: ${name}`, ...(v==="menvio"?[`• Dirección: ${$("#cAddress").value.trim()}`]:[])]),
+      `📦 *Datos para el envío*`,
+      `👤 Nombre y apellido: ${$("#sName").value.trim()}`,
+      `📍 Provincia y localidad: ${$("#sLoc").value.trim()}`,
+      `🚚 ${v==="sucursal"?"Sucursal Correo Argentino":"Dirección"}: ${$("#sAddr").value.trim()}`,
+      `📮 Código postal: ${$("#sCP").value.trim()}`,
+      `📧 Email: ${$("#sEmail").value.trim()}`,
+      `📱 Celular: ${$("#sPhone").value.trim()}`,
+    ] : v==="moto" ? [`🛵 ¿Llegan a esta dirección?: ${$("#mAddr").value.trim()}`]
+      : [`👤 Nombre: ${name}`, ...(v==="menvio"?[`📍 Dirección: ${$("#cAddress").value.trim()}`]:[])]),
     notes && !$("#cNotes").hidden ? `Comentarios: ${notes}`:"",
   ].filter((l,i,a)=>!(l===""&&a[i-1]==="")).join("\n").trim();
   return msg;
 }
 function updateWaLink(){
-  // WhatsApp de PC rompe los emojis (aparecen como "?"), así que el mensaje va sin emojis
-  const txt = buildMessage().replace(/[\u{10000}-\u{10FFFF}]\uFE0F?/gu, "").replace(/[ \t]+\n/g, "\n");
-  $("#sendWa").href = `https://wa.me/${CONFIG.WHATSAPP}?text=${encodeURIComponent(txt)}`;
+  $("#sendWa").href = `https://wa.me/${CONFIG.WHATSAPP}?text=${encodeURIComponent(buildMessage())}`;
 }
 function onSend(e){
   const units = Object.values(cart).reduce((a,b)=>a+b,0);
