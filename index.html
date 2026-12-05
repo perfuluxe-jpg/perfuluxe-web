@@ -1053,8 +1053,22 @@ $("#year").textContent = new Date().getFullYear();
 $("#talkBtn").href = `https://api.whatsapp.com/send/?phone=${CONFIG.WHATSAPP}&text=${encodeURIComponent("¡Hola PERFU LUXE! Quiero hacer una consulta.")}`;
 $("#soonWa").href = `https://api.whatsapp.com/send/?phone=${CONFIG.WHATSAPP}&text=${encodeURIComponent("¡Hola! Quiero consultar por el catálogo minorista.")}`;
 
+/* Contador de visitas: 1 por persona, por día y por lugar (inicio / mayorista / minorista). No cuenta al administrador. */
+function contarVisita(lugar){
+  try{
+    if(!CONFIG.SUPABASE_URL || !CONFIG.SUPABASE_KEY || localStorage.getItem("pl_admin")) return;
+    const dia = new Date().toLocaleDateString("en-CA",{timeZone:"America/Argentina/Buenos_Aires"});
+    const k = `pl_v_${dia}_${lugar}`; if(localStorage.getItem(k)) return;
+    let vid = localStorage.getItem("pl_vid"); if(!vid){ vid = Math.random().toString(36).slice(2)+Date.now().toString(36); localStorage.setItem("pl_vid", vid) }
+    const h = {"Content-Type":"application/json", Prefer:"return=minimal", apikey:CONFIG.SUPABASE_KEY, ...(CONFIG.SUPABASE_KEY.startsWith("eyJ")?{Authorization:`Bearer ${CONFIG.SUPABASE_KEY}`}:{})};
+    fetch(`${CONFIG.SUPABASE_URL.replace(/\/$/,"")}/rest/v1/visitas`, {method:"POST", headers:h, body:JSON.stringify({dia, visitante:vid, lugar})})
+      .then(r=>{ if(r.ok) localStorage.setItem(k,"1") }).catch(()=>{});
+  }catch(e){}
+}
+
 function route(){
   const mode = location.hash.replace("#","");
+  contarVisita(mode==="mayorista"||mode==="minorista" ? mode : "inicio");
   const inShop = mode==="mayorista" || mode==="minorista";
   $("#home").hidden = inShop; $("#shop").hidden = !inShop;
   $("#openCart").style.visibility = inShop ? "visible" : "hidden";
