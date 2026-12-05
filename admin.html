@@ -69,6 +69,77 @@
   .cathead h1{font-family:"Cormorant Garamond",serif;color:var(--gold2);font-size:1.9rem;letter-spacing:.06em}
   .empty{color:var(--muted);text-align:center;padding:30px;background:var(--card);border-radius:14px;border:1px solid var(--line)}
   .empty .btn{margin-top:14px}
+  .choice.rem{border-color:#5f7a5a;background:linear-gradient(135deg,#18201a,#11150f)}
+  .choice.rem b{font-size:1.7rem}
+  .rcard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+  .rcard h3{font-family:"Cormorant Garamond",serif;color:var(--gold2);font-size:1.35rem;margin-bottom:10px}
+  .rcard .fields{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .rcard .fields .w2{grid-column:span 2}
+  .rsearch{position:relative}
+  .rres{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+  .rres button{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center;text-align:left;background:#120f0c;border:1px solid var(--line);border-radius:10px;padding:6px 10px;min-height:52px}
+  .rres button:hover{border-color:var(--gold)}
+  .rres img{width:44px;height:44px;border-radius:8px;object-fit:cover;background:#221c15}
+  .rres small{color:var(--muted);display:block;font-size:.78rem}
+  .rres .pr{color:var(--gold2);font-weight:600;white-space:nowrap}
+  .rres .no{color:var(--red);font-size:.75rem}
+  .rlines{display:flex;flex-direction:column;gap:8px}
+  .rline{display:grid;grid-template-columns:minmax(0,1fr) 128px 130px 110px 40px;gap:8px;align-items:center;background:#120f0c;border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+  .rline .nm b{display:block}.rline .nm small{color:var(--muted)}
+  .rline select{margin-top:6px;padding:6px 8px}
+  .qty{display:flex;align-items:center;gap:4px}
+  .qty button{width:38px;height:38px;border-radius:8px;border:1px solid var(--gold);background:transparent;color:var(--gold2);font-size:1.2rem}
+  .qty input{text-align:center;padding:6px 2px}
+  .rline .sub{text-align:right;font-weight:600;color:var(--gold2)}
+  .rline .x{background:transparent;border:1px solid #5a2a2a;color:var(--red);border-radius:8px;height:38px}
+  .rtot{display:flex;flex-direction:column;align-items:flex-end;gap:4px;margin-top:12px;font-size:.95rem}
+  .rtot .big{font-size:1.4rem;color:var(--gold2);font-weight:700}
+  .rbtns{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;margin-top:12px}
+  .rhist{display:flex;flex-direction:column;gap:6px}
+  .rhist div{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;background:#120f0c;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:.9rem}
+  .rhist .btn{min-height:36px;padding:6px 12px;font-size:.85rem}
+  .rhint{color:var(--muted);font-size:.85rem}
+  @media(max-width:700px){
+    .rcard .fields{grid-template-columns:1fr 1fr}
+    .rline{grid-template-columns:minmax(0,1fr) 40px;}
+    .rline .nm{grid-column:1/2}.rline .x{grid-column:2/3;grid-row:1}
+    .rline .qty,.rline .pu,.rline .sub{grid-column:1/-1}
+    .rline .sub{text-align:left}
+  }
+  #printArea{display:none}
+  @page{size:A4;margin:12mm}
+  @media print{
+    body{background:#fff;color:#000}
+    header,main,dialog{display:none!important}
+    #printArea{display:block}
+  }
+  .rp{font-family:Inter,Arial,sans-serif;color:#111;font-size:10.5pt;line-height:1.35;page-break-after:always;break-after:page;min-height:268mm;display:flex;flex-direction:column}
+  .rp:last-child{page-break-after:auto;break-after:auto}
+  .rp-top{display:grid;grid-template-columns:1fr 70px 1fr;border:1.2pt solid #111;border-radius:4px}
+  .rp-top > div{padding:10px 12px}
+  .rp-emp{display:flex;gap:10px;align-items:center}
+  .rp-emp img{width:58px;height:58px;border-radius:50%}
+  .rp-emp b{font-family:"Cormorant Garamond",Georgia,serif;font-size:20pt;letter-spacing:.08em;display:block;line-height:1}
+  .rp-letra{border-left:1.2pt solid #111;border-right:1.2pt solid #111;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .rp-letra b{font-size:26pt;line-height:1;border:1.2pt solid #111;width:44px;height:44px;display:grid;place-items:center}
+  .rp-letra small{font-size:6.5pt;margin-top:4px;line-height:1.1}
+  .rp-num h1{font-size:17pt;letter-spacing:.12em}
+  .rp-num p{margin-top:2px}
+  .rp-copy{display:inline-block;border:1pt solid #111;padding:1px 6px;font-size:8pt;letter-spacing:.1em;margin-top:4px}
+  .rp-box{border:1.2pt solid #111;border-radius:4px;padding:8px 12px;margin-top:8px;display:grid;grid-template-columns:1fr 1fr;gap:3px 18px}
+  .rp-box span{color:#555}
+  .rp table{width:100%;border-collapse:collapse;margin-top:8px}
+  .rp th{background:#eee;border:1pt solid #111;padding:5px 6px;font-size:9pt;text-align:left;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .rp td{border-left:1pt solid #111;border-right:1pt solid #111;border-bottom:.5pt solid #bbb;padding:5px 6px;vertical-align:top}
+  .rp tr:last-child td{border-bottom:1pt solid #111}
+  .rp .n{text-align:right;white-space:nowrap}.rp .c{text-align:center}
+  .rp-tot{margin-left:auto;margin-top:8px;width:46%;border:1.2pt solid #111;border-radius:4px;padding:6px 12px}
+  .rp-tot div{display:flex;justify-content:space-between;padding:2px 0}
+  .rp-tot .t{font-size:13pt;font-weight:700;border-top:1pt solid #111;margin-top:3px;padding-top:5px}
+  .rp-obs{border:1.2pt solid #111;border-radius:4px;padding:8px 12px;margin-top:8px;min-height:44px}
+  .rp-firma{margin-top:auto;padding-top:40px;display:grid;grid-template-columns:repeat(3,1fr);gap:24px;text-align:center;font-size:9pt}
+  .rp-firma div{border-top:1pt solid #111;padding-top:4px}
+  .rp-pie{text-align:center;font-size:8pt;color:#555;margin-top:10px}
   @media(max-width:700px){
     .fields{grid-template-columns:1fr 1fr}
     .fields .name{grid-column:1/-1}
@@ -107,6 +178,7 @@
     <p>Cada catálogo tiene sus propios precios, ofertas y stock.</p>
     <button class="choice may" data-cat="mayorista"><small>CATÁLOGO</small><b>MAYORISTA</b><span id="cntMay">Pedido mínimo 3 perfumes</span><em>Entrar →</em></button>
     <button class="choice min" data-cat="minorista"><small>CATÁLOGO</small><b>MINORISTA</b><span id="cntMin">Desde 1 perfume</span><em>Entrar →</em></button>
+    <button class="choice rem" data-cat="remito"><small>VENTA EN EL LOCAL</small><b>REMITO / PEDIDO</b><span>Armá el pedido de un cliente y imprimilo en A4</span><em>Entrar →</em></button>
   </section>
 
   <section id="app" hidden>
@@ -121,7 +193,60 @@
     <div class="stats" id="stats"></div>
     <div id="list"></div>
   </section>
+  <section id="remito" hidden>
+    <div class="cathead"><h1>Remito / Pedido en el local</h1><button class="btn ghost" id="backPick2">← Volver</button></div>
+
+    <div class="rcard">
+      <h3>Cliente</h3>
+      <div class="fields">
+        <label class="w2">Nombre y apellido *<input id="rNombre" autocomplete="off"></label>
+        <label>DNI / CUIT<input id="rDni" inputmode="numeric" autocomplete="off"></label>
+        <label>Celular<input id="rTel" inputmode="tel" autocomplete="off" placeholder="11 2345-6789"></label>
+        <label class="w2">Dirección<input id="rDir" autocomplete="off"></label>
+        <label class="w2">Localidad / Provincia<input id="rLoc" autocomplete="off"></label>
+      </div>
+    </div>
+
+    <div class="rcard">
+      <h3>Venta</h3>
+      <div class="fields">
+        <label>Precios del catálogo<select id="rCat"><option value="mayorista">Mayorista</option><option value="minorista">Minorista</option></select></label>
+        <label>Entrega<select id="rEnt"><option>Retiro en el local</option><option>Envío por correo a sucursal</option><option>Envío por correo a domicilio</option><option>Motomensajería</option></select></label>
+        <label>Forma de pago<select id="rPago"><option>Efectivo</option><option>Transferencia</option><option>Mercado Pago</option><option>Tarjeta</option><option>A cuenta / pendiente</option></select></label>
+        <label>Costo de envío ($)<input id="rEnvio" inputmode="numeric" placeholder="0"></label>
+        <label>Descuento ($)<input id="rDesc" inputmode="numeric" placeholder="0"></label>
+      </div>
+    </div>
+
+    <div class="rcard">
+      <h3>Productos</h3>
+      <input id="rQ" type="search" placeholder="Escribí el perfume o la marca para agregarlo…" autocomplete="off">
+      <div class="rres" id="rRes"></div>
+      <div class="rlines" id="rLines" style="margin-top:12px"></div>
+      <div class="rtot" id="rTot"></div>
+    </div>
+
+    <div class="rcard">
+      <h3>Observaciones</h3>
+      <textarea id="rObs" rows="2" placeholder="Opcional (seña, fecha de entrega, etc.)"></textarea>
+      <label class="stock" style="margin-top:8px"><input type="checkbox" id="rDup" checked> Imprimir original y duplicado (2 hojas)</label>
+      <div class="rbtns">
+        <button class="btn danger" id="rClear">Empezar de nuevo</button>
+        <button class="btn ghost" id="rWa">Mandar al cliente por WhatsApp</button>
+        <button class="btn" id="rPrint">Guardar e imprimir remito</button>
+      </div>
+      <div class="msg" id="rMsg"></div>
+    </div>
+
+    <div class="rcard">
+      <h3>Remitos guardados</h3>
+      <div class="sync" id="rSql" hidden></div>
+      <div class="rhist" id="rHist"><span class="rhint">Cargando…</span></div>
+    </div>
+  </section>
+
 </main>
+<div id="printArea"></div>
 
 <dialog id="newDlg">
   <form id="newForm" method="dialog">
@@ -168,7 +293,7 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
   async function boot(){
     const { data:{ session } } = await sb.auth.getSession();
     $("#login").hidden = !!session; $("#logout").hidden = !session;
-    if(session) route(); else { $("#app").hidden = true; $("#pick").hidden = true }
+    if(session) route(); else { $("#app").hidden = true; $("#pick").hidden = true; $("#remito").hidden = true }
   }
 
   $("#login").addEventListener("submit", async e=>{
@@ -195,6 +320,8 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
   /* Pantalla de entrada: elegir catálogo (#mayorista / #minorista en la dirección) */
   async function route(){
     const h = location.hash.replace("#","");
+    $("#remito").hidden = true;
+    if(h==="remito"){ $("#pick").hidden = true; $("#app").hidden = true; $("#remito").hidden = false; remitoInit(); window.scrollTo(0,0); return }
     if(h==="mayorista" || h==="minorista"){
       CAT = h; $("#pick").hidden = true; $("#app").hidden = false;
       $("#catTitle").textContent = "Catálogo " + (CAT==="mayorista" ? "Mayorista" : "Minorista");
@@ -420,6 +547,227 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
       }
       await loadItems();
     }catch(err){ msg.style.color=""; msg.textContent = "No se pudo cargar: " + (err.message||err); document.querySelectorAll("#sync button").forEach(b=>b.disabled=false) }
+  }
+
+  /* ================= REMITO / PEDIDO EN EL LOCAL ================= */
+  const R = { prods:[], lines:[], viewing:null };
+  const RK = "pl_remito_borrador";
+  const parseOpt = l => { const m = String(l).match(/^(.*?)\s*=\s*([\d.,]+)\s*$/); return m ? {n:m[1].trim(), p:toNum(m[2])} : {n:String(l).trim(), p:0} };
+  const optsOf = p => String(p.opciones||"").split("\n").map(x=>x.trim()).filter(Boolean).map(parseOpt);
+  const fmtN = n => new Intl.NumberFormat("es-AR",{maximumFractionDigits:0}).format(n||0);
+  const nro = n => "0001-" + String(n).padStart(8,"0");
+  const hoy = d => new Date(d||Date.now()).toLocaleDateString("es-AR",{day:"2-digit",month:"2-digit",year:"numeric"});
+  const norm = s => String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
+  const RF = ["rNombre","rDni","rTel","rDir","rLoc","rCat","rEnt","rPago","rEnvio","rDesc","rObs"];
+
+  function rSaveDraft(){ try{ localStorage.setItem(RK, JSON.stringify({f:Object.fromEntries(RF.map(k=>[k,$("#"+k).value])), lines:R.lines})) }catch(e){} }
+  function rLoadDraft(){ try{ const d = JSON.parse(localStorage.getItem(RK)||"null"); if(!d) return;
+    RF.forEach(k=>{ if(d.f && d.f[k]!=null) $("#"+k).value = d.f[k] }); R.lines = d.lines||[] }catch(e){} }
+
+  let rReady = false;
+  async function remitoInit(){
+    if(!rReady){ rReady = true; rLoadDraft(); rBind() }
+    $("#rMsg").textContent = "";
+    const { data } = await sb.from("productos").select("*");
+    R.prods = (data||[]).sort((a,b)=>byName(a.marca,b.marca)||byName(a.nombre,b.nombre));
+    rSearch(); rRender(); rHist();
+  }
+  const rCatProds = () => R.prods.filter(p=>catOf(p)===$("#rCat").value);
+
+  function rSearch(){
+    const q = norm($("#rQ").value).trim();
+    if(!q){ $("#rRes").innerHTML = ""; return }
+    const words = q.split(/\s+/);
+    const res = rCatProds().filter(p=>{ const t = norm(p.marca+" "+p.nombre+" "+(p.ml||"")); return words.every(w=>t.includes(w)) }).slice(0,8);
+    $("#rRes").innerHTML = res.map(p=>`<button type="button" data-radd="${p.id}">${p.imagen?`<img src="${esc(p.imagen)}" alt="">`:"<span></span>"}<span><b>${esc(p.nombre)}</b><small>${esc(p.marca)}${p.ml?" · "+esc(p.ml)+" ml":""}${p.stock?"":` · <span class="no">SIN STOCK</span>`}</small></span><span class="pr">${Number(p.precio)?fmt(p.precio):"Sin precio"}</span></button>`).join("")
+      || `<span class="rhint">No encontré nada con "${esc($("#rQ").value)}" en el catálogo ${$("#rCat").value}.</span>`;
+  }
+
+  function rAdd(id){
+    const p = R.prods.find(x=>x.id==id); if(!p) return;
+    const op = optsOf(p);
+    const ex = !op.length && R.lines.find(l=>l.id==p.id);
+    if(ex) ex.cant++;
+    else R.lines.push({ id:p.id, nombre:p.nombre, marca:p.marca, ml:p.ml||"", base:Number(p.precio)||0, precio:Number(p.precio)||0, cant:1, aroma:"", opts:op });
+    $("#rQ").value = ""; rSearch(); rRender(); $("#rQ").focus();
+  }
+
+  const rCalc = () => { const sub = R.lines.reduce((a,l)=>a+l.precio*l.cant,0), env = toNum($("#rEnvio").value), des = toNum($("#rDesc").value);
+    return { sub, env, des, total: Math.max(0, sub+env-des), uni: R.lines.reduce((a,l)=>a+l.cant,0) } };
+
+  function rRender(){
+    $("#rLines").innerHTML = R.lines.map((l,i)=>`<div class="rline" data-i="${i}">
+      <div class="nm"><b>${esc(l.nombre)}</b><small>${esc(l.marca)}${l.ml?" · "+esc(l.ml)+" ml":""}</small>
+        ${l.opts&&l.opts.length?`<select data-r="aroma"><option value="">Elegí el aroma…</option>${l.opts.map(o=>`<option ${o.n===l.aroma?"selected":""}>${esc(o.n)}</option>`).join("")}</select>`:""}</div>
+      <div class="qty"><button type="button" data-r="menos">−</button><input data-r="cant" inputmode="numeric" value="${l.cant}"><button type="button" data-r="mas">+</button></div>
+      <label class="pu" style="font-size:.75rem;color:var(--muted)">Precio c/u<input data-r="precio" inputmode="numeric" value="${l.precio||""}" placeholder="0"></label>
+      <div class="sub">${fmt(l.precio*l.cant)}</div>
+      <button type="button" class="x" data-r="x" title="Quitar">✕</button></div>`).join("")
+      || `<span class="rhint">Todavía no agregaste productos. Buscalos arriba y tocalos para sumarlos.</span>`;
+    const c = rCalc();
+    $("#rTot").innerHTML = R.lines.length ? `<div>${c.uni} unidad${c.uni>1?"es":""} · Subtotal ${fmt(c.sub)}</div>${c.env?`<div>Envío ${fmt(c.env)}</div>`:""}${c.des?`<div>Descuento −${fmt(c.des)}</div>`:""}<div class="big">Total ${fmt(c.total)}</div>` : "";
+    rSaveDraft();
+  }
+
+  function rBind(){
+    $("#backPick2").onclick = ()=>{ location.hash = "" };
+    $("#rQ").addEventListener("input", rSearch);
+    $("#rQ").addEventListener("keydown", e=>{ if(e.key==="Enter"){ e.preventDefault(); const b = $("#rRes [data-radd]"); if(b) rAdd(b.dataset.radd) } });
+    $("#rRes").addEventListener("click", e=>{ const b = e.target.closest("[data-radd]"); if(b) rAdd(b.dataset.radd) });
+    $("#rLines").addEventListener("click", e=>{
+      const b = e.target.closest("[data-r]"); if(!b || b.tagName!=="BUTTON") return;
+      const i = +b.closest(".rline").dataset.i, l = R.lines[i];
+      if(b.dataset.r==="mas") l.cant++; else if(b.dataset.r==="menos") l.cant = Math.max(1,l.cant-1); else if(b.dataset.r==="x") R.lines.splice(i,1);
+      rRender();
+    });
+    $("#rLines").addEventListener("change", e=>{
+      const f = e.target.dataset.r; if(!f) return;
+      const l = R.lines[+e.target.closest(".rline").dataset.i];
+      if(f==="cant") l.cant = Math.max(1, toNum(e.target.value)||1);
+      if(f==="precio") l.precio = toNum(e.target.value);
+      if(f==="aroma"){ l.aroma = e.target.value; const o = l.opts.find(o=>o.n===l.aroma); l.precio = o && o.p ? o.p : l.base }
+      rRender();
+    });
+    ["rNombre","rDni","rTel","rDir","rLoc","rEnt","rPago","rObs"].forEach(k=>$("#"+k).addEventListener("change", rSaveDraft));
+    ["rEnvio","rDesc"].forEach(k=>$("#"+k).addEventListener("input", rRender));
+    $("#rCat").addEventListener("change", ()=>{
+      // cambia a los precios del otro catálogo (busca el mismo perfume por marca + nombre)
+      const k = p => norm(p.marca+"|"+p.nombre);
+      const m = new Map(rCatProds().map(p=>[k(p),p]));
+      R.lines.forEach(l=>{ const p = m.get(k(l)); if(p){ l.id=p.id; l.base=Number(p.precio)||0; l.opts=optsOf(p); const o=l.opts.find(o=>o.n===l.aroma); l.precio = o&&o.p ? o.p : l.base } });
+      rSearch(); rRender();
+    });
+    $("#rClear").onclick = ()=>{
+      const b = $("#rClear");
+      if(!b.classList.contains("sure")){ b.classList.add("sure"); b.textContent="¿Borrar todo? Tocá otra vez"; setTimeout(()=>{ b.classList.remove("sure"); b.textContent="Empezar de nuevo" },4000); return }
+      b.classList.remove("sure"); b.textContent="Empezar de nuevo"; rReset();
+    };
+    $("#rPrint").onclick = rGuardarImprimir;
+    $("#rWa").onclick = ()=>{
+      const d = rDatos(); if(!d) return;
+      const tel = String(d.cliente.tel).replace(/\D/g,"").replace(/^0/,"").replace(/^(\d{2,4})15/,"$1");
+      const to = !tel ? "" : tel.startsWith("54") ? tel : "549"+tel;
+      window.open(`https://api.whatsapp.com/send/?${to?"phone="+to+"&":""}text=${encodeURIComponent(rTexto(d))}`, "_blank");
+    };
+    $("#rHist").addEventListener("click", async e=>{
+      const v = e.target.closest("[data-rver]"); if(v){ const r = R.hist[+v.dataset.rver]; if(r) rImprimir(r); return }
+      const c = e.target.closest("[data-rcopy]"); if(c){ const r = R.hist[+c.dataset.rcopy]; if(r) rCargar(r); return }
+      const d = e.target.closest("[data-rdel]");
+      if(d){
+        if(!d.classList.contains("sure")){ d.classList.add("sure"); d.textContent="¿Seguro?"; setTimeout(()=>{ d.classList.remove("sure"); d.textContent="Borrar" },4000); return }
+        const r = R.hist[+d.dataset.rdel];
+        if(r && r.local){ rLocalSet(rLocalGet().filter(x=>x.numero!==r.numero)) }
+        else { const { error } = await sb.from("remitos").delete().eq("numero", r.numero); if(error){ d.textContent="Error"; return } }
+        rHist();
+      }
+    });
+  }
+
+  function rReset(){
+    RF.forEach(k=>{ const el=$("#"+k); el.value = el.tagName==="SELECT" ? el.options[0].value : "" });
+    R.lines = []; $("#rMsg").textContent = ""; rSearch(); rRender(); window.scrollTo(0,0);
+  }
+  function rCargar(r){
+    const d = r.datos, c = d.cliente;
+    $("#rNombre").value=c.nombre||""; $("#rDni").value=c.dni||""; $("#rTel").value=c.tel||""; $("#rDir").value=c.dir||""; $("#rLoc").value=c.loc||"";
+    $("#rCat").value=d.catalogo; $("#rEnt").value=d.entrega; $("#rPago").value=d.pago; $("#rEnvio").value=d.envio||""; $("#rDesc").value=d.descuento||""; $("#rObs").value=d.obs||"";
+    R.lines = d.items.map(it=>{ const p = R.prods.find(x=>x.id==it.id); return {...it, base: p?Number(p.precio)||0:it.precio, opts: p?optsOf(p):[] } });
+    rRender(); window.scrollTo(0,0); $("#rMsg").style.color="var(--gold2)"; $("#rMsg").textContent = `Copiado el remito ${nro(r.numero)}. Revisalo y guardalo como uno nuevo.`;
+  }
+
+  function rDatos(){
+    const msg = $("#rMsg"); msg.style.color = "";
+    const nombre = $("#rNombre").value.trim();
+    if(!nombre){ msg.textContent = "Falta el nombre y apellido del cliente."; $("#rNombre").focus(); return null }
+    if(!R.lines.length){ msg.textContent = "Agregá al menos un producto."; $("#rQ").focus(); return null }
+    const falta = R.lines.find(l=>l.opts && l.opts.length && !l.aroma);
+    if(falta){ msg.textContent = `Elegí el aroma de "${falta.nombre}".`; return null }
+    msg.textContent = "";
+    const c = rCalc();
+    return { cliente:{ nombre, dni:$("#rDni").value.trim(), tel:$("#rTel").value.trim(), dir:$("#rDir").value.trim(), loc:$("#rLoc").value.trim() },
+      catalogo:$("#rCat").value, entrega:$("#rEnt").value, pago:$("#rPago").value, envio:c.env, descuento:c.des, obs:$("#rObs").value.trim(),
+      items: R.lines.map(l=>({ id:l.id, nombre:l.nombre, marca:l.marca, ml:l.ml, aroma:l.aroma||"", cant:l.cant, precio:l.precio })),
+      subtotal:c.sub, total:c.total, unidades:c.uni };
+  }
+
+  const rLocalGet = () => { try{ return JSON.parse(localStorage.getItem("pl_remitos")||"[]") }catch(e){ return [] } };
+  const rLocalSet = a => localStorage.setItem("pl_remitos", JSON.stringify(a));
+  const SQL_REMITOS = `create table if not exists public.remitos (numero bigint generated by default as identity primary key, creado timestamptz not null default now(), cliente text, total numeric default 0, datos jsonb);
+alter table public.remitos enable row level security;
+create policy "remitos admin" on public.remitos for all to authenticated using (true) with check (true);
+grant select, insert, update, delete on public.remitos to authenticated;
+grant usage, select on sequence public.remitos_numero_seq to authenticated;`;
+
+  async function rGuardarImprimir(){
+    const d = rDatos(); if(!d) return;
+    const btn = $("#rPrint"); btn.disabled = true; btn.textContent = "Guardando…";
+    let rec;
+    const { data, error } = await sb.from("remitos").insert({ cliente:d.cliente.nombre, total:d.total, datos:d }).select().single();
+    if(!error) rec = data;
+    else {
+      const loc = rLocalGet(); const n = Math.max(0, ...loc.map(x=>x.numero)) + 1;
+      rec = { numero:n, creado:new Date().toISOString(), cliente:d.cliente.nombre, total:d.total, datos:d, local:true };
+      loc.unshift(rec); rLocalSet(loc.slice(0,300));
+    }
+    btn.disabled = false; btn.textContent = "Guardar e imprimir remito";
+    $("#rMsg").style.color = "var(--ok)"; $("#rMsg").textContent = `Remito ${nro(rec.numero)} guardado.`;
+    rImprimir(rec); rHist();
+  }
+
+  function rImprimir(r){
+    const d = r.datos, c = d.cliente, copias = $("#rDup").checked ? ["ORIGINAL","DUPLICADO"] : ["ORIGINAL"];
+    const filas = d.items.map(it=>`<tr><td class="c">${it.cant}</td><td class="c">${esc(it.id)}</td><td><b>${esc(it.nombre)}</b> · ${esc(it.marca)}${it.ml?" · "+esc(it.ml)+" ml":""}${it.aroma?`<br>Aroma: ${esc(it.aroma)}`:""}</td><td class="n">$ ${fmtN(it.precio)}</td><td class="n">$ ${fmtN(it.precio*it.cant)}</td></tr>`).join("");
+    const vacias = Array.from({length:Math.max(0,12-d.items.length)},()=>`<tr><td>&nbsp;</td><td></td><td></td><td></td><td></td></tr>`).join("");
+    const hoja = copia => `<div class="rp">
+      <div class="rp-top">
+        <div class="rp-emp"><img src="logo.png" alt=""><div><b>PERFU LUXE</b>Perfumes árabes originales<br>WhatsApp ${esc(String(C.WHATSAPP||"").replace(/^549(\d{2})(\d{4})(\d{4})$/,"$1 $2-$3"))}<br>perfuluxe.pages.dev</div></div>
+        <div class="rp-letra"><b>X</b><small>Documento no válido como factura</small></div>
+        <div class="rp-num"><h1>REMITO</h1><p>N° <b>${nro(r.numero)}</b></p><p>Fecha: <b>${hoy(r.creado)}</b></p><span class="rp-copy">${copia}</span></div>
+      </div>
+      <div class="rp-box">
+        <div><span>Cliente:</span> <b>${esc(c.nombre)}</b></div><div><span>DNI / CUIT:</span> ${esc(c.dni)}</div>
+        <div><span>Dirección:</span> ${esc(c.dir)}</div><div><span>Localidad:</span> ${esc(c.loc)}</div>
+        <div><span>Celular:</span> ${esc(c.tel)}</div><div><span>Lista de precios:</span> ${d.catalogo==="minorista"?"Minorista":"Mayorista"}</div>
+        <div><span>Entrega:</span> ${esc(d.entrega)}</div><div><span>Forma de pago:</span> ${esc(d.pago)}</div>
+      </div>
+      <table><thead><tr><th class="c" style="width:9%">Cant.</th><th class="c" style="width:9%">Cód.</th><th>Descripción</th><th class="n" style="width:15%">P. unitario</th><th class="n" style="width:16%">Importe</th></tr></thead><tbody>${filas}${vacias}</tbody></table>
+      <div class="rp-tot">
+        <div><span>Unidades</span><span>${d.unidades}</span></div>
+        <div><span>Subtotal</span><span>$ ${fmtN(d.subtotal)}</span></div>
+        ${d.envio?`<div><span>Envío</span><span>$ ${fmtN(d.envio)}</span></div>`:""}
+        ${d.descuento?`<div><span>Descuento</span><span>− $ ${fmtN(d.descuento)}</span></div>`:""}
+        <div class="t"><span>TOTAL</span><span>$ ${fmtN(d.total)}</span></div>
+      </div>
+      ${d.obs?`<div class="rp-obs"><b>Observaciones:</b> ${esc(d.obs)}</div>`:""}
+      <div class="rp-firma"><div>Firma</div><div>Aclaración</div><div>DNI</div></div>
+      <div class="rp-pie">Recibí conforme la mercadería detallada. ¡Gracias por tu compra!</div>
+    </div>`;
+    $("#printArea").innerHTML = copias.map(hoja).join("");
+    const img = $("#printArea img");
+    const go = ()=>setTimeout(()=>window.print(), 150);
+    if(img && !img.complete){ img.onload = go; img.onerror = go } else go();
+  }
+
+  function rTexto(d){
+    const L = [`*PERFU LUXE* 🛍️`, `Hola ${d.cliente.nombre}! Este es el detalle de tu pedido:`, ""];
+    d.items.forEach(it=>L.push(`• ${it.cant} x ${it.nombre} (${it.marca})${it.aroma?" - "+it.aroma:""}: ${fmt(it.precio*it.cant)}`));
+    L.push("", `Subtotal: ${fmt(d.subtotal)}`);
+    if(d.envio) L.push(`Envío: ${fmt(d.envio)}`);
+    if(d.descuento) L.push(`Descuento: -${fmt(d.descuento)}`);
+    L.push(`*Total: ${fmt(d.total)}*`, `🚚 ${d.entrega}`, `💳 ${d.pago}`);
+    if(d.obs) L.push(`📝 ${d.obs}`);
+    return L.join("\n");
+  }
+
+  async function rHist(){
+    const { data, error } = await sb.from("remitos").select("numero,creado,cliente,total,datos").order("numero",{ascending:false}).limit(50);
+    const loc = rLocalGet().map(x=>({...x, local:true}));
+    $("#rSql").hidden = !error;
+    if(error) $("#rSql").innerHTML = `<div><b>Para que los remitos queden guardados en la base (y se vean desde cualquier celular o PC), falta un paso en Supabase.</b><br><small>Abrí el SQL Editor, pegá esto y tocá Run. Mientras tanto se guardan solo en este dispositivo.</small></div><textarea readonly rows="6" style="font-size:.75rem;color:var(--gold2)" onclick="this.select()">${esc(SQL_REMITOS)}</textarea>`;
+    R.hist = [...(error?[]:data||[]), ...loc];
+    $("#rHist").innerHTML = R.hist.map((r,i)=>`<div><span><b>${nro(r.numero)}</b> · ${hoy(r.creado)} · ${esc(r.cliente)} · ${fmt(r.total)}${r.local?' <small class="rhint">(en este dispositivo)</small>':""}</span>
+      <span style="display:flex;gap:6px"><button class="btn ghost" data-rver="${i}">Reimprimir</button><button class="btn ghost" data-rcopy="${i}">Copiar</button><button class="btn danger" data-rdel="${i}">Borrar</button></span></div>`).join("")
+      || `<span class="rhint">Todavía no hay remitos.</span>`;
   }
 
   boot();
