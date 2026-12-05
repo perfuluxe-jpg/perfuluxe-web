@@ -114,7 +114,7 @@
     <div class="tools">
       <input id="q" type="search" placeholder="Buscar perfume…">
       <select id="fMarca"><option value="">Todas las marcas</option></select>
-      <select id="fEstado"><option value="">Todos</option><option value="con">Con stock</option><option value="sin">Sin stock</option><option value="oferta">En oferta</option><option value="sinprecio">Sin precio</option><option value="s:Perfumes">Sección: Perfumes</option><option value="s:Cuidado personal">Sección: Cuidado personal</option><option value="s:Decants">Sección: Decants</option></select>
+      <select id="fEstado"><option value="">Todos</option><option value="con">Con stock</option><option value="sin">Sin stock</option><option value="oferta">En oferta</option><option value="sinprecio">Sin precio</option><option value="s:Perfumes">Sección: Perfumes</option><option value="s:Cuidado personal">Sección: Cuidado personal</option><option value="s:Decants" class="only-may">Sección: Decants</option></select>
       <button class="btn" id="addBtn">+ Agregar perfume</button>
     </div>
     <div class="sync" id="sync" hidden></div>
@@ -183,7 +183,7 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
     const { data, error } = await sb.from("productos").select("*");
     if(error){ $("#list").innerHTML = `<div class="empty">No se pudo leer la base de datos: ${esc(error.message)}</div>`; return }
     all = data; hasCatCol = !data.length || "catalogo" in data[0];
-    items = data.filter(i=>catOf(i)===CAT).sort((a,b)=>byName(a.marca,b.marca)||byName(a.nombre,b.nombre));
+    items = data.filter(i=>catOf(i)===CAT && !(CAT==="minorista" && secName(i)==="Decants")).sort((a,b)=>byName(a.marca,b.marca)||byName(a.nombre,b.nombre));
     const marcas = [...new Set(items.map(i=>i.marca))].sort(byName);
     const cur = $("#fMarca").value;
     $("#fMarca").innerHTML = `<option value="">Todas las marcas</option>` + marcas.map(m=>`<option ${m===cur?"selected":""}>${esc(m)}</option>`).join("");
@@ -345,7 +345,7 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
   async function readBase(){
     const text = await (await fetch("productos.csv?t="+Date.now(), {cache:"no-store"})).text();
     const R = CAT==="minorista" ? RECARGO : 0, plus = n => n ? n + R : 0;
-    return parseCSV(text).filter(r=>r.nombre).map(r=>({ nombre:r.nombre, marca:r.marca, categoria:r.categoria||"", ml:r.ml||"",
+    return parseCSV(text).filter(r=>r.nombre && !(CAT==="minorista" && secName(r)==="Decants")).map(r=>({ nombre:r.nombre, marca:r.marca, categoria:r.categoria||"", ml:r.ml||"",
       precio:plus(toNum(r.precio)), precio_antes:plus(toNum(r.precio_antes||0)), stock:!/^(no|0|false)$/i.test(r.stock||"si"), imagen:r.imagen||"", descripcion:r.descripcion||"", catalogo:CAT, ...(r.opciones?{opciones: R ? r.opciones.split("\n").map(l=>{ const m=l.match(/^(.*?)\s*=\s*([\d.]+)\s*$/); return m ? `${m[1].trim()} = ${toNum(m[2])+R}` : l }).join("\n") : r.opciones}:{}) }));
   }
   async function checkSync(){

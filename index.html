@@ -745,7 +745,7 @@ async function load(){
     const R = toNum(CONFIG.RECARGO_MINORISTA);
     minRows = rows.filter(p=>cat(p)==="mayorista").map(p=>({...p, precio: toNum(p.precio)?toNum(p.precio)+R:0, precio_antes: toNum(p.precio_antes)?toNum(p.precio_antes)+R:0, opciones: shiftOpts(p.opciones, R)}));
   }
-  porCatalogo.minorista = prep(minRows, "m");
+  porCatalogo.minorista = prep(minRows, "m").filter(p=>secOf(p)!=="decants"); // el minorista no vende decants
   products = porCatalogo[MODE];
   // Sacar del carrito lo que ya no existe y refrescar precios
   for(const id in cart) if(!products.find(p=>p.id===pid(id))) delete cart[id];
