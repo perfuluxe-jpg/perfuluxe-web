@@ -746,7 +746,7 @@ async function load(){
     const R = toNum(CONFIG.RECARGO_MINORISTA);
     minRows = rows.filter(p=>cat(p)==="mayorista").map(p=>({...p, precio: toNum(p.precio)?toNum(p.precio)+R:0, precio_antes: toNum(p.precio_antes)?toNum(p.precio_antes)+R:0, opciones: shiftOpts(p.opciones, R)}));
   }
-  porCatalogo.minorista = prep(minRows, "m").filter(p=>secOf(p)!=="decants"); // el minorista no vende decants
+  porCatalogo.minorista = prep(minRows, "m").filter(p=>SECCIONES_MINORISTA.includes(secOf(p)));
   products = porCatalogo[MODE];
   // Sacar del carrito lo que ya no existe y refrescar precios
   for(const id in cart) if(!products.find(p=>p.id===pid(id))) delete cart[id];
@@ -809,6 +809,7 @@ const BOTTLE_ICO = `<svg viewBox="0 0 32 32" width="30" height="30" aria-hidden=
 const SECCIONES = [["perfumes",BOTTLE_ICO,"Perfumes"],["cuidado","🧴","Cuidado personal"],["decants","🧪","Decants"]];
 const CUIDADO_MARCAS = ["karseell","victoria's secret"];
 let seccion = "perfumes";
+const SECCIONES_MINORISTA = ["perfumes"];   // por ahora el minorista vende solo perfumes (agregar "cuidado" o "decants" para sumarlos)
 function secOf(p){
   const c = String(p.categoria||"").toLowerCase();
   if(/cuidado/.test(c)) return "cuidado"; if(/decant/.test(c)) return "decants"; if(/perfume/.test(c)) return "perfumes";
