@@ -54,6 +54,9 @@
   .sync b{color:var(--gold2)}
   .sync .row2{display:flex;flex-wrap:wrap;gap:10px}
   .sync small{color:var(--muted)}
+  .tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+  .tab{background:var(--card);border:1px solid var(--line);color:var(--muted);border-radius:12px;padding:12px;font-weight:600;min-height:48px;letter-spacing:.04em}
+  .tab.on{background:var(--gold);color:#1a1209;border-color:var(--gold)}
   .empty{color:var(--muted);text-align:center;padding:30px;background:var(--card);border-radius:14px;border:1px solid var(--line)}
   .empty .btn{margin-top:14px}
   @media(max-width:700px){
@@ -90,6 +93,7 @@
   </div>
 
   <section id="app" hidden>
+    <div class="tabs"><button class="tab on" data-cat="mayorista">MAYORISTA</button><button class="tab" data-cat="minorista">MINORISTA</button></div>
     <div class="tools">
       <input id="q" type="search" placeholder="Buscar perfume…">
       <select id="fMarca"><option value="">Todas las marcas</option></select>
@@ -104,7 +108,7 @@
 
 <dialog id="newDlg">
   <form id="newForm" method="dialog">
-    <h2>Nuevo perfume</h2>
+    <h2 id="newTitle">Nuevo perfume</h2>
     <div class="fields">
       <label class="wide">Nombre<input name="nombre" required></label>
       <label>Marca<input name="marca" list="marcas" required></label>
@@ -140,7 +144,9 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
   $("#setup").hidden = false;
 } else {
   const sb = window.supabase.createClient(C.SUPABASE_URL, C.SUPABASE_KEY);
-  let items = [], photoTarget = null;
+  let all = [], items = [], photoTarget = null, CAT = "mayorista";
+  const RECARGO = Number((C.RECARGO_MINORISTA ?? 15000)) || 0;
+  const catOf = i => (i.catalogo||"mayorista").toLowerCase();
 
   async function boot(){
     const { data:{ session } } = await sb.auth.getSession();
@@ -159,7 +165,8 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
   async function loadItems(){
     const { data, error } = await sb.from("productos").select("*");
     if(error){ $("#list").innerHTML = `<div class="empty">No se pudo leer la base de datos: ${esc(error.message)}</div>`; return }
-    items = data.sort((a,b)=>byName(a.marca,b.marca)||byName(a.nombre,b.nombre));
+    all = data; hasCatCol = !data.length || "catalogo" in data[0];
+    items = data.filter(i=>catOf(i)===CAT).sort((a,b)=>byName(a.marca,b.marca)||byName(a.nombre,b.nombre));
     const marcas = [...new Set(items.map(i=>i.marca))].sort(byName);
     const cur = $("#fMarca").value;
     $("#fMarca").innerHTML = `<option value="">Todas las marcas</option>` + marcas.map(m=>`<option ${m===cur?"selected":""}>${esc(m)}</option>`).join("");
@@ -167,13 +174,18 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
     render(); checkSync();
   }
 
+  let hasCatCol = true;
+  document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{
+    CAT = t.dataset.cat; document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("on",x===t));
+    $("#q").value=""; $("#fMarca").value=""; $("#fEstado").value=""; loadItems();
+  });
   const estadoOk = (i,e) => !e || (e==="con"&&i.stock) || (e==="sin"&&!i.stock) || (e==="oferta"&&Number(i.precio_antes)>Number(i.precio)) || (e==="sinprecio"&&!Number(i.precio));
   function render(){
     const q = $("#q").value.toLowerCase(), m = $("#fMarca").value, e = $("#fEstado").value;
     const list = items.filter(i => (!m || i.marca===m) && estadoOk(i,e) && (!q || (i.nombre+" "+i.marca).toLowerCase().includes(q)));
-    $("#stats").textContent = `${items.length} perfumes · ${items.filter(i=>!i.stock).length} sin stock · ${items.filter(i=>!Number(i.precio)).length} sin precio · ${items.filter(i=>Number(i.precio_antes)>Number(i.precio)).length} en oferta`;
+    $("#stats").textContent = `Catálogo ${CAT}: ${items.length} perfumes · ${items.filter(i=>!i.stock).length} sin stock · ${items.filter(i=>!Number(i.precio)).length} sin precio · ${items.filter(i=>Number(i.precio_antes)>Number(i.precio)).length} en oferta`;
     if(!items.length){
-      $("#list").innerHTML = `<div class="empty">Todavía no hay perfumes cargados en el panel.</div>`; return;
+      $("#list").innerHTML = `<div class="empty">Todavía no hay perfumes cargados en el catálogo ${CAT}.</div>`; return;
     }
     let last = "";
     $("#list").innerHTML = list.map(i => (i.marca!==last ? `<h2 class="group">${esc(last=i.marca)}</h2>` : "") + `
@@ -219,7 +231,7 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
     if(del){
       if(!del.classList.contains("sure")){ del.classList.add("sure"); del.textContent="¿Seguro? Tocá otra vez"; setTimeout(()=>{ del.classList.remove("sure"); del.textContent="Borrar" }, 4000); return }
       const { error } = await sb.from("productos").delete().eq("id", del.dataset.del);
-      if(!error){ items = items.filter(i=>i.id!=del.dataset.del); render() }
+  if(!error){ items = items.filter(i=>i.id!=del.dataset.del); all = all.filter(i=>i.id!=del.dataset.del); render() }
     }
   });
 
@@ -243,13 +255,13 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
   $("#fMarca").addEventListener("change", render);
   $("#fEstado").addEventListener("change", render);
 
-  $("#addBtn").onclick = ()=>{ $("#newForm").reset(); $("#newMsg").textContent=""; $("#newDlg").showModal() };
+  $("#addBtn").onclick = ()=>{ $("#newTitle").textContent = "Nuevo perfume · " + CAT; $("#newForm").reset(); $("#newMsg").textContent=""; $("#newDlg").showModal() };
   $("#cancelNew").onclick = ()=> $("#newDlg").close();
   $("#newForm").addEventListener("submit", async e=>{
     e.preventDefault();
     const fd = new FormData(e.target);
     const row = { nombre:fd.get("nombre").trim(), marca:fd.get("marca").trim(), ml:fd.get("ml").trim(),
-      precio:toNum(fd.get("precio")), precio_antes:toNum(fd.get("precio_antes")), categoria:fd.get("categoria"), descripcion:fd.get("descripcion").trim(), stock:true, imagen:"" };
+      precio:toNum(fd.get("precio")), precio_antes:toNum(fd.get("precio_antes")), categoria:fd.get("categoria"), descripcion:fd.get("descripcion").trim(), stock:true, imagen:"", catalogo:CAT };
     if(!row.nombre || !row.marca) return;
     $("#saveNew").disabled = true; $("#newMsg").textContent = "Guardando…";
     try{
@@ -278,8 +290,9 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
   let base = null;
   async function readBase(){
     const text = await (await fetch("productos.csv?t="+Date.now(), {cache:"no-store"})).text();
+    const R = CAT==="minorista" ? RECARGO : 0, plus = n => n ? n + R : 0;
     return parseCSV(text).filter(r=>r.nombre).map(r=>({ nombre:r.nombre, marca:r.marca, categoria:r.categoria||"", ml:r.ml||"",
-      precio:toNum(r.precio), precio_antes:toNum(r.precio_antes||0), stock:!/^(no|0|false)$/i.test(r.stock||"si"), imagen:r.imagen||"", descripcion:r.descripcion||"" }));
+      precio:plus(toNum(r.precio)), precio_antes:plus(toNum(r.precio_antes||0)), stock:!/^(no|0|false)$/i.test(r.stock||"si"), imagen:r.imagen||"", descripcion:r.descripcion||"", catalogo:CAT }));
   }
   async function checkSync(){
     const box = $("#sync");
@@ -289,13 +302,14 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
     const sobran = items.filter(i=>!inBase.has(key(i)));
     if(!faltan.length){ box.hidden = true; return }
     box.hidden = false;
+    if(!hasCatCol){ box.innerHTML = `<div><b>Falta un paso en Supabase para separar Mayorista y Minorista.</b><br><small>Abrí el SQL Editor, pegá esta línea y tocá Run:</small><br><code style="user-select:all;font-size:.8rem;color:var(--gold2)">alter table public.productos add column if not exists catalogo text not null default 'mayorista';</code><br><small>Después recargá esta página.</small></div>`; return }
     box.innerHTML = items.length
       ? `<div><b>Hay ${faltan.length} perfume${faltan.length>1?"s":""} de la tienda que no ${faltan.length>1?"están":"está"} en el panel.</b><br><small>${faltan.slice(0,6).map(r=>esc(r.marca+" · "+r.nombre)).join("<br>")}${faltan.length>6?"<br>…":""}</small></div>
          <div class="row2"><button class="btn" id="syncAdd">Agregar los ${faltan.length}</button>
          <button class="btn danger" id="syncAll">Reemplazar todo por el catálogo (${base.length})</button></div>
-         <small>"Agregar" no toca lo que ya editaste. "Reemplazar todo" borra el panel y carga los ${base.length} perfumes con sus precios y stock originales${sobran.length?` (se borrarían ${sobran.length} que no están en el catálogo)`:""}.</small>
+         <small>"Agregar" no toca lo que ya editaste. "Reemplazar todo" borra el catálogo ${CAT} y carga los ${base.length} perfumes con sus precios y stock originales${sobran.length?` (se borrarían ${sobran.length} que no están en el catálogo)`:""}.</small>
          <div class="msg" id="syncMsg"></div>`
-      : `<div><b>Cargá los ${base.length} perfumes de la tienda en el panel.</b><br><small>Se cargan con sus fotos, precios y stock. Después lo que cambies acá se ve en la tienda.</small></div>
+      : `<div><b>Cargá los ${base.length} perfumes en el catálogo ${CAT}.</b><br><small>Se cargan con sus fotos y stock${CAT==="minorista"?`, con el precio mayorista + ${fmt(RECARGO)}`:" y precios"}. Después cada precio lo cambiás acá y se ve en la tienda.</small></div>
          <div class="row2"><button class="btn" id="syncAdd">Cargar los ${base.length} perfumes</button></div><div class="msg" id="syncMsg"></div>`;
     $("#syncAdd").onclick = ()=> runSync(faltan, false);
     const all = $("#syncAll");
@@ -308,7 +322,7 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
     const msg = $("#syncMsg"); msg.style.color="var(--gold2)"; msg.textContent = "Cargando… no cierres la página";
     document.querySelectorAll("#sync button").forEach(b=>b.disabled=true);
     try{
-      if(replace){ const { error } = await sb.from("productos").delete().gt("id", 0); if(error) throw error }
+      if(replace){ const { error } = CAT==="mayorista" ? await sb.from("productos").delete().or("catalogo.eq.mayorista,catalogo.is.null") : await sb.from("productos").delete().eq("catalogo", CAT); if(error) throw error }
       for(let i=0;i<rows.length;i+=100){
         const { error } = await sb.from("productos").insert(rows.slice(i,i+100));
         if(error) throw error;

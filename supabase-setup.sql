@@ -51,3 +51,6 @@ grant usage on schema public to anon, authenticated;
 grant select on public.productos to anon, authenticated;
 grant insert, update, delete on public.productos to authenticated;
 grant usage, select on all sequences in schema public to authenticated;
+
+-- Dos catálogos separados (mayorista / minorista)
+alter table public.productos add column if not exists catalogo text not null default 'mayorista';

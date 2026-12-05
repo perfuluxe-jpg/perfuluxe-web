@@ -248,6 +248,7 @@ const CONFIG = Object.assign({
   SUPABASE_URL: "", SUPABASE_KEY: "",
   SHEET_CSV_URL: "",   // opcional: planilla de Google publicada como CSV
   MONEDA: "ARS",
+  RECARGO_MINORISTA: 15000,   // solo si todavía no cargaste el catálogo minorista en el admin
 }, window.PL_CONFIG || {});
 
 /* Catálogo base (se usa solo si no hay planilla conectada). Precio vacío = "Consultar" */
@@ -617,8 +618,13 @@ const $ = s => document.querySelector(s);
 const fmt = n => new Intl.NumberFormat("es-AR",{style:"currency",currency:CONFIG.MONEDA,maximumFractionDigits:0}).format(n);
 const esc = s => String(s ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let products = [], filter = "Todos", query = "";
-const MIN_MAYORISTA = 3;
-let cart = {}; try{ cart = JSON.parse(localStorage.getItem("pl_cart") || "{}") }catch(e){}
+const MINIMO = {mayorista:3, minorista:1};
+let MODE = "mayorista";
+const loadCart = m => { try{ return JSON.parse(localStorage.getItem(m==="minorista"?"pl_cart_min":"pl_cart") || "{}") }catch(e){ return {} } };
+let cart = loadCart(MODE);
+let porCatalogo = {mayorista:[], minorista:[]};
+const P  = p => p.precioN;
+const PA = p => p.antesN;
 
 function parseCSV(text){
   const rows=[]; let row=[], cell="", q=false;
@@ -655,9 +661,18 @@ async function load(){
       rows = parseCSV(await r.text());
     }catch(e){ console.error("No se pudo leer la planilla", e) }
   }
-  products = rows.filter(p=>p.nombre).map((p,i)=>{ const precioN=toNum(p.precio), antesN=toNum(p.precio_antes);
-      return {...p, id:p.id||String(i+1), precioN, antesN: antesN>precioN && precioN>0 ? antesN : 0, disponible:inStock(p)} })
+  const prep = (list, pre) => list.filter(p=>p.nombre).map((p,i)=>{ const precioN=toNum(p.precio), antesN=toNum(p.precio_antes);
+      return {...p, id:pre+(p.id||String(i+1)), precioN, antesN: antesN>precioN && precioN>0 ? antesN : 0, disponible:inStock(p)} })
     .sort((a,b)=>byName(a.marca,b.marca)||byName(a.nombre,b.nombre));
+  const cat = p => (p.catalogo||"mayorista").toLowerCase();
+  porCatalogo.mayorista = prep(rows.filter(p=>cat(p)==="mayorista"), "");
+  let minRows = rows.filter(p=>cat(p)==="minorista");
+  if(!minRows.length){ // todavía no hay catálogo minorista cargado: se arma del mayorista + recargo
+    const R = toNum(CONFIG.RECARGO_MINORISTA);
+    minRows = rows.filter(p=>cat(p)==="mayorista").map(p=>({...p, precio: toNum(p.precio)?toNum(p.precio)+R:0, precio_antes: toNum(p.precio_antes)?toNum(p.precio_antes)+R:0}));
+  }
+  porCatalogo.minorista = prep(minRows, "m");
+  products = porCatalogo[MODE];
   // Sacar del carrito lo que ya no existe y refrescar precios
   for(const id in cart) if(!products.find(p=>p.id===id)) delete cart[id];
   renderChips(); render(); renderCart();
@@ -728,13 +743,13 @@ function render(){
       <div class="img">
         ${p.imagen?`<img src="${esc(p.imagen)}" alt="${esc(p.nombre)}" loading="lazy">`:bottle(p)}
         ${p.disponible ? (p.ml?`<span class="badge">${esc(p.ml)} ml</span>`:"") : `<span class="badge out">Sin stock</span>`}
-        ${p.antesN ? `<span class="badge sale">OFERTA -${Math.round((1-p.precioN/p.antesN)*100)}%</span>` : ""}
+        ${p.antesN ? `<span class="badge sale">OFERTA -${Math.round((1-P(p)/PA(p))*100)}%</span>` : ""}
       </div>
       <div class="body">
         <span class="brand">${esc(p.marca)}</span>
         <span class="name">${esc(p.nombre)}</span>
         <span class="desc">${esc(p.descripcion)}</span>
-        ${p.precioN ? (p.antesN ? `<span class="price offer"><s>${fmt(p.antesN)}</s>${fmt(p.precioN)}</span>` : `<span class="price">${fmt(p.precioN)}</span>`) : `<span class="price ask">Consultar precio</span>`}
+        ${p.precioN ? (p.antesN ? `<span class="price offer"><s>${fmt(PA(p))}</s>${fmt(P(p))}</span>` : `<span class="price">${fmt(P(p))}</span>`) : `<span class="price ask">Consultar precio</span>`}
         ${!p.disponible ? `<button class="add" disabled>Sin stock</button>`
           : cart[p.id] ? `<div class="step"><button data-dec="${esc(p.id)}" aria-label="Quitar uno">−</button><span>${cart[p.id]}<small> en el carrito</small></span><button data-inc="${esc(p.id)}" aria-label="Agregar uno">+</button></div>`
           : `<button class="add" data-id="${esc(p.id)}">Agregar al carrito</button>`}
@@ -742,24 +757,24 @@ function render(){
     </article>`).join("") : `<p class="empty">No encontramos perfumes con esa búsqueda.</p>`;
 }
 
-function save(){ try{ localStorage.setItem("pl_cart", JSON.stringify(cart)) }catch(e){}; render() }
+function save(){ try{ localStorage.setItem(MODE==="minorista"?"pl_cart_min":"pl_cart", JSON.stringify(cart)) }catch(e){}; render() }
 
 function renderCart(){
   const ids = Object.keys(cart);
   let total = 0, count = 0;
   $("#items").innerHTML = ids.length ? ids.map(id=>{
     const p = products.find(x=>x.id===id); if(!p) return "";
-    const qty = cart[id]; total += p.precioN*qty; count += qty;
+    const qty = cart[id]; total += P(p)*qty; count += qty;
     return `<div class="item">
       <div class="thumb">${p.imagen?`<img src="${esc(p.imagen)}" alt="">`:bottle(p)}</div>
-      <div class="info"><b>${esc(p.nombre)}</b><span>${esc(p.marca)}${p.ml?" · "+esc(p.ml)+" ml":""}</span><span>${p.precioN?(qty>1?qty+" × "+fmt(p.precioN)+" = ":"")+fmt(p.precioN*qty):"Precio a consultar"}${p.antesN?' <em class="off">OFERTA</em>':""}</span></div>
+      <div class="info"><b>${esc(p.nombre)}</b><span>${esc(p.marca)}${p.ml?" · "+esc(p.ml)+" ml":""}</span><span>${p.precioN?(qty>1?qty+" × "+fmt(P(p))+" = ":"")+fmt(P(p)*qty):"Precio a consultar"}${p.antesN?' <em class="off">OFERTA</em>':""}</span></div>
       <div class="qty"><button data-dec="${esc(id)}">−</button><span>${qty}</span><button data-inc="${esc(id)}">+</button></div>
     </div>`}).join("") : `<p class="empty">Tu carrito está vacío.</p>`;
   $("#total").textContent = fmt(total);
   $("#count").textContent = count;
-  const falta = Math.max(0, MIN_MAYORISTA - count);
+  const falta = Math.max(0, MINIMO[MODE] - count);
   $("#minWarn").hidden = !count || !falta;
-  $("#minWarn").textContent = `El pedido mayorista es a partir de ${MIN_MAYORISTA} perfumes. Te ${falta===1?"falta 1":"faltan "+falta}.`;
+  $("#minWarn").textContent = `El pedido ${MODE} es a partir de ${MINIMO[MODE]} perfumes. Te ${falta===1?"falta 1":"faltan "+falta}.`;
   $("#sendWa").classList.toggle("off", !count || falta>0); updateWaLink();
 }
 
@@ -771,12 +786,12 @@ function buildMessage(){
   const delivery = $("#cDelivery").value, address = $("#cAddress").value.trim(), notes = $("#cNotes").value.trim();
   let total = 0, consult = false;
   const lines = Object.keys(cart).map(id=>{
-    const p = products.find(x=>x.id===id); const q = cart[id]; const sub = p.precioN*q; total += sub;
+    const p = products.find(x=>x.id===id); const q = cart[id]; const sub = P(p)*q; total += sub;
     if(!p.precioN) consult = true;
     return `• ${q} x ${p.nombre} (${p.marca}${p.ml?" "+p.ml+"ml":""}) — ${p.precioN?fmt(sub):"precio a consultar"}${p.antesN?" (OFERTA)":""}`;
   });
   const msg = [
-    `¡Hola! Quiero hacer este *pedido MAYORISTA* 🛍️`, ``,
+    `¡Hola! Quiero hacer este *pedido ${MODE.toUpperCase()}* 🛍️`, ``,
     ...lines, ``,
     `*Total: ${fmt(total)}*${consult?" + productos a consultar":""}`, ``,
     `Nombre: ${name}`,
@@ -790,7 +805,7 @@ function updateWaLink(){
 }
 function onSend(e){
   const units = Object.values(cart).reduce((a,b)=>a+b,0);
-  if(!units || units < MIN_MAYORISTA){ e.preventDefault(); $("#minWarn").hidden = !units; return }
+  if(!units || units < MINIMO[MODE]){ e.preventDefault(); $("#minWarn").hidden = !units; return }
   if(!$("#cName").value.trim()){ e.preventDefault(); $("#cName").focus(); $("#cName").placeholder="Poné tu nombre para el pedido"; return }
   updateWaLink();
 }
@@ -815,11 +830,12 @@ function route(){
   const mode = location.hash.replace("#","");
   const inShop = mode==="mayorista" || mode==="minorista";
   $("#home").hidden = inShop; $("#shop").hidden = !inShop;
-  $("#openCart").style.visibility = mode==="mayorista" ? "visible" : "hidden";
+  $("#openCart").style.visibility = inShop ? "visible" : "hidden";
+  if(inShop && mode!==MODE){ MODE = mode; products = porCatalogo[MODE]; cart = loadCart(MODE); filter = "Todos"; renderChips(); render(); renderCart() }
   if(mode==="minorista"){
     $("#shopTitle").textContent = "Catálogo Minorista";
-    $("#shopSub").innerHTML = "Compra a partir de <strong>1 perfume</strong>.";
-    $("#shopBody").hidden = true; $("#soon").hidden = false;
+    $("#shopSub").innerHTML = "Comprá desde <strong>1 perfume</strong>. Armá tu carrito y envialo por WhatsApp.";
+    $("#shopBody").hidden = false; $("#soon").hidden = true;
   } else if(mode==="mayorista"){
     $("#shopTitle").textContent = "Catálogo Mayorista";
     $("#shopSub").innerHTML = "Pedido mínimo: <strong>3 perfumes</strong> (podés combinar). Armá tu carrito y envialo por WhatsApp.";
