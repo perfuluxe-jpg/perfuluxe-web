@@ -492,7 +492,7 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
     const text = await (await fetch("productos.csv?t="+Date.now(), {cache:"no-store"})).text();
     const R = CAT==="minorista" ? RECARGO : 0, plus = n => n ? n + R : 0;
     return parseCSV(text).filter(r=>r.nombre && !(CAT==="minorista" && !SEC_MIN.includes(secName(r)))).map(r=>({ nombre:r.nombre, marca:r.marca, categoria:r.categoria||"", ml:r.ml||"",
-      precio:plus(toNum(r.precio)), precio_antes:plus(toNum(r.precio_antes||0)), stock:!/^(no|0|false)$/i.test(r.stock||"si"), imagen:r.imagen||"", descripcion:r.descripcion||"", catalogo:CAT, ...(r.opciones?{opciones: R ? r.opciones.split("\n").map(l=>{ const m=l.match(/^(.*?)\s*=\s*([\d.]+)\s*$/); return m ? `${m[1].trim()} = ${toNum(m[2])+R}` : l }).join("\n") : r.opciones}:{}) }));
+      precio: CAT==='minorista' ? plus(Math.max(toNum(r.precio), toNum(r.precio_antes||0))) : toNum(r.precio), precio_antes: CAT==='minorista' ? 0 : toNum(r.precio_antes||0), stock:!/^(no|0|false)$/i.test(r.stock||"si"), imagen:r.imagen||"", descripcion:r.descripcion||"", catalogo:CAT, ...(r.opciones?{opciones: R ? r.opciones.split("\n").map(l=>{ const m=l.match(/^(.*?)\s*=\s*([\d.]+)\s*$/); return m ? `${m[1].trim()} = ${toNum(m[2])+R}` : l }).join("\n") : r.opciones}:{}) }));
   }
   async function checkSync(){
     const box = $("#sync");

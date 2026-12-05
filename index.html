@@ -762,7 +762,7 @@ async function load(){
   let minRows = rows.filter(p=>cat(p)==="minorista");
   if(!minRows.length){ // todavía no hay catálogo minorista cargado: se arma del mayorista + recargo
     const R = toNum(CONFIG.RECARGO_MINORISTA);
-    minRows = rows.filter(p=>cat(p)==="mayorista").map(p=>({...p, precio: toNum(p.precio)?toNum(p.precio)+R:0, precio_antes: toNum(p.precio_antes)?toNum(p.precio_antes)+R:0, opciones: shiftOpts(p.opciones, R)}));
+    minRows = rows.filter(p=>cat(p)==="mayorista").map(p=>{ const reg = Math.max(toNum(p.precio), toNum(p.precio_antes)); return {...p, precio: reg?reg+R:0, precio_antes: 0, opciones: shiftOpts(p.opciones, R)} }); // minorista sin ofertas: precio regular
   }
   porCatalogo.minorista = prep(minRows, "m").filter(p=>SECCIONES_MINORISTA.includes(secOf(p)));
   products = porCatalogo[MODE];
