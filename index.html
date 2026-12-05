@@ -1014,7 +1014,7 @@ function buildMessage(){
   return msg;
 }
 function updateWaLink(){
-  $("#sendWa").href = `https://wa.me/${CONFIG.WHATSAPP}?text=${encodeURIComponent(buildMessage())}`;
+  $("#sendWa").href = `https://api.whatsapp.com/send/?phone=${CONFIG.WHATSAPP}&text=${encodeURIComponent(buildMessage())}`;
 }
 function onSend(e){
   const units = Object.values(cart).reduce((a,b)=>a+b,0);
@@ -1048,8 +1048,8 @@ $("#sendWa").addEventListener("click", onSend);
 ["#cName","#cAddress","#mAddr","#cNotes",...SHIP_FIELDS].forEach(sel=>$(sel).addEventListener("input", e=>{ e.target.classList.remove("bad"); if(!document.querySelector(".a-foot .bad") && /Completá|Poné/.test($("#minWarn").textContent)) $("#minWarn").hidden = true; updateWaLink() }));
 $("#cDelivery").addEventListener("change", updateShip);
 $("#year").textContent = new Date().getFullYear();
-$("#talkBtn").href = `https://wa.me/${CONFIG.WHATSAPP}?text=${encodeURIComponent("¡Hola PERFU LUXE! Quiero hacer una consulta.")}`;
-$("#soonWa").href = `https://wa.me/${CONFIG.WHATSAPP}?text=${encodeURIComponent("¡Hola! Quiero consultar por el catálogo minorista.")}`;
+$("#talkBtn").href = `https://api.whatsapp.com/send/?phone=${CONFIG.WHATSAPP}&text=${encodeURIComponent("¡Hola PERFU LUXE! Quiero hacer una consulta.")}`;
+$("#soonWa").href = `https://api.whatsapp.com/send/?phone=${CONFIG.WHATSAPP}&text=${encodeURIComponent("¡Hola! Quiero consultar por el catálogo minorista.")}`;
 
 function route(){
   const mode = location.hash.replace("#","");
