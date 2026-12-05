@@ -849,15 +849,15 @@ function renderChips(){
   const inSec = products.filter(p=>secOf(p)===seccion);
   const cats = ["Todos", ...(inSec.some(p=>p.antesN)?["Ofertas"]:[]), ...(seccion==="perfumes"?["Navidad"]:[]), ...[...new Set(inSec.map(p=>p.marca).filter(Boolean))].sort(byName)];
   if(!cats.includes(filter)) filter = "Todos";
-  $("#chips").innerHTML = cats.map(c=>`<button class="chip ${c===filter?"on":""} ${c==="Ofertas"?"hot":""} ${c==="Navidad"?"xmas":""}" data-c="${esc(c)}">${c==="Ofertas"?"🔥 Ofertas":c==="Navidad"?"🎅🏽 Combos para Navidad":esc(c)}</button>`).join("");
+  $("#chips").innerHTML = cats.map(c=>`<button class="chip ${c===filter?"on":""} ${c==="Ofertas"?"hot":""} ${c==="Navidad"?"xmas":""}" data-c="${esc(c)}">${c==="Ofertas"?"🔥 Ofertas":c==="Navidad"?"🎅🏽 Combos":esc(c)}</button>`).join("");
 }
 
 function render(){
   const q = query.toLowerCase();
-  const esNavidad = p => /navidad/i.test((p.categoria||"")+" "+(p.marca||""));
+  const esNavidad = p => /combo|navidad/i.test((p.categoria||"")+" "+(p.marca||""));
   if(filter==="Navidad" && !q){
     const combos = products.filter(esNavidad);
-    if(!combos.length){ $("#grid").innerHTML = `<div class="xmas-soon"><span>🎅🏽🎄🎁</span><b>Combos para Navidad</b><p>Próximamente</p><small>Estamos armando combos especiales para regalar. ¡Muy pronto acá!</small></div>`; return }
+    if(!combos.length){ $("#grid").innerHTML = `<div class="xmas-soon"><span>🎅🏽🎄🎁</span><b>Combos</b><p>Próximamente</p><small>Estamos armando combos especiales para regalar. ¡Muy pronto acá!</small></div>`; return }
   }
   const list = products.filter(p => (q || secOf(p)===seccion || (filter==="Navidad" && esNavidad(p))) && (filter==="Todos"||filter==="Navidad"&&esNavidad(p)||(filter==="Ofertas"?p.antesN>0:p.marca===filter)) &&
     (!q || (p.nombre+" "+(p.marca||"")).toLowerCase().includes(q)));
