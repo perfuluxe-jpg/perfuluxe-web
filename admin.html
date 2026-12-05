@@ -249,11 +249,15 @@
       <label class="stock" style="margin-top:8px"><input type="checkbox" id="rDup" checked> Imprimir original y duplicado (2 hojas)</label>
       <div class="rbtns">
         <button class="btn danger" id="rClear">Empezar de nuevo</button>
-        <button class="btn ghost" id="rWa">Mandar al cliente por WhatsApp</button>
+        <button class="btn ghost" id="rWa">Copiar detalle para el cliente</button>
         <button class="btn ghost" id="rSave">Guardar sin imprimir</button>
         <button class="btn" id="rPrint">Guardar e imprimir remito</button>
       </div>
       <div class="msg" id="rMsg"></div>
+      <div id="rCopyBox" hidden style="margin-top:10px">
+        <small class="rhint">Este es el texto copiado. Pegalo en el chat del cliente (mantené apretado y "Pegar"). Si no se copió solo, tocá el texto, seleccioná todo y copialo.</small>
+        <textarea id="rCopyTxt" rows="12" readonly style="margin-top:6px;font-size:.9rem;line-height:1.4"></textarea>
+      </div>
     </div>
 
     <div class="rcard">
@@ -675,12 +679,19 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
     };
     $("#rPrint").onclick = ()=>rGuardar(true);
     $("#rSave").onclick = ()=>rGuardar(false);
-    $("#rWa").onclick = ()=>{
+    $("#rWa").onclick = async ()=>{
       const d = rDatos(); if(!d) return;
-      const tel = String(d.cliente.tel).replace(/\D/g,"").replace(/^0/,"").replace(/^(\d{2,4})15/,"$1");
-      const to = !tel ? "" : tel.startsWith("54") ? tel : "549"+tel;
-      window.open(`https://api.whatsapp.com/send/?${to?"phone="+to+"&":""}text=${encodeURIComponent(rTexto(d))}`, "_blank");
+      const txt = rTexto(d, R.edit && R.edit.numero);
+      $("#rCopyTxt").value = txt; $("#rCopyBox").hidden = false;
+      let ok = false;
+      try{ await navigator.clipboard.writeText(txt); ok = true }catch(e){
+        try{ const t = $("#rCopyTxt"); t.focus(); t.select(); t.setSelectionRange(0, txt.length); ok = document.execCommand("copy") }catch(e2){} }
+      $("#rMsg").style.color = ok ? "var(--ok)" : "var(--gold2)";
+      $("#rMsg").textContent = ok ? "Detalle copiado ✓ Ahora pegalo en el chat del cliente." : "Copiá el texto de abajo y pegalo en el chat del cliente.";
+      $("#rWa").textContent = ok ? "Copiado ✓" : "Copiar detalle para el cliente";
+      setTimeout(()=>{ $("#rWa").textContent = "Copiar detalle para el cliente" }, 2500);
     };
+    $("#rCopyTxt").addEventListener("focus", e=>e.target.select());
     $("#rHist").addEventListener("click", async e=>{
       const v = e.target.closest("[data-rver]"); if(v){ const r = R.hist[+v.dataset.rver]; if(r) rImprimir(r); return }
       const c = e.target.closest("[data-rcopy]"); if(c){ const r = R.hist[+c.dataset.rcopy]; if(r) rCargar(r, false); return }
@@ -797,14 +808,15 @@ grant usage, select on sequence public.remitos_numero_seq to authenticated;`;
     if(img && !img.complete){ img.onload = go; img.onerror = go } else go();
   }
 
-  function rTexto(d){
-    const L = [`*PERFU LUXE* 🛍️`, `Hola ${d.cliente.nombre}! Este es el detalle de tu pedido:`, ""];
-    d.items.forEach(it=>L.push(`• ${it.cant} x ${it.nombre} (${it.marca})${it.aroma?" - "+it.aroma:""}: ${fmt(it.precio*it.cant)}`));
-    L.push("", `Subtotal: ${fmt(d.subtotal)}`);
-    if(d.envio) L.push(`Envío: ${fmt(d.envio)}`);
-    if(d.descuento) L.push(`Descuento: -${fmt(d.descuento)}`);
-    L.push(`*Total: ${fmt(d.total)}*`, `🚚 ${d.entrega}`, `💳 ${d.pago}`);
+  function rTexto(d, numero){
+    const L = [`*PERFU LUXE* 🛍️`, `¡Hola ${d.cliente.nombre}! Este es el detalle de tu *pedido ${d.catalogo.toUpperCase()}*${numero?` (remito N° ${nro(numero)})`:""}:`, ""];
+    d.items.forEach(it=>L.push(`• ${it.cant} x ${it.nombre}${it.aroma?" — Aroma: "+it.aroma:""} (${it.marca}${it.ml?" "+it.ml+"ml":""}) — ${fmt(it.precio*it.cant)}`));
+    L.push("", `Subtotal: ${fmt(d.subtotal)} (${d.unidades} unidad${d.unidades>1?"es":""})`);
+    L.push(`Entrega: ${d.entrega}${d.envio?" — "+fmt(d.envio):""}`);
+    if(d.descuento) L.push(`Descuento: −${fmt(d.descuento)}`);
+    L.push(`*Total: ${fmt(d.total)}*`, "", `💳 Forma de pago: ${d.pago}`);
     if(d.obs) L.push(`📝 ${d.obs}`);
+    L.push("", "¡Gracias por tu compra! ✨");
     return L.join("\n");
   }
 
