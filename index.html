@@ -108,6 +108,15 @@
   .wa{text-decoration:none;background:var(--ok);color:#06280f;border:0;border-radius:12px;padding:14px;font-weight:700;font-size:1rem;display:flex;align-items:center;justify-content:center;gap:8px}
   .wa.off{opacity:.4}
   .note{font-size:.75rem;color:var(--muted);text-align:center}
+  .min-banner{background:linear-gradient(135deg,#3a2a12,#241a0c);border:2px solid var(--gold);border-radius:16px;padding:18px 16px;text-align:center;display:flex;flex-direction:column;gap:8px;align-items:center}
+  .min-banner .big{font-size:2rem;line-height:1}
+  .min-banner b{font-size:1.1rem;color:var(--gold2)}
+  .min-banner p{font-size:.92rem;color:var(--text);opacity:.9}
+  .min-banner .dots{display:flex;gap:8px;margin:4px 0}
+  .min-banner .dots span{width:18px;height:18px;border-radius:50%;border:2px solid var(--gold)}
+  .min-banner .dots span.ok{background:var(--gold)}
+  .min-banner button{background:var(--gold);color:#1a1209;border:0;border-radius:12px;padding:12px 18px;font-weight:700;font-size:1rem;width:100%}
+  #checkout[hidden]{display:none!important}
   .aroma-l{font-weight:700;color:var(--gold2);margin-top:6px}
   .aroma{background:#120f0c;border:2px solid var(--gold);color:var(--text);border-radius:12px;padding:12px;font:inherit;font-size:1rem;width:100%}
   .aroma.bad{border-color:#ff8a8a}
@@ -271,6 +280,8 @@
   <div class="a-head"><h2>Tu pedido</h2><button class="x" id="closeCart" aria-label="Cerrar">×</button></div>
   <div class="items" id="items"></div>
   <div class="a-foot">
+    <div class="min-banner" id="minBanner" hidden></div>
+    <div id="checkout" style="display:contents">
     <p class="f-label">🚚 Elegí cómo lo querés recibir <b>TOCÁ UNA OPCIÓN</b></p>
     <div class="opts" id="opts"></div>
     <select id="cDelivery" hidden></select>
@@ -296,6 +307,7 @@
     <p class="min-warn" id="minWarn" hidden></p>
     <a class="wa" id="sendWa" href="#" target="_blank" rel="noopener">Enviar pedido por WhatsApp</a>
     <p class="note">Se abre WhatsApp con tu pedido listo. Solo tocás “Enviar”.</p>
+    </div>
   </div>
 </aside>
 <div class="toast" id="toast">Agregado al carrito</div>
@@ -899,13 +911,24 @@ function renderCart(){
     </div>`}).join("") : `<p class="empty">Tu carrito está vacío.</p>`;
   $("#count").textContent = count;
   const falta = Math.max(0, MINIMO[MODE] - count);
+  const bloquear = count > 0 && falta > 0;   // con menos del mínimo no se puede llegar al final del pedido
+  $("#checkout").hidden = bloquear;
+  $("#minBanner").hidden = !bloquear;
+  if(bloquear) $("#minBanner").innerHTML = `<span class="big">⚠️</span>
+    <b>Los precios mayoristas son a partir de ${MINIMO[MODE]} perfumes</b>
+    <p>Tenés ${count} en el carrito. Agregá ${falta===1?"1 más":falta+" más"} para poder finalizar el pedido (podés combinar modelos y marcas).</p>
+    <div class="dots">${Array.from({length:MINIMO[MODE]},(_,i)=>`<span class="${i<count?"ok":""}"></span>`).join("")}</div>
+    <button type="button" id="keepShopping">Seguir eligiendo perfumes</button>`;
   $("#minWarn").hidden = !count || !falta;
   $("#minWarn").textContent = `El pedido ${MODE} es a partir de ${MINIMO[MODE]} perfumes. Te ${falta===1?"falta 1":"faltan "+falta}.`;
   $("#sendWa").classList.toggle("off", !count || falta>0); updateShip();
 }
 
 function openCart(on){ $("#cart").classList.toggle("on",on); $("#overlay").classList.toggle("on",on); if(on){ $("#opts").classList.remove("pulse"); void $("#opts").offsetWidth; $("#opts").classList.add("pulse") } }
-function toast(){ const t=$("#toast"); t.classList.add("on"); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove("on"),1400) }
+function toast(){ const t=$("#toast");
+  const n = Object.values(cart).reduce((a,b)=>a+b,0), f = MINIMO[MODE]-n;
+  t.textContent = f>0 ? `Agregado ✓ · Mínimo ${MINIMO[MODE]}: te ${f===1?"falta 1":"faltan "+f}` : "Agregado al carrito ✓";
+  t.classList.add("on"); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove("on"),2200) }
 
 const ENVIOS = {
   sucursal:{txt:"Envío por correo a sucursal", costo:()=>toNum(MODE==="minorista" ? CONFIG.ENVIO_SUCURSAL_MIN : CONFIG.ENVIO_SUCURSAL)},
@@ -1009,6 +1032,7 @@ document.addEventListener("click", e=>{
 $("#search").addEventListener("input", e=>{ query=e.target.value; render() });
 $("#openCart").onclick = ()=>openCart(true);
 $("#closeCart").onclick = $("#overlay").onclick = ()=>openCart(false);
+document.addEventListener("click", e=>{ if(e.target.id==="keepShopping") openCart(false) });
 $("#sendWa").addEventListener("click", onSend);
 ["#cName","#cAddress","#mAddr","#cNotes",...SHIP_FIELDS].forEach(sel=>$(sel).addEventListener("input", e=>{ e.target.classList.remove("bad"); if(!document.querySelector(".a-foot .bad") && /Completá|Poné/.test($("#minWarn").textContent)) $("#minWarn").hidden = true; updateWaLink() }));
 $("#cDelivery").addEventListener("change", updateShip);
