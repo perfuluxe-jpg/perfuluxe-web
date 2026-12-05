@@ -54,3 +54,6 @@ grant usage, select on all sequences in schema public to authenticated;
 
 -- Dos catálogos separados (mayorista / minorista)
 alter table public.productos add column if not exists catalogo text not null default 'mayorista';
+
+-- Aromas de los decants (uno por renglón; "Aroma = precio" si tiene otro precio)
+alter table public.productos add column if not exists opciones text default '';

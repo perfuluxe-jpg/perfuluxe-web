@@ -44,6 +44,8 @@
   .stock{display:flex;align-items:center;gap:8px;font-size:.9rem;cursor:pointer;min-height:44px}
   .stock input{width:22px;height:22px;accent-color:var(--gold)}
   .sale-f input{border-color:#7a2a2a}
+  .aromas textarea{background:#120f0c;border:1px solid var(--gold);border-radius:9px;padding:9px 11px;width:100%;font-size:16px;line-height:1.5;resize:vertical}
+  .aromas .btn{margin-top:6px;align-self:flex-start;font-size:.85rem;min-height:38px;padding:8px 12px}
   .saved{font-size:.85rem;color:var(--ok);min-width:80px}
   .saved.err{color:var(--red)}
   dialog{margin:auto;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:16px;padding:22px;width:min(520px,94vw)}
@@ -237,6 +239,9 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
           <label>Precio ($)<input data-f="precio" inputmode="numeric" value="${Number(i.precio)||""}" placeholder="Consultar"></label>
           <label class="sale-f">Precio antes (oferta)<input data-f="precio_antes" inputmode="numeric" value="${Number(i.precio_antes)||""}" placeholder="Sin oferta"></label>
           <label class="wide">Descripción / notas<input data-f="descripcion" value="${esc(i.descripcion)}"></label>
+          ${secName(i)==="Decants" || i.opciones ? `<label class="wide aromas">Aromas disponibles (uno por renglón). El cliente elige uno al comprar. Si un aroma tiene otro precio, escribilo así: Atlas = 10000
+            <textarea data-f="opciones" rows="6" placeholder="Ej:&#10;Khamrah&#10;Asad&#10;Yara">${esc(i.opciones||"")}</textarea>
+            <button type="button" class="btn ghost copyAro" data-copy="${i.id}">Copiar esta lista a los demás decants ${/alta gama/i.test(i.nombre)?"Alta Gama":"comunes"}</button></label>` : ""}
           <div class="actions">
             <label class="stock"><input type="checkbox" data-f="stock" ${i.stock?"checked":""}> Hay stock</label>
             <span class="saved" data-saved="${i.id}"></span>
@@ -257,13 +262,23 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
   $("#list").addEventListener("change", e=>{
     const f = e.target.dataset.f; if(!f) return;
     const id = e.target.closest(".row").dataset.id;
-    let v = f==="stock" ? e.target.checked : (f==="precio"||f==="precio_antes") ? toNum(e.target.value) : e.target.value.trim();
+    let v = f==="stock" ? e.target.checked : (f==="precio"||f==="precio_antes") ? toNum(e.target.value) : f==="opciones" ? e.target.value.split("\n").map(x=>x.trim()).filter(Boolean).join("\n") : e.target.value.trim();
     if((f==="nombre"||f==="marca") && !v){ e.target.value = items.find(i=>i.id==id)[f]; return }
     save(id, {[f]:v});
     if(f==="marca") loadItems();
   });
 
   $("#list").addEventListener("click", async e=>{
+    const cp = e.target.closest("[data-copy]");
+    if(cp){
+      const src = items.find(i=>i.id==cp.dataset.copy); const val = cp.closest(".row").querySelector('[data-f="opciones"]').value.split("\n").map(x=>x.trim()).filter(Boolean).join("\n");
+      const ag = x => /alta gama/i.test(x.nombre);
+      const dests = items.filter(i=>secName(i)==="Decants" && i.id!=src.id && !/perfumero/i.test(i.nombre) && ag(i)===ag(src));
+      if(!cp.classList.contains("sure")){ cp.classList.add("sure"); cp.textContent=`¿Copiar a ${dests.length} decants ${/alta gama/i.test(src.nombre)?"Alta Gama":"comunes"}? Tocá otra vez`; setTimeout(()=>{ cp.classList.remove("sure"); cp.textContent="Copiar esta lista a los demás decants" },4000); return }
+      cp.textContent = "Copiando…"; await save(src.id,{opciones:val});
+      for(const d of dests) await save(d.id,{opciones:val});
+      cp.classList.remove("sure"); cp.textContent = "Copiado ✓"; render(); return;
+    }
     const ph = e.target.closest("[data-photo]");
     if(ph){ photoTarget = ph.dataset.photo; $("#photoPick").value=""; $("#photoPick").click(); return }
     const del = e.target.closest("[data-del]");
@@ -331,7 +346,7 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
     const text = await (await fetch("productos.csv?t="+Date.now(), {cache:"no-store"})).text();
     const R = CAT==="minorista" ? RECARGO : 0, plus = n => n ? n + R : 0;
     return parseCSV(text).filter(r=>r.nombre).map(r=>({ nombre:r.nombre, marca:r.marca, categoria:r.categoria||"", ml:r.ml||"",
-      precio:plus(toNum(r.precio)), precio_antes:plus(toNum(r.precio_antes||0)), stock:!/^(no|0|false)$/i.test(r.stock||"si"), imagen:r.imagen||"", descripcion:r.descripcion||"", catalogo:CAT }));
+      precio:plus(toNum(r.precio)), precio_antes:plus(toNum(r.precio_antes||0)), stock:!/^(no|0|false)$/i.test(r.stock||"si"), imagen:r.imagen||"", descripcion:r.descripcion||"", catalogo:CAT, ...(r.opciones?{opciones: R ? r.opciones.split("\n").map(l=>{ const m=l.match(/^(.*?)\s*=\s*([\d.]+)\s*$/); return m ? `${m[1].trim()} = ${toNum(m[2])+R}` : l }).join("\n") : r.opciones}:{}) }));
   }
   async function checkSync(){
     const box = $("#sync");
@@ -342,6 +357,20 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
     if(!faltan.length){
       const bm = new Map(base.map(r=>[key(r), r]));
       const sinDesc = items.filter(i=>!String(i.descripcion||"").trim() && bm.get(key(i))?.descripcion);
+      const sinAro = items.filter(i=>!String(i.opciones||"").trim() && bm.get(key(i))?.opciones);
+      if(sinAro.length && items.length && !("opciones" in items[0])){
+        box.hidden = false;
+        box.innerHTML = `<div><b>Falta un paso en Supabase para los aromas de los decants.</b><br><small>Abrí el SQL Editor, pegá esta línea y tocá Run:</small><br><code style="user-select:all;font-size:.8rem;color:var(--gold2)">alter table public.productos add column if not exists opciones text default '';</code><br><small>Después recargá esta página.</small></div>`; return;
+      }
+      if(sinAro.length){
+        box.hidden = false;
+        box.innerHTML = `<div><b>Cargá los aromas en ${sinAro.length} decants del catálogo ${CAT}.</b><br><small>Así el cliente elige el aroma al comprar. No toca precios ni stock.</small></div>
+          <div class="row2"><button class="btn" id="aroAdd">Cargar aromas</button></div><div class="msg" id="syncMsg"></div>`;
+        $("#aroAdd").onclick = async ()=>{ $("#aroAdd").disabled = true; let fails=0;
+          for(const it of sinAro){ const { error } = await sb.from("productos").update({opciones: bm.get(key(it)).opciones, ...(/Comentarios/i.test(it.descripcion||"")?{descripcion: bm.get(key(it)).descripcion}:{})}).eq("id", it.id); if(error) fails++ }
+          if(fails){ $("#syncMsg").textContent = "No se pudieron guardar algunos. Tocá de nuevo."; $("#aroAdd").disabled=false } else await loadItems(); };
+        return;
+      }
       if(!sinDesc.length){ box.hidden = true; return }
       box.hidden = false;
       box.innerHTML = `<div><b>Hay ${sinDesc.length} perfume${sinDesc.length>1?"s":""} sin descripción en el catálogo ${CAT}.</b><br><small>Se completan con el aroma y las notas de cada uno. No toca precios ni stock, ni las descripciones que ya escribiste.</small></div>
