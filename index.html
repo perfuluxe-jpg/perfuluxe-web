@@ -847,7 +847,7 @@ function renderSecs(){
 function renderChips(){
   renderSecs();
   const inSec = products.filter(p=>secOf(p)===seccion);
-  const cats = ["Todos", ...(inSec.some(p=>p.antesN)?["Ofertas"]:[]), ...(seccion==="perfumes"?["Navidad"]:[]), ...[...new Set(inSec.map(p=>p.marca).filter(Boolean))].sort(byName)];
+  const cats = ["Todos", ...(inSec.some(p=>p.antesN)?["Ofertas"]:[]), ...(seccion==="perfumes" && MODE==="mayorista"?["Navidad"]:[]), ...[...new Set(inSec.map(p=>p.marca).filter(Boolean))].sort(byName)];
   if(!cats.includes(filter)) filter = "Todos";
   $("#chips").innerHTML = cats.map(c=>`<button class="chip ${c===filter?"on":""} ${c==="Ofertas"?"hot":""} ${c==="Navidad"?"xmas":""}" data-c="${esc(c)}">${c==="Ofertas"?"🔥 Ofertas":c==="Navidad"?"🎅🏽 Combos para Navidad":esc(c)}</button>`).join("");
 }
