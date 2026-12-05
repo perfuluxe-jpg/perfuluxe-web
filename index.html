@@ -45,6 +45,22 @@
   .card .img{aspect-ratio:1/1;background:#221c15;display:grid;place-items:center;overflow:hidden;position:relative}
   .card .img img,.card .img svg{width:100%;height:100%;object-fit:cover;display:block}
   .card .img .ph{font-size:3.5rem;opacity:.5}
+  [data-open]{cursor:pointer}
+  .card .img .zoom{position:absolute;right:8px;bottom:8px;background:#000a;color:var(--gold2);border:1px solid #c9a45c88;border-radius:999px;font-size:.7rem;padding:3px 9px;pointer-events:none}
+  #det{margin:auto;padding:0;border:1px solid var(--gold);border-radius:20px;background:var(--card);color:var(--text);width:min(560px,94vw);max-height:92vh;overflow:auto}
+  #det::backdrop{background:#000c;backdrop-filter:blur(3px)}
+  #det .d-img{position:relative;aspect-ratio:1/1;background:#221c15}
+  #det .d-img img,#det .d-img svg{width:100%;height:100%;object-fit:cover;display:block}
+  #det .badge.sale{left:10px;right:auto}
+  #det .x{position:absolute;top:10px;right:10px;width:42px;height:42px;border-radius:50%;border:1px solid var(--gold);background:#000b;color:var(--gold2);font-size:1.6rem;line-height:1;z-index:2}
+  #det .d-body{padding:18px 20px 22px;display:flex;flex-direction:column;gap:8px}
+  #det .name{font-size:1.8rem}
+  #det .d-meta{display:flex;flex-wrap:wrap;gap:8px}
+  #det .d-meta span{border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:.8rem;color:var(--muted)}
+  #det .d-meta .out{color:#ff9b9b;border-color:#ff9b9b}
+  #det .d-desc{font-size:1rem;line-height:1.6;color:var(--text);opacity:.9}
+  #det .price{font-size:1.6rem}
+  #det .add,#det .step{margin-top:6px;min-height:50px;font-size:1rem}
   .badge{position:absolute;top:10px;left:10px;background:#000a;color:var(--gold2);font-size:.72rem;padding:4px 9px;border-radius:999px;border:1px solid var(--gold)}
   .badge.out{color:#ff9b9b;border-color:#ff9b9b}
   .card .body{padding:14px 16px 16px;display:flex;flex-direction:column;gap:4px;flex:1}
@@ -220,6 +236,7 @@
 
 <footer>© <span id="year"></span> Perfu Luxe · Precios actualizados al momento · Pedidos por WhatsApp</footer>
 
+<dialog id="det" aria-label="Detalle del perfume"></dialog>
 <div class="overlay" id="overlay"></div>
 <aside id="cart" aria-label="Carrito">
   <div class="a-head"><h2>Tu pedido</h2><button class="x" id="closeCart" aria-label="Cerrar">×</button></div>
@@ -742,14 +759,14 @@ function render(){
   let last = "";
   $("#grid").innerHTML = list.length ? list.map(p=>(p.marca!==last ? `<h2 class="group">${esc(last=p.marca)}</h2>` : "") + `
     <article class="card">
-      <div class="img">
-        ${p.imagen?`<img src="${esc(p.imagen)}" alt="${esc(p.nombre)}" loading="lazy">`:bottle(p)}
+      <div class="img" data-open="${esc(p.id)}">
+        ${p.imagen?`<img src="${esc(p.imagen)}" alt="${esc(p.nombre)}" loading="lazy">`:bottle(p)}<span class="zoom">Ver +</span>
         ${p.disponible ? (p.ml?`<span class="badge">${esc(p.ml)} ml</span>`:"") : `<span class="badge out">Sin stock</span>`}
         ${p.antesN ? `<span class="badge sale">OFERTA -${Math.round((1-P(p)/PA(p))*100)}%</span>` : ""}
       </div>
       <div class="body">
         <span class="brand">${esc(p.marca)}</span>
-        <span class="name">${esc(p.nombre)}</span>
+        <span class="name" data-open="${esc(p.id)}">${esc(p.nombre)}</span>
         <span class="desc">${esc(p.descripcion)}</span>
         ${p.precioN ? (p.antesN ? `<span class="price offer"><s>${fmt(PA(p))}</s>${fmt(P(p))}</span>` : `<span class="price">${fmt(P(p))}</span>`) : `<span class="price ask">Consultar precio</span>`}
         ${!p.disponible ? `<button class="add" disabled>Sin stock</button>`
@@ -759,7 +776,28 @@ function render(){
     </article>`).join("") : `<p class="empty">No encontramos perfumes con esa búsqueda.</p>`;
 }
 
-function save(){ try{ localStorage.setItem(MODE==="minorista"?"pl_cart_min":"pl_cart", JSON.stringify(cart)) }catch(e){}; render() }
+function save(){ try{ localStorage.setItem(MODE==="minorista"?"pl_cart_min":"pl_cart", JSON.stringify(cart)) }catch(e){}; render(); renderDet() }
+
+/* Vista ampliada de un perfume */
+let detId = null;
+function openDet(id){ detId = id; renderDet(); const d=$("#det"); if(!d.open) d.showModal(); d.scrollTop = 0 }
+function renderDet(){
+  const d = $("#det"); if(!detId) return;
+  const p = products.find(x=>x.id===detId); if(!p){ if(d.open) d.close(); return }
+  d.innerHTML = `<div class="d-img">${p.imagen?`<img src="${esc(p.imagen)}" alt="${esc(p.nombre)}">`:bottle(p)}
+      <button class="x" data-close aria-label="Cerrar">×</button>
+      ${p.antesN ? `<span class="badge sale">OFERTA -${Math.round((1-P(p)/PA(p))*100)}%</span>` : ""}</div>
+    <div class="d-body">
+      <span class="brand">${esc(p.marca)}</span>
+      <span class="name">${esc(p.nombre)}</span>
+      <div class="d-meta">${p.ml?`<span>${esc(p.ml)} ml</span>`:""}<span>Catálogo ${MODE}</span>${p.disponible?"":`<span class="out">Sin stock</span>`}</div>
+      ${p.descripcion?`<p class="d-desc">${esc(p.descripcion)}</p>`:""}
+      ${p.precioN ? (p.antesN ? `<span class="price offer"><s>${fmt(PA(p))}</s>${fmt(P(p))}</span>` : `<span class="price">${fmt(P(p))}</span>`) : `<span class="price ask">Consultar precio</span>`}
+      ${!p.disponible ? `<button class="add" disabled>Sin stock</button>`
+        : cart[p.id] ? `<div class="step"><button data-dec="${esc(p.id)}" aria-label="Quitar uno">−</button><span>${cart[p.id]}<small> en el carrito</small></span><button data-inc="${esc(p.id)}" aria-label="Agregar uno">+</button></div>`
+        : `<button class="add" data-id="${esc(p.id)}">Agregar al carrito</button>`}
+    </div>`;
+}
 
 function renderCart(){
   const ids = Object.keys(cart);
@@ -818,6 +856,8 @@ document.addEventListener("click", e=>{
   else if(t.dataset.inc){ cart[t.dataset.inc]=(cart[t.dataset.inc]||0)+1; save(); renderCart() }
   else if(t.dataset.dec){ if(--cart[t.dataset.dec]<=0) delete cart[t.dataset.dec]; save(); renderCart() }
   else if(t.matches(".chip")){ filter=t.dataset.c; renderChips(); render() }
+  else if(t.closest("[data-close]") || t.id==="det"){ $("#det").close() }
+  else if(t.closest("[data-open]")){ openDet(t.closest("[data-open]").dataset.open) }
 });
 $("#search").addEventListener("input", e=>{ query=e.target.value; render() });
 $("#openCart").onclick = ()=>openCart(true);
@@ -843,7 +883,7 @@ function route(){
     $("#shopSub").innerHTML = "Pedido mínimo: <strong>3 perfumes</strong> (podés combinar). Armá tu carrito y envialo por WhatsApp.";
     $("#shopBody").hidden = false; $("#soon").hidden = true;
   }
-  openCart(false); window.scrollTo(0,0);
+  openCart(false); if($("#det").open) $("#det").close(); window.scrollTo(0,0);
 }
 window.addEventListener("hashchange", route);
 route();
