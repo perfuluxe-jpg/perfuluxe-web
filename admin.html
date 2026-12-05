@@ -331,7 +331,28 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
     const have = new Set(items.map(key)), inBase = new Set(base.map(key));
     const faltan = base.filter(r=>!have.has(key(r)));
     const sobran = items.filter(i=>!inBase.has(key(i)));
-    if(!faltan.length){ box.hidden = true; return }
+    if(!faltan.length){
+      const bm = new Map(base.map(r=>[key(r), r]));
+      const sinDesc = items.filter(i=>!String(i.descripcion||"").trim() && bm.get(key(i))?.descripcion);
+      if(!sinDesc.length){ box.hidden = true; return }
+      box.hidden = false;
+      box.innerHTML = `<div><b>Hay ${sinDesc.length} perfume${sinDesc.length>1?"s":""} sin descripción en el catálogo ${CAT}.</b><br><small>Se completan con el aroma y las notas de cada uno. No toca precios ni stock, ni las descripciones que ya escribiste.</small></div>
+        <div class="row2"><button class="btn" id="descAdd">Cargar las ${sinDesc.length} descripciones</button></div><div class="msg" id="syncMsg"></div>`;
+      $("#descAdd").onclick = async ()=>{
+        const msg = $("#syncMsg"); msg.style.color="var(--gold2)"; $("#descAdd").disabled = true;
+        let done = 0, fails = 0;
+        for(let i=0;i<sinDesc.length;i+=10){
+          await Promise.all(sinDesc.slice(i,i+10).map(async it=>{
+            const { error } = await sb.from("productos").update({descripcion: bm.get(key(it)).descripcion}).eq("id", it.id);
+            if(error) fails++; done++;
+          }));
+          msg.textContent = `Cargando… ${done} de ${sinDesc.length}`;
+        }
+        if(fails){ msg.style.color=""; msg.textContent = `No se pudieron guardar ${fails}. Tocá de nuevo para reintentar.`; $("#descAdd").disabled = false }
+        else await loadItems();
+      };
+      return;
+    }
     box.hidden = false;
     if(!hasCatCol){ box.innerHTML = `<div><b>Falta un paso en Supabase para separar Mayorista y Minorista.</b><br><small>Abrí el SQL Editor, pegá esta línea y tocá Run:</small><br><code style="user-select:all;font-size:.8rem;color:var(--gold2)">alter table public.productos add column if not exists catalogo text not null default 'mayorista';</code><br><small>Después recargá esta página.</small></div>`; return }
     box.innerHTML = items.length
