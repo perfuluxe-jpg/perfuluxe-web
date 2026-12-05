@@ -45,3 +45,9 @@ create policy "admin borra fotos" on storage.objects for delete to authenticated
 
 -- Si la tabla ya existía, agrega la columna de ofertas:
 alter table public.productos add column if not exists precio_antes numeric default 0;
+
+-- Permisos de la tabla (los proyectos nuevos de Supabase no los dan solos)
+grant usage on schema public to anon, authenticated;
+grant select on public.productos to anon, authenticated;
+grant insert, update, delete on public.productos to authenticated;
+grant usage, select on all sequences in schema public to authenticated;
