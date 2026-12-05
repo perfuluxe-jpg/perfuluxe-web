@@ -298,8 +298,10 @@ const CONFIG = Object.assign({
   SUPABASE_URL: "", SUPABASE_KEY: "",
   SHEET_CSV_URL: "",   // opcional: planilla de Google publicada como CSV
   MONEDA: "ARS",
-  ENVIO_SUCURSAL: 18000,      // envío por correo a sucursal
-  ENVIO_DOMICILIO: 23000,     // envío por correo a domicilio
+  ENVIO_SUCURSAL: 18000,      // mayorista: envío por correo a sucursal
+  ENVIO_DOMICILIO: 23000,     // mayorista: envío por correo a domicilio
+  ENVIO_SUCURSAL_MIN: 8000,   // minorista: envío por correo a sucursal
+  ENVIO_DOMICILIO_MIN: 13000, // minorista: envío por correo a domicilio
   RECARGO_MINORISTA: 15000,   // solo si todavía no cargaste el catálogo minorista en el admin
 }, window.PL_CONFIG || {});
 
@@ -854,8 +856,8 @@ function openCart(on){ $("#cart").classList.toggle("on",on); $("#overlay").class
 function toast(){ const t=$("#toast"); t.classList.add("on"); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove("on"),1400) }
 
 const ENVIOS = {
-  sucursal:{txt:"Envío por correo a sucursal", costo:()=>toNum(CONFIG.ENVIO_SUCURSAL ?? 18000)},
-  domicilio:{txt:"Envío por correo a domicilio", costo:()=>toNum(CONFIG.ENVIO_DOMICILIO ?? 23000)},
+  sucursal:{txt:"Envío por correo a sucursal", costo:()=>toNum(MODE==="minorista" ? CONFIG.ENVIO_SUCURSAL_MIN : CONFIG.ENVIO_SUCURSAL)},
+  domicilio:{txt:"Envío por correo a domicilio", costo:()=>toNum(MODE==="minorista" ? CONFIG.ENVIO_DOMICILIO_MIN : CONFIG.ENVIO_DOMICILIO)},
   moto:{txt:"Envío por motomensajería (a coordinar)", costo:()=>0},
   retiro:{txt:"Retiro en domicilio", costo:()=>0},
   // Minorista
@@ -863,9 +865,9 @@ const ENVIOS = {
   mretiro:{txt:"Retiro en persona", costo:()=>0},
 };
 const OPCIONES = {
-  mayorista:[["sucursal","📦","Correo a sucursal","$18.000"],["domicilio","🏠","Correo a domicilio","$23.000"],["moto","🛵","Motomensajería","A coordinar"],["retiro","🤝","Retiro en domicilio","Sin cargo"]],
-  minorista:[["menvio","🏠","Envío a domicilio","A coordinar"],["mretiro","🤝","Retiro en persona","Sin cargo"]],
+  mayorista:[["sucursal","📦","Correo a sucursal"],["domicilio","🏠","Correo a domicilio"],["moto","🛵","Motomensajería","A coordinar"],["retiro","🤝","Retiro en domicilio","Sin cargo"]],
 };
+OPCIONES.minorista = OPCIONES.mayorista;
 function fillDelivery(){
   $("#cDelivery").innerHTML = `<option value=""></option>` + OPCIONES[MODE].map(([v,,t])=>`<option value="${v}">${t}</option>`).join("");
   $("#cDelivery").value = "";
@@ -873,7 +875,7 @@ function fillDelivery(){
 }
 function paintOpts(){
   const cur = $("#cDelivery").value;
-  $("#opts").innerHTML = OPCIONES[MODE].map(([v,ic,t,pr])=>`<button type="button" class="opt ${v===cur?"on":""}" data-opt="${v}"><i>${ic}</i><strong>${t}</strong><span>${pr}</span></button>`).join("");
+  $("#opts").innerHTML = OPCIONES[MODE].map(([v,ic,t,pr])=>`<button type="button" class="opt ${v===cur?"on":""}" data-opt="${v}"><i>${ic}</i><strong>${t}</strong><span>${pr || fmt(ENVIOS[v].costo())}</span></button>`).join("");
 }
 document.addEventListener("click", e=>{ const o = e.target.closest("[data-opt]"); if(!o) return;
   $("#cDelivery").value = o.dataset.opt; paintOpts(); updateShip(); $("#opts").classList.remove("pulse"); if(/Elegí cómo/.test($("#minWarn").textContent)) $("#minWarn").hidden = true });
