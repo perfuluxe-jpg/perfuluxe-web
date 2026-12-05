@@ -212,6 +212,7 @@
   <section id="remito" hidden>
     <div class="cathead"><h1>Remito / Pedido en el local</h1><button class="btn ghost" id="backPick2">← Volver</button></div>
 
+    <div class="sync" id="rEditBar" hidden></div>
     <div class="rcard">
       <h3>Cliente</h3>
       <div class="fields">
@@ -249,6 +250,7 @@
       <div class="rbtns">
         <button class="btn danger" id="rClear">Empezar de nuevo</button>
         <button class="btn ghost" id="rWa">Mandar al cliente por WhatsApp</button>
+        <button class="btn ghost" id="rSave">Guardar sin imprimir</button>
         <button class="btn" id="rPrint">Guardar e imprimir remito</button>
       </div>
       <div class="msg" id="rMsg"></div>
@@ -576,13 +578,20 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
   const norm = s => String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
   const RF = ["rNombre","rTel","rLoc","rCat","rEnt","rPago","rEnvio","rDesc","rObs"];
 
-  function rSaveDraft(){ try{ localStorage.setItem(RK, JSON.stringify({f:Object.fromEntries(RF.map(k=>[k,$("#"+k).value])), lines:R.lines})) }catch(e){} }
+  function rSaveDraft(){ try{ localStorage.setItem(RK, JSON.stringify({f:Object.fromEntries(RF.map(k=>[k,$("#"+k).value])), lines:R.lines, edit:R.edit})) }catch(e){} }
   function rLoadDraft(){ try{ const d = JSON.parse(localStorage.getItem(RK)||"null"); if(!d) return;
-    RF.forEach(k=>{ if(d.f && d.f[k]!=null) $("#"+k).value = d.f[k] }); R.lines = d.lines||[] }catch(e){} }
+    RF.forEach(k=>{ if(d.f && d.f[k]!=null) $("#"+k).value = d.f[k] }); R.lines = d.lines||[]; R.edit = d.edit||null }catch(e){} }
+  function rEditUI(){
+    const e = R.edit, bar = $("#rEditBar");
+    bar.hidden = !e;
+    if(e) bar.innerHTML = `<div><b>Estás editando el remito ${nro(e.numero)}</b> (${esc(e.cliente)}).<br><small>Los cambios se guardan en ese mismo remito, no se crea uno nuevo. Para hacer otro remito tocá "Empezar de nuevo".</small></div>`;
+    $("#rPrint").textContent = e ? "Guardar cambios e imprimir" : "Guardar e imprimir remito";
+    $("#rSave").textContent = e ? "Guardar cambios" : "Guardar sin imprimir";
+  }
 
   let rReady = false;
   async function remitoInit(){
-    if(!rReady){ rReady = true; rLoadDraft(); rBind() }
+    if(!rReady){ rReady = true; rLoadDraft(); rBind(); rEditUI() }
     $("#rMsg").textContent = "";
     const { data } = await sb.from("productos").select("*");
     R.prods = (data||[]).sort((a,b)=>byName(a.marca,b.marca)||byName(a.nombre,b.nombre));
@@ -664,7 +673,8 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
       if(!b.classList.contains("sure")){ b.classList.add("sure"); b.textContent="¿Borrar todo? Tocá otra vez"; setTimeout(()=>{ b.classList.remove("sure"); b.textContent="Empezar de nuevo" },4000); return }
       b.classList.remove("sure"); b.textContent="Empezar de nuevo"; rReset();
     };
-    $("#rPrint").onclick = rGuardarImprimir;
+    $("#rPrint").onclick = ()=>rGuardar(true);
+    $("#rSave").onclick = ()=>rGuardar(false);
     $("#rWa").onclick = ()=>{
       const d = rDatos(); if(!d) return;
       const tel = String(d.cliente.tel).replace(/\D/g,"").replace(/^0/,"").replace(/^(\d{2,4})15/,"$1");
@@ -673,7 +683,8 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
     };
     $("#rHist").addEventListener("click", async e=>{
       const v = e.target.closest("[data-rver]"); if(v){ const r = R.hist[+v.dataset.rver]; if(r) rImprimir(r); return }
-      const c = e.target.closest("[data-rcopy]"); if(c){ const r = R.hist[+c.dataset.rcopy]; if(r) rCargar(r); return }
+      const c = e.target.closest("[data-rcopy]"); if(c){ const r = R.hist[+c.dataset.rcopy]; if(r) rCargar(r, false); return }
+      const ed = e.target.closest("[data-redit]"); if(ed){ const r = R.hist[+ed.dataset.redit]; if(r) rCargar(r, true); return }
       const d = e.target.closest("[data-rdel]");
       if(d){
         if(!d.classList.contains("sure")){ d.classList.add("sure"); d.textContent="¿Seguro?"; setTimeout(()=>{ d.classList.remove("sure"); d.textContent="Borrar" },4000); return }
@@ -687,14 +698,15 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
 
   function rReset(){
     RF.forEach(k=>{ const el=$("#"+k); el.value = el.tagName==="SELECT" ? el.options[0].value : "" });
-    R.lines = []; $("#rMsg").textContent = ""; rSearch(); rRender(); window.scrollTo(0,0);
+    R.lines = []; R.edit = null; rEditUI(); $("#rMsg").textContent = ""; rSearch(); rRender(); window.scrollTo(0,0);
   }
-  function rCargar(r){
+  function rCargar(r, editar){
     const d = r.datos, c = d.cliente;
     $("#rNombre").value=c.nombre||""; $("#rTel").value=c.tel||""; $("#rLoc").value=c.loc||"";
     $("#rCat").value=d.catalogo; $("#rEnt").value=d.entrega; $("#rPago").value=d.pago; $("#rEnvio").value=d.envio||""; $("#rDesc").value=d.descuento||""; $("#rObs").value=d.obs||"";
     R.lines = d.items.map(it=>{ const p = R.prods.find(x=>x.id==it.id); return {...it, base: p?Number(p.precio)||0:it.precio, opts: p?optsOf(p):[] } });
-    rRender(); window.scrollTo(0,0); $("#rMsg").style.color="var(--gold2)"; $("#rMsg").textContent = `Copiado el remito ${nro(r.numero)}. Revisalo y guardalo como uno nuevo.`;
+    R.edit = editar ? { numero:r.numero, cliente:r.cliente, creado:r.creado, local:!!r.local } : null; rEditUI();
+    rRender(); window.scrollTo(0,0); $("#rMsg").style.color="var(--gold2)"; $("#rMsg").textContent = editar ? "" : `Copiado el remito ${nro(r.numero)}. Revisalo y guardalo como uno nuevo.`;
   }
 
   function rDatos(){
@@ -720,20 +732,36 @@ create policy "remitos admin" on public.remitos for all to authenticated using (
 grant select, insert, update, delete on public.remitos to authenticated;
 grant usage, select on sequence public.remitos_numero_seq to authenticated;`;
 
-  async function rGuardarImprimir(){
+  async function rGuardar(imprimir){
     const d = rDatos(); if(!d) return;
-    const btn = $("#rPrint"); btn.disabled = true; btn.textContent = "Guardando…";
-    let rec;
-    const { data, error } = await sb.from("remitos").insert({ cliente:d.cliente.nombre, total:d.total, datos:d }).select().single();
-    if(!error) rec = data;
-    else {
-      const loc = rLocalGet(); const n = Math.max(0, ...loc.map(x=>x.numero)) + 1;
-      rec = { numero:n, creado:new Date().toISOString(), cliente:d.cliente.nombre, total:d.total, datos:d, local:true };
-      loc.unshift(rec); rLocalSet(loc.slice(0,300));
+    const btns = [$("#rPrint"),$("#rSave")]; btns.forEach(b=>b.disabled=true);
+    const was = (imprimir?btns[0]:btns[1]).textContent; (imprimir?btns[0]:btns[1]).textContent = "Guardando…";
+    let rec = null, err = null;
+    if(R.edit){
+      d.editado = new Date().toISOString();
+      if(R.edit.local){
+        const loc = rLocalGet(), k = loc.findIndex(x=>x.numero===R.edit.numero);
+        rec = { ...(loc[k]||{numero:R.edit.numero, creado:R.edit.creado, local:true}), cliente:d.cliente.nombre, total:d.total, datos:d };
+        if(k>=0) loc[k] = rec; else loc.unshift(rec); rLocalSet(loc);
+      } else {
+        const { data, error } = await sb.from("remitos").update({ cliente:d.cliente.nombre, total:d.total, datos:d }).eq("numero", R.edit.numero).select().single();
+        if(error) err = error; else rec = data;
+      }
+    } else {
+      const { data, error } = await sb.from("remitos").insert({ cliente:d.cliente.nombre, total:d.total, datos:d }).select().single();
+      if(!error) rec = data;
+      else {
+        const loc = rLocalGet(); const n = Math.max(0, ...loc.map(x=>x.numero)) + 1;
+        rec = { numero:n, creado:new Date().toISOString(), cliente:d.cliente.nombre, total:d.total, datos:d, local:true };
+        loc.unshift(rec); rLocalSet(loc.slice(0,300));
+      }
     }
-    btn.disabled = false; btn.textContent = "Guardar e imprimir remito";
-    $("#rMsg").style.color = "var(--ok)"; $("#rMsg").textContent = `Remito ${nro(rec.numero)} guardado.`;
-    rImprimir(rec); rHist();
+    btns.forEach(b=>b.disabled=false); (imprimir?btns[0]:btns[1]).textContent = was;
+    if(err){ $("#rMsg").style.color=""; $("#rMsg").textContent = "No se pudo guardar: " + (err.message||err); return }
+    const nuevo = !R.edit;
+    R.edit = { numero:rec.numero, cliente:rec.cliente, creado:rec.creado, local:!!rec.local }; rEditUI(); rSaveDraft();
+    $("#rMsg").style.color = "var(--ok)"; $("#rMsg").textContent = nuevo ? `Remito ${nro(rec.numero)} guardado.` : `Cambios guardados en el remito ${nro(rec.numero)}.`;
+    if(imprimir) rImprimir(rec); rHist();
   }
 
   function rImprimir(r){
@@ -744,7 +772,7 @@ grant usage, select on sequence public.remitos_numero_seq to authenticated;`;
       <div class="rp-top">
         <div class="rp-emp"><img src="logo.png" alt=""><div><b>PERFU LUXE</b>Perfumes árabes originales<br>WhatsApp ${esc(String(C.WHATSAPP||"").replace(/^549(\d{2})(\d{4})(\d{4})$/,"$1 $2-$3"))}<br>perfuluxe.pages.dev</div></div>
         <div class="rp-letra"><b>X</b><small>Documento no válido como factura</small></div>
-        <div class="rp-num"><h1>REMITO</h1><p>N° <b>${nro(r.numero)}</b></p><p>Fecha: <b>${hoy(r.creado)}</b></p><span class="rp-copy">${copia}</span></div>
+        <div class="rp-num"><h1>REMITO</h1><p>N° <b>${nro(r.numero)}</b></p><p>Fecha: <b>${hoy(r.creado)}</b></p>${d.editado?`<p style="font-size:8pt">Modificado: ${hoy(d.editado)}</p>`:""}<span class="rp-copy">${copia}</span></div>
       </div>
       <div class="rp-box">
         <div><span>Cliente:</span> <b>${esc(c.nombre)}</b></div><div><span>Celular:</span> ${esc(c.tel)}</div>
@@ -787,7 +815,7 @@ grant usage, select on sequence public.remitos_numero_seq to authenticated;`;
     if(error) $("#rSql").innerHTML = `<div><b>Para que los remitos queden guardados en la base (y se vean desde cualquier celular o PC), falta un paso en Supabase.</b><br><small>Abrí el SQL Editor, pegá esto y tocá Run. Mientras tanto se guardan solo en este dispositivo.</small></div><textarea readonly rows="6" style="font-size:.75rem;color:var(--gold2)" onclick="this.select()">${esc(SQL_REMITOS)}</textarea>`;
     R.hist = [...(error?[]:data||[]), ...loc];
     $("#rHist").innerHTML = R.hist.map((r,i)=>`<div><span><b>${nro(r.numero)}</b> · ${hoy(r.creado)} · ${esc(r.cliente)} · ${fmt(r.total)}${r.local?' <small class="rhint">(en este dispositivo)</small>':""}</span>
-      <span style="display:flex;gap:6px"><button class="btn ghost" data-rver="${i}">Reimprimir</button><button class="btn ghost" data-rcopy="${i}">Copiar</button><button class="btn danger" data-rdel="${i}">Borrar</button></span></div>`).join("")
+      <span style="display:flex;gap:6px"><button class="btn" data-redit="${i}">Editar</button><button class="btn ghost" data-rver="${i}">Reimprimir</button><button class="btn ghost" data-rcopy="${i}">Copiar</button><button class="btn danger" data-rdel="${i}">Borrar</button></span></div>`).join("")
       || `<span class="rhint">Todavía no hay remitos.</span>`;
   }
 
