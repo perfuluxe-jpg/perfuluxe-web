@@ -760,7 +760,7 @@ function render(){
   $("#grid").innerHTML = list.length ? list.map(p=>(p.marca!==last ? `<h2 class="group">${esc(last=p.marca)}</h2>` : "") + `
     <article class="card">
       <div class="img" data-open="${esc(p.id)}">
-        ${p.imagen?`<img src="${esc(p.imagen)}" alt="${esc(p.nombre)}" loading="lazy">`:bottle(p)}<span class="zoom">Ver +</span>
+        ${p.imagen?`<img src="${esc(p.imagen)}" alt="${esc(p.nombre)}" loading="lazy">`:bottle(p)}
         ${p.disponible ? (p.ml?`<span class="badge">${esc(p.ml)} ml</span>`:"") : `<span class="badge out">Sin stock</span>`}
         ${p.antesN ? `<span class="badge sale">OFERTA -${Math.round((1-P(p)/PA(p))*100)}%</span>` : ""}
       </div>
