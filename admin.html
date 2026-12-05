@@ -50,6 +50,10 @@
   dialog::backdrop{background:#000b}
   dialog h2{font-family:"Cormorant Garamond",serif;color:var(--gold2);margin-bottom:12px}
   dialog .fields{grid-template-columns:1fr 1fr}
+  .sync{background:#1f1a10;border:1px solid var(--gold);border-radius:14px;padding:14px 16px;margin-bottom:14px;display:flex;flex-direction:column;gap:10px}
+  .sync b{color:var(--gold2)}
+  .sync .row2{display:flex;flex-wrap:wrap;gap:10px}
+  .sync small{color:var(--muted)}
   .empty{color:var(--muted);text-align:center;padding:30px;background:var(--card);border-radius:14px;border:1px solid var(--line)}
   .empty .btn{margin-top:14px}
   @media(max-width:700px){
@@ -89,8 +93,10 @@
     <div class="tools">
       <input id="q" type="search" placeholder="Buscar perfume…">
       <select id="fMarca"><option value="">Todas las marcas</option></select>
+      <select id="fEstado"><option value="">Todos</option><option value="con">Con stock</option><option value="sin">Sin stock</option><option value="oferta">En oferta</option><option value="sinprecio">Sin precio</option></select>
       <button class="btn" id="addBtn">+ Agregar perfume</button>
     </div>
+    <div class="sync" id="sync" hidden></div>
     <div class="stats" id="stats"></div>
     <div id="list"></div>
   </section>
@@ -158,16 +164,16 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
     const cur = $("#fMarca").value;
     $("#fMarca").innerHTML = `<option value="">Todas las marcas</option>` + marcas.map(m=>`<option ${m===cur?"selected":""}>${esc(m)}</option>`).join("");
     $("#marcas").innerHTML = marcas.map(m=>`<option value="${esc(m)}">`).join("");
-    render();
+    render(); checkSync();
   }
 
+  const estadoOk = (i,e) => !e || (e==="con"&&i.stock) || (e==="sin"&&!i.stock) || (e==="oferta"&&Number(i.precio_antes)>Number(i.precio)) || (e==="sinprecio"&&!Number(i.precio));
   function render(){
-    const q = $("#q").value.toLowerCase(), m = $("#fMarca").value;
-    const list = items.filter(i => (!m || i.marca===m) && (!q || (i.nombre+" "+i.marca).toLowerCase().includes(q)));
+    const q = $("#q").value.toLowerCase(), m = $("#fMarca").value, e = $("#fEstado").value;
+    const list = items.filter(i => (!m || i.marca===m) && estadoOk(i,e) && (!q || (i.nombre+" "+i.marca).toLowerCase().includes(q)));
     $("#stats").textContent = `${items.length} perfumes · ${items.filter(i=>!i.stock).length} sin stock · ${items.filter(i=>!Number(i.precio)).length} sin precio · ${items.filter(i=>Number(i.precio_antes)>Number(i.precio)).length} en oferta`;
     if(!items.length){
-      $("#list").innerHTML = `<div class="empty">Todavía no hay perfumes cargados.<br><button class="btn" id="importBtn">Importar catálogo inicial (productos.csv)</button><div class="msg" id="importMsg"></div></div>`;
-      $("#importBtn").onclick = importCsv; return;
+      $("#list").innerHTML = `<div class="empty">Todavía no hay perfumes cargados en el panel.</div>`; return;
     }
     let last = "";
     $("#list").innerHTML = list.map(i => (i.marca!==last ? `<h2 class="group">${esc(last=i.marca)}</h2>` : "") + `
@@ -235,6 +241,7 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
 
   $("#q").addEventListener("input", render);
   $("#fMarca").addEventListener("change", render);
+  $("#fEstado").addEventListener("change", render);
 
   $("#addBtn").onclick = ()=>{ $("#newForm").reset(); $("#newMsg").textContent=""; $("#newDlg").showModal() };
   $("#cancelNew").onclick = ()=> $("#newDlg").close();
@@ -266,16 +273,49 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
     const head = rows.shift().map(h=>h.trim().toLowerCase());
     return rows.filter(r=>r.some(v=>v.trim())).map(r=>Object.fromEntries(head.map((h,i)=>[h,(r[i]||"").trim()])));
   }
-  async function importCsv(){
-    $("#importMsg").textContent = "Importando…";
+  /* ---- Sincronizar con el catálogo de la tienda (productos.csv) ---- */
+  const key = r => (String(r.marca)+"|"+String(r.nombre)).toLowerCase().replace(/\s+/g," ").trim();
+  let base = null;
+  async function readBase(){
+    const text = await (await fetch("productos.csv?t="+Date.now(), {cache:"no-store"})).text();
+    return parseCSV(text).filter(r=>r.nombre).map(r=>({ nombre:r.nombre, marca:r.marca, categoria:r.categoria||"", ml:r.ml||"",
+      precio:toNum(r.precio), precio_antes:toNum(r.precio_antes||0), stock:!/^(no|0|false)$/i.test(r.stock||"si"), imagen:r.imagen||"", descripcion:r.descripcion||"" }));
+  }
+  async function checkSync(){
+    const box = $("#sync");
+    try{ base = await readBase() }catch(e){ box.hidden = true; return }
+    const have = new Set(items.map(key)), inBase = new Set(base.map(key));
+    const faltan = base.filter(r=>!have.has(key(r)));
+    const sobran = items.filter(i=>!inBase.has(key(i)));
+    if(!faltan.length){ box.hidden = true; return }
+    box.hidden = false;
+    box.innerHTML = items.length
+      ? `<div><b>Hay ${faltan.length} perfume${faltan.length>1?"s":""} de la tienda que no ${faltan.length>1?"están":"está"} en el panel.</b><br><small>${faltan.slice(0,6).map(r=>esc(r.marca+" · "+r.nombre)).join("<br>")}${faltan.length>6?"<br>…":""}</small></div>
+         <div class="row2"><button class="btn" id="syncAdd">Agregar los ${faltan.length}</button>
+         <button class="btn danger" id="syncAll">Reemplazar todo por el catálogo (${base.length})</button></div>
+         <small>"Agregar" no toca lo que ya editaste. "Reemplazar todo" borra el panel y carga los ${base.length} perfumes con sus precios y stock originales${sobran.length?` (se borrarían ${sobran.length} que no están en el catálogo)`:""}.</small>
+         <div class="msg" id="syncMsg"></div>`
+      : `<div><b>Cargá los ${base.length} perfumes de la tienda en el panel.</b><br><small>Se cargan con sus fotos, precios y stock. Después lo que cambies acá se ve en la tienda.</small></div>
+         <div class="row2"><button class="btn" id="syncAdd">Cargar los ${base.length} perfumes</button></div><div class="msg" id="syncMsg"></div>`;
+    $("#syncAdd").onclick = ()=> runSync(faltan, false);
+    const all = $("#syncAll");
+    if(all) all.onclick = ()=>{
+      if(!all.classList.contains("sure")){ all.classList.add("sure"); all.textContent="¿Seguro? Tocá otra vez"; setTimeout(()=>{ all.classList.remove("sure"); all.textContent=`Reemplazar todo por el catálogo (${base.length})` }, 5000); return }
+      runSync(base, true);
+    };
+  }
+  async function runSync(rows, replace){
+    const msg = $("#syncMsg"); msg.style.color="var(--gold2)"; msg.textContent = "Cargando… no cierres la página";
+    document.querySelectorAll("#sync button").forEach(b=>b.disabled=true);
     try{
-      const text = await (await fetch("productos.csv", {cache:"no-store"})).text();
-      const rows = parseCSV(text).filter(r=>r.nombre).map(r=>({ nombre:r.nombre, marca:r.marca, categoria:r.categoria||"", ml:r.ml||"",
-        precio:toNum(r.precio), precio_antes:toNum(r.precio_antes||0), stock:!/^(no|0|false)$/i.test(r.stock||"si"), imagen:r.imagen||"", descripcion:r.descripcion||"" }));
-      const { error } = await sb.from("productos").insert(rows);
-      if(error) throw error;
-      loadItems();
-    }catch(err){ $("#importMsg").textContent = "No se pudo importar: " + (err.message||err) }
+      if(replace){ const { error } = await sb.from("productos").delete().gt("id", 0); if(error) throw error }
+      for(let i=0;i<rows.length;i+=100){
+        const { error } = await sb.from("productos").insert(rows.slice(i,i+100));
+        if(error) throw error;
+        msg.textContent = `Cargando… ${Math.min(i+100,rows.length)} de ${rows.length}`;
+      }
+      await loadItems();
+    }catch(err){ msg.style.color=""; msg.textContent = "No se pudo cargar: " + (err.message||err); document.querySelectorAll("#sync button").forEach(b=>b.disabled=false) }
   }
 
   boot();
