@@ -200,10 +200,8 @@
       <h3>Cliente</h3>
       <div class="fields">
         <label class="w2">Nombre y apellido *<input id="rNombre" autocomplete="off"></label>
-        <label>DNI / CUIT<input id="rDni" inputmode="numeric" autocomplete="off"></label>
         <label>Celular<input id="rTel" inputmode="tel" autocomplete="off" placeholder="11 2345-6789"></label>
-        <label class="w2">Dirección<input id="rDir" autocomplete="off"></label>
-        <label class="w2">Localidad / Provincia<input id="rLoc" autocomplete="off"></label>
+        <label>Localidad<input id="rLoc" autocomplete="off"></label>
       </div>
     </div>
 
@@ -558,7 +556,7 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
   const nro = n => "0001-" + String(n).padStart(8,"0");
   const hoy = d => new Date(d||Date.now()).toLocaleDateString("es-AR",{day:"2-digit",month:"2-digit",year:"numeric"});
   const norm = s => String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
-  const RF = ["rNombre","rDni","rTel","rDir","rLoc","rCat","rEnt","rPago","rEnvio","rDesc","rObs"];
+  const RF = ["rNombre","rTel","rLoc","rCat","rEnt","rPago","rEnvio","rDesc","rObs"];
 
   function rSaveDraft(){ try{ localStorage.setItem(RK, JSON.stringify({f:Object.fromEntries(RF.map(k=>[k,$("#"+k).value])), lines:R.lines})) }catch(e){} }
   function rLoadDraft(){ try{ const d = JSON.parse(localStorage.getItem(RK)||"null"); if(!d) return;
@@ -628,7 +626,7 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
       if(f==="aroma"){ l.aroma = e.target.value; const o = l.opts.find(o=>o.n===l.aroma); l.precio = o && o.p ? o.p : l.base }
       rRender();
     });
-    ["rNombre","rDni","rTel","rDir","rLoc","rEnt","rPago","rObs"].forEach(k=>$("#"+k).addEventListener("change", rSaveDraft));
+    ["rNombre","rTel","rLoc","rEnt","rPago","rObs"].forEach(k=>$("#"+k).addEventListener("change", rSaveDraft));
     ["rEnvio","rDesc"].forEach(k=>$("#"+k).addEventListener("input", rRender));
     $("#rCat").addEventListener("change", ()=>{
       // cambia a los precios del otro catálogo (busca el mismo perfume por marca + nombre)
@@ -669,7 +667,7 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
   }
   function rCargar(r){
     const d = r.datos, c = d.cliente;
-    $("#rNombre").value=c.nombre||""; $("#rDni").value=c.dni||""; $("#rTel").value=c.tel||""; $("#rDir").value=c.dir||""; $("#rLoc").value=c.loc||"";
+    $("#rNombre").value=c.nombre||""; $("#rTel").value=c.tel||""; $("#rLoc").value=c.loc||"";
     $("#rCat").value=d.catalogo; $("#rEnt").value=d.entrega; $("#rPago").value=d.pago; $("#rEnvio").value=d.envio||""; $("#rDesc").value=d.descuento||""; $("#rObs").value=d.obs||"";
     R.lines = d.items.map(it=>{ const p = R.prods.find(x=>x.id==it.id); return {...it, base: p?Number(p.precio)||0:it.precio, opts: p?optsOf(p):[] } });
     rRender(); window.scrollTo(0,0); $("#rMsg").style.color="var(--gold2)"; $("#rMsg").textContent = `Copiado el remito ${nro(r.numero)}. Revisalo y guardalo como uno nuevo.`;
@@ -684,7 +682,7 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
     if(falta){ msg.textContent = `Elegí el aroma de "${falta.nombre}".`; return null }
     msg.textContent = "";
     const c = rCalc();
-    return { cliente:{ nombre, dni:$("#rDni").value.trim(), tel:$("#rTel").value.trim(), dir:$("#rDir").value.trim(), loc:$("#rLoc").value.trim() },
+    return { cliente:{ nombre, tel:$("#rTel").value.trim(), loc:$("#rLoc").value.trim() },
       catalogo:$("#rCat").value, entrega:$("#rEnt").value, pago:$("#rPago").value, envio:c.env, descuento:c.des, obs:$("#rObs").value.trim(),
       items: R.lines.map(l=>({ id:l.id, nombre:l.nombre, marca:l.marca, ml:l.ml, aroma:l.aroma||"", cant:l.cant, precio:l.precio })),
       subtotal:c.sub, total:c.total, unidades:c.uni };
@@ -725,9 +723,8 @@ grant usage, select on sequence public.remitos_numero_seq to authenticated;`;
         <div class="rp-num"><h1>REMITO</h1><p>N° <b>${nro(r.numero)}</b></p><p>Fecha: <b>${hoy(r.creado)}</b></p><span class="rp-copy">${copia}</span></div>
       </div>
       <div class="rp-box">
-        <div><span>Cliente:</span> <b>${esc(c.nombre)}</b></div><div><span>DNI / CUIT:</span> ${esc(c.dni)}</div>
-        <div><span>Dirección:</span> ${esc(c.dir)}</div><div><span>Localidad:</span> ${esc(c.loc)}</div>
-        <div><span>Celular:</span> ${esc(c.tel)}</div><div><span>Lista de precios:</span> ${d.catalogo==="minorista"?"Minorista":"Mayorista"}</div>
+        <div><span>Cliente:</span> <b>${esc(c.nombre)}</b></div><div><span>Celular:</span> ${esc(c.tel)}</div>
+        <div><span>Localidad:</span> ${esc(c.loc)}</div><div><span>Lista de precios:</span> ${d.catalogo==="minorista"?"Minorista":"Mayorista"}</div>
         <div><span>Entrega:</span> ${esc(d.entrega)}</div><div><span>Forma de pago:</span> ${esc(d.pago)}</div>
       </div>
       <table><thead><tr><th class="c" style="width:9%">Cant.</th><th class="c" style="width:9%">Cód.</th><th>Descripción</th><th class="n" style="width:15%">P. unitario</th><th class="n" style="width:16%">Importe</th></tr></thead><tbody>${filas}${vacias}</tbody></table>
@@ -739,7 +736,7 @@ grant usage, select on sequence public.remitos_numero_seq to authenticated;`;
         <div class="t"><span>TOTAL</span><span>$ ${fmtN(d.total)}</span></div>
       </div>
       ${d.obs?`<div class="rp-obs"><b>Observaciones:</b> ${esc(d.obs)}</div>`:""}
-      <div class="rp-firma"><div>Firma</div><div>Aclaración</div><div>DNI</div></div>
+      <div class="rp-firma"><div>Firma</div><div>Aclaración</div><div>Fecha</div></div>
       <div class="rp-pie">Recibí conforme la mercadería detallada. ¡Gracias por tu compra!</div>
     </div>`;
     $("#printArea").innerHTML = copias.map(hoja).join("");
