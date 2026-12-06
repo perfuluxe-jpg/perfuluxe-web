@@ -895,7 +895,8 @@ grant usage, select on sequence public.visitas_id_seq to anon, authenticated;`;
     const caja = (ic,t,n,a,b,y) => `<div><span class="ic">${ic}</span><b>${n}</b><span class="t">${t}</span><small>Mayorista ${a} · Minorista ${b}</small><small>Ayer: ${y}</small></div>`;
     vb.innerHTML = `<div class="lbl"><b>Carritos y pedidos de hoy</b><small>Vuelve a 0 a las 00:00</small></div>
       <div class="funnel">${caja("🛒","Armaron un carrito",cDia[6],u2("carrito-mayorista",hoy),u2("carrito-minorista",hoy),cDia[5])}${caja("📲","Mandaron el pedido por WhatsApp",pDia[6],u2("pedido-mayorista",hoy),u2("pedido-minorista",hoy),pDia[5])}</div>
-      <div class="split"><span>Últimos 7 días: <b>${new Set(rows.filter(r=>/^carrito/.test(r.lugar||"")).map(r=>r.visitante+r.dia)).size}</b> carritos · <b>${new Set(rows.filter(r=>/^pedido/.test(r.lugar||"")).map(r=>r.visitante+r.dia)).size}</b> pedidos</span></div>`;
+      <div class="split"><span>Últimos 7 días: <b>${new Set(rows.filter(r=>/^carrito/.test(r.lugar||"")).map(r=>r.visitante+r.dia)).size}</b> carritos · <b>${new Set(rows.filter(r=>/^pedido/.test(r.lugar||"")).map(r=>r.visitante+r.dia)).size}</b> pedidos</span></div>
+      <div class="split"><span>🔔 Tocaron "Unirme al canal": hoy <b>${u2("canal",hoy)}</b> · ayer <b>${u2("canal",dias[5])}</b> · 7 días <b>${new Set(rows.filter(r=>r.lugar==="canal").map(r=>r.visitante)).size}</b></span></div>`;
     clearTimeout(visTimer);
     visTimer = setTimeout(()=>{ if(!$("#pick").hidden) cargarVisitas() }, 60000);
   }
