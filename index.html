@@ -206,6 +206,22 @@
   .wa-ico{width:34px;height:34px;color:#25d366;flex:none}
   .choice.talk::before{display:none}
   @media(max-width:640px){ .choices{grid-template-columns:1fr} .choice{padding:18px 16px} .choice.talk b{font-size:1.25rem;letter-spacing:.02em} .wa-ico{width:26px;height:26px} .choice.talk{gap:6px 8px} }
+  .canal{display:flex;align-items:center;gap:12px;width:min(860px,100%);margin:18px auto 0;padding:14px 16px;border-radius:16px;text-decoration:none;color:var(--text);background:linear-gradient(145deg,#132018,#0f0d0a);border:1px solid #25d36677;box-shadow:0 0 24px #25d3661a inset}
+  .canal .bell{font-size:1.9rem;animation:ring 2.6s ease-in-out infinite;transform-origin:50% 10%}
+  .canal b{display:block;color:#fff;font-size:1.02rem}
+  .canal small{display:block;color:var(--muted);font-size:.84rem;line-height:1.35}
+  .canal .go{margin-left:auto;background:var(--ok);color:#06210f;font-weight:700;border-radius:999px;padding:9px 14px;white-space:nowrap;font-size:.9rem}
+  .canal.mini{margin:14px auto 0;padding:10px 12px;width:min(560px,100%)}
+  .canal.mini .bell{font-size:1.4rem} .canal.mini b{font-size:.92rem}
+  @keyframes ring{0%,60%,100%{transform:rotate(0)}65%{transform:rotate(14deg)}72%{transform:rotate(-12deg)}79%{transform:rotate(8deg)}86%{transform:rotate(-5deg)}}
+  #canalDlg{margin:auto;border:1px solid #25d366;border-radius:20px;background:var(--card);color:var(--text);width:min(420px,92vw);padding:24px 20px;text-align:center}
+  #canalDlg::backdrop{background:rgba(0,0,0,.7)}
+  #canalDlg h3{font-family:"Cormorant Garamond",serif;color:var(--gold2);font-size:1.7rem;line-height:1.15;margin:6px 0 8px}
+  #canalDlg p{color:var(--muted);font-size:.93rem}
+  #canalDlg ol{text-align:left;margin:14px auto;padding-left:22px;max-width:300px;font-size:.95rem}
+  #canalDlg ol li{margin:5px 0}
+  #canalDlg .wa{display:block;margin-top:6px}
+  #canalDlg .later{background:none;border:0;color:var(--muted);margin-top:12px;text-decoration:underline;font-size:.88rem}
   footer{border-top:1px solid var(--line);text-align:center;color:var(--muted);font-size:.85rem;padding:24px}
   .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--gold);color:#1a1209;padding:10px 18px;border-radius:999px;font-weight:600;transition:.3s;z-index:50}
   .toast.on{transform:translateX(-50%) translateY(0)}
@@ -255,6 +271,11 @@
       <span class="sub">Consultas, pedidos especiales o asesoramiento. Te respondemos por WhatsApp.</span>
     </a>
   </div>
+  <a class="canal" data-canal="inicio" href="#" target="_blank" rel="noopener" hidden>
+    <span class="bell">🔔</span>
+    <span><b>Unite a nuestro canal de WhatsApp</b><small>Ofertas, ingresos y combos antes que nadie. Activá la campanita para no perderte nada.</small></span>
+    <span class="go">Unirme</span>
+  </a>
 </section>
 
 <section id="shop" hidden>
@@ -262,6 +283,11 @@
     <a class="back" href="#">← Cambiar catálogo</a>
     <h1 id="shopTitle">Catálogo Mayorista</h1>
     <p id="shopSub">Pedido mínimo: <strong>3 perfumes</strong> (podés combinar). Armá tu carrito y envialo por WhatsApp.</p>
+    <a class="canal mini" data-canal="catalogo" href="#" target="_blank" rel="noopener" hidden>
+      <span class="bell">🔔</span>
+      <span><b>Ofertas y reingresos primero en el canal</b><small>Seguilo y activá la campanita.</small></span>
+      <span class="go">Seguir</span>
+    </a>
   </div>
   <div id="shopBody">
     <div class="secs" id="secs"></div>
@@ -317,6 +343,18 @@
   </div>
 </aside>
 <div class="toast" id="toast">Agregado al carrito</div>
+<dialog id="canalDlg" aria-label="Canal de WhatsApp">
+  <div style="font-size:2.6rem" class="bell">🔔</div>
+  <h3>¡Gracias por tu pedido!</h3>
+  <p>Unite a nuestro <b style="color:#fff">canal de WhatsApp</b> y enterate primero de ofertas, reingresos y combos.</p>
+  <ol>
+    <li>Tocá <b>Unirme al canal</b></li>
+    <li>En WhatsApp tocá <b>Seguir</b></li>
+    <li>Tocá la <b>campanita 🔔</b> para activar las notificaciones</li>
+  </ol>
+  <a class="wa" data-canal="pedido" href="#" target="_blank" rel="noopener">Unirme al canal</a>
+  <button type="button" class="later" id="canalLater">Ahora no</button>
+</dialog>
 
 <script src="config.js"></script>
 <script>
@@ -1029,6 +1067,7 @@ function onSend(e){
   if(empty.length){ e.preventDefault(); $(empty[0]).focus(); $("#minWarn").hidden=false; $("#minWarn").textContent = isCorreo() ? "Completá todos los datos para el envío." : dv==="moto" ? "Completá la dirección exacta del envío." : "Completá tu nombre" + (need.length>1?" y la dirección.":" para el pedido."); return }
   updateWaLink();
   contarVisita("pedido-"+MODE);   // contador del admin: personas que mandaron el pedido
+  if(CONFIG.CANAL_WHATSAPP && !localStorage.getItem("pl_canal")) setTimeout(()=>{ try{ $("#canalDlg").showModal() }catch(_){} }, 600);
 }
 
 document.addEventListener("click", e=>{
@@ -1052,6 +1091,12 @@ $("#sendWa").addEventListener("click", onSend);
 $("#cDelivery").addEventListener("change", updateShip);
 $("#year").textContent = new Date().getFullYear();
 $("#talkBtn").href = `https://api.whatsapp.com/send/?phone=${CONFIG.WHATSAPP}&text=${encodeURIComponent("¡Hola PERFU LUXE! Quiero hacer una consulta.")}`;
+/* Canal de WhatsApp: botones en inicio, catálogo y después de enviar el pedido */
+if(CONFIG.CANAL_WHATSAPP){
+  document.querySelectorAll("[data-canal]").forEach(a=>{ a.href = CONFIG.CANAL_WHATSAPP; a.hidden = false;
+    a.addEventListener("click", ()=>{ localStorage.setItem("pl_canal","1"); contarVisita("canal"); setTimeout(()=>{ if($("#canalDlg").open) $("#canalDlg").close() }, 300) }) });
+}
+$("#canalLater").onclick = ()=>$("#canalDlg").close();
 $("#soonWa").href = `https://api.whatsapp.com/send/?phone=${CONFIG.WHATSAPP}&text=${encodeURIComponent("¡Hola! Quiero consultar por el catálogo minorista.")}`;
 
 /* Contador de visitas: 1 por persona, por día y por lugar (inicio / mayorista / minorista). No cuenta al administrador. */
