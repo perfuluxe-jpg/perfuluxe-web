@@ -170,7 +170,7 @@ function quizRecomendar(r){
 (function(){
   const css = `
   .choice.quiz{grid-column:1/-1;background:linear-gradient(120deg,#2a1f3d,#1a1430 45%,#2b1d12);border-color:#b99cff88;box-shadow:0 0 30px #9b7bff22 inset}
-  .choice.quiz b{font-size:clamp(1.5rem,5.5vw,2.1rem);color:#f3e6ff;text-shadow:0 0 22px #b99cff77;text-transform:none;letter-spacing:.01em}
+  .choice.quiz{padding:14px}.choice.quiz .sub{font-size:.75rem}.choice.quiz .q-ico{font-size:1.6rem!important}.choice.quiz b{font-size:clamp(1.3rem,5vw,1.8rem);color:#f3e6ff;text-shadow:0 0 22px #b99cff77;text-transform:none;letter-spacing:.01em}
   .choice.quiz .q-ico{font-size:2rem;animation:qfloat 3s ease-in-out infinite}
   .choice.quiz .go{color:#d9c8ff}
   @keyframes qfloat{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-6px) rotate(6deg)}}

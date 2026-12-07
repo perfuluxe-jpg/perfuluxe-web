@@ -207,7 +207,15 @@
   .choice.talk .sub{flex-basis:100%;text-align:center}
   .wa-ico{width:34px;height:34px;color:#25d366;flex:none}
   .choice.talk::before{display:none}
-  @media(max-width:640px){ .choices{grid-template-columns:1fr} .choice{padding:18px 16px} .choice.talk b{font-size:1.25rem;letter-spacing:.02em} .wa-ico{width:26px;height:26px} .choice.talk{gap:6px 8px} }
+  /* inicio más compacto (dic 2026): Mayorista y Minorista lado a lado y más chicos */
+  .choices{gap:12px}
+  .choice{padding:16px 14px;gap:6px;border-radius:18px}
+  .choice b{font-size:clamp(1.35rem,5.2vw,2.1rem)}
+  .choice .sub{font-size:.78rem}
+  .choice.talk{grid-column:1/-1}
+  @media(max-width:640px){ .choice.may,.choice.min{padding:14px 10px} .choice.may .sub,.choice.min .sub{font-size:.72rem;line-height:1.3} .choice .tag{font-size:.66rem;padding:3px 8px} .choice .go{margin-top:2px;font-size:.9rem} .choice.talk{padding:14px;gap:6px 8px} .choice.talk b{font-size:1.25rem;letter-spacing:.02em} .wa-ico{width:26px;height:26px} .choice.talk .sub{font-size:.75rem} }
+  @media(max-width:360px){ .choices{grid-template-columns:1fr} }
+  @media(max-width:0px){ .choices{grid-template-columns:1fr} .choice{padding:18px 16px} .choice.talk b{font-size:1.25rem;letter-spacing:.02em} .wa-ico{width:26px;height:26px} .choice.talk{gap:6px 8px} }
   .canal{display:flex;align-items:center;gap:12px;width:min(860px,100%);margin:18px auto 0;padding:14px 16px;border-radius:16px;text-decoration:none;color:var(--text);background:linear-gradient(145deg,#132018,#0f0d0a);border:1px solid #25d36677;box-shadow:0 0 24px #25d3661a inset}
   .canal .bell{font-size:1.9rem;animation:ring 2.6s ease-in-out infinite;transform-origin:50% 10%}
   .canal b{display:block;color:#fff;font-size:1.02rem}
