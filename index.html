@@ -33,6 +33,14 @@
   .badge.sale{left:auto;right:10px;background:#d63b3b;color:#fff;border-color:#ff8a8a;font-weight:700;letter-spacing:.04em;animation:pulse 2s ease-in-out infinite}
   @keyframes pulse{0%,100%{box-shadow:0 0 0 0 #d63b3b88}50%{box-shadow:0 0 0 6px #d63b3b00}}
   @media(prefers-reduced-motion:reduce){.badge.sale{animation:none}}
+  .badge.new{top:auto;bottom:10px;background:linear-gradient(135deg,#ff7a18,#d63b3b);color:#fff;border-color:#ffb36b;font-weight:800;letter-spacing:.06em}
+  .nuevos{max-width:1200px;margin:6px auto 4px;padding:16px 0 8px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:radial-gradient(ellipse at top,#3a1a0e66 0%,transparent 70%)}
+  .nuevos h2{font-family:"Cormorant Garamond",serif;color:var(--gold2);font-size:clamp(1.6rem,5vw,2.2rem);text-align:center;letter-spacing:.06em;line-height:1.1}
+  .nuevos p{text-align:center;color:var(--muted);font-size:.85rem;margin:2px 0 12px}
+  .nv-row{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(200px,230px);gap:14px;overflow-x:auto;padding:4px 20px 10px;scroll-snap-type:x mandatory;scrollbar-width:thin}
+  .nv-row .card{scroll-snap-align:start;border-color:#c9a45c66}
+  .nv-row::-webkit-scrollbar{height:6px}.nv-row::-webkit-scrollbar-thumb{background:#c9a45c55;border-radius:9px}
+  @media(max-width:600px){.nv-row{grid-auto-columns:46%;gap:10px;padding:4px 12px 10px}}
   .chip.hot{border-color:#d63b3b;color:#ff8a8a}.chip.hot.on{background:#3a1414;color:#ffb3b3}
   .chip.xmas{border-color:var(--gold);color:var(--gold2)}.chip.xmas.on{background:var(--gold);color:#1a1209}
   .xmas-soon{grid-column:1/-1;text-align:center;padding:50px 20px;border:2px dashed var(--gold);border-radius:20px;background:radial-gradient(circle at top,#2a2114,#14110d 70%);display:flex;flex-direction:column;gap:8px;align-items:center}
@@ -290,6 +298,11 @@
     </a>
   </div>
   <div id="shopBody">
+    <section class="nuevos" id="nuevos" hidden>
+      <h2>NUEVOS INGRESOS 🔥</h2>
+      <p>Lo último que llegó · deslizá para ver más</p>
+      <div class="nv-row" id="nvRow"></div>
+    </section>
     <div class="secs" id="secs"></div>
     <div class="controls">
       <input id="search" type="search" placeholder="Buscar perfume o marca…">
@@ -775,6 +788,10 @@ const toNum = v => Number(String(v).replace(/[^\d,.-]/g,"").replace(/\./g,"").re
 const byName = (a,b) => String(a||"").localeCompare(String(b||""),"es",{sensitivity:"base"});
 const inStock = p => !/^(no|0|false|agotado|sin stock)$/i.test(String(p.stock ?? "si").trim());
 
+/* NUEVOS INGRESOS: un producto es "nuevo" durante NUEVO_DIAS desde su fecha nuevo_desde (la pone sola la base al cargarlo, o el admin). */
+const NUEVO_DIAS = 30;
+function nuevoDesde(p){ const t = Date.parse(p.nuevo_desde||""); return t && Date.now()-t < NUEVO_DIAS*864e5 && t < Date.now()+864e5 ? t : 0 }
+
 async function load(){
   let rows = CATALOGO;
   if(CONFIG.SUPABASE_URL && CONFIG.SUPABASE_KEY){
@@ -793,7 +810,7 @@ async function load(){
     }catch(e){ console.error("No se pudo leer la planilla", e) }
   }
   const prep = (list, pre) => list.filter(p=>p.nombre).map((p,i)=>{ const precioN=toNum(p.precio), antesN=toNum(p.precio_antes);
-      return {...p, id:pre+(p.id||String(i+1)), precioN, antesN: antesN>precioN && precioN>0 ? antesN : 0, disponible:inStock(p)} })
+      return {...p, id:pre+(p.id||String(i+1)), precioN, antesN: antesN>precioN && precioN>0 ? antesN : 0, disponible:inStock(p), nuevoT:nuevoDesde(p)} })
     .sort((a,b)=>byName(a.marca,b.marca)||byName(a.nombre,b.nombre));
   const cat = p => (p.catalogo||"mayorista").toLowerCase();
   porCatalogo.mayorista = prep(rows.filter(p=>cat(p)==="mayorista"), "");
@@ -891,22 +908,12 @@ function renderChips(){
   $("#chips").innerHTML = cats.map(c=>`<button class="chip ${c===filter?"on":""} ${c==="Ofertas"?"hot":""} ${c==="Navidad"?"xmas":""}" data-c="${esc(c)}">${c==="Ofertas"?"🔥 Ofertas":c==="Navidad"?"🎁 Combos":esc(c)}</button>`).join("");
 }
 
-function render(){
-  const q = query.toLowerCase();
-  const esNavidad = p => /combo|navidad/i.test((p.categoria||"")+" "+(p.marca||""));
-  if(filter==="Ofertas" && !q && !products.some(p=>enSec(p) && p.antesN>0)){ $("#grid").innerHTML = `<div class="xmas-soon"><span>🔥</span><b>Ofertas</b><p>Próximamente</p><small>Estamos preparando ofertas especiales. ¡Muy pronto acá!</small></div>`; return }
-  if(filter==="Navidad" && !q){
-    const combos = products.filter(esNavidad);
-    if(!combos.length){ $("#grid").innerHTML = `<div class="xmas-soon"><span>🎁</span><b>Combos</b><p>Próximamente</p><small>Estamos armando combos especiales. ¡Muy pronto acá!</small></div>`; return }
-  }
-  const list = products.filter(p => (q || enSec(p) || (filter==="Navidad" && esNavidad(p))) && (filter==="Todos"||filter==="Navidad"&&esNavidad(p)||(filter==="Ofertas"?p.antesN>0:p.marca===filter)) &&
-    (!q || (p.nombre+" "+(p.marca||"")).toLowerCase().includes(q)));
-  let last = "";
-  $("#grid").innerHTML = list.length ? list.map(p=>(p.marca!==last ? `<h2 class="group">${esc(last=p.marca)}</h2>` : "") + `
+function cardHTML(p){ return `
     <article class="card">
       <div class="img" data-open="${esc(p.id)}">
         ${p.imagen?`<img src="${esc(p.imagen)}" alt="${esc(p.nombre)}" loading="lazy">`:bottle(p)}
         ${p.disponible ? (p.ml?`<span class="badge">${esc(p.ml)} ml</span>`:"") : `<span class="badge out">Sin stock</span>`}
+        ${p.nuevoT ? `<span class="badge new">NUEVO</span>` : ""}
         ${p.antesN ? `<span class="badge sale">OFERTA -${Math.round((1-P(p)/PA(p))*100)}%</span>` : ""}
       </div>
       <div class="body">
@@ -919,7 +926,25 @@ function render(){
           : cart[p.id] ? `<div class="step"><button data-dec="${esc(p.id)}" aria-label="Quitar uno">−</button><span>${cart[p.id]}<small> en el carrito</small></span><button data-inc="${esc(p.id)}" aria-label="Agregar uno">+</button></div>`
           : `<button class="add" data-id="${esc(p.id)}">Agregar al carrito</button>`}
       </div>
-    </article>`).join("") : `<p class="empty">No encontramos perfumes con esa búsqueda.</p>`;
+    </article>` }
+function renderNuevos(){
+  const nv = products.filter(p=>p.nuevoT).sort((a,b)=>b.nuevoT-a.nuevoT||byName(a.marca,b.marca)||byName(a.nombre,b.nombre));
+  $("#nuevos").hidden = !nv.length || !!query;
+  $("#nvRow").innerHTML = nv.map(cardHTML).join("");
+}
+function render(){
+  renderNuevos();
+  const q = query.toLowerCase();
+  const esNavidad = p => /combo|navidad/i.test((p.categoria||"")+" "+(p.marca||""));
+  if(filter==="Ofertas" && !q && !products.some(p=>enSec(p) && p.antesN>0)){ $("#grid").innerHTML = `<div class="xmas-soon"><span>🔥</span><b>Ofertas</b><p>Próximamente</p><small>Estamos preparando ofertas especiales. ¡Muy pronto acá!</small></div>`; return }
+  if(filter==="Navidad" && !q){
+    const combos = products.filter(esNavidad);
+    if(!combos.length){ $("#grid").innerHTML = `<div class="xmas-soon"><span>🎁</span><b>Combos</b><p>Próximamente</p><small>Estamos armando combos especiales. ¡Muy pronto acá!</small></div>`; return }
+  }
+  const list = products.filter(p => (q || enSec(p) || (filter==="Navidad" && esNavidad(p))) && (filter==="Todos"||filter==="Navidad"&&esNavidad(p)||(filter==="Ofertas"?p.antesN>0:p.marca===filter)) &&
+    (!q || (p.nombre+" "+(p.marca||"")).toLowerCase().includes(q)));
+  let last = "";
+  $("#grid").innerHTML = list.length ? list.map(p=>(p.marca!==last ? `<h2 class="group">${esc(last=p.marca)}</h2>` : "") + cardHTML(p)).join("") : `<p class="empty">No encontramos perfumes con esa búsqueda.</p>`;
 }
 
 function save(){ try{ localStorage.setItem(MODE==="minorista"?"pl_cart_min":"pl_cart", JSON.stringify(cart)) }catch(e){}; render(); renderDet() }
