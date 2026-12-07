@@ -1158,5 +1158,32 @@ if(CONFIG.SUPABASE_URL || CONFIG.SHEET_CSV_URL){
 }
 </script>
 <script src="quiz.js"></script>
+<script>
+/* Barra de marcas: avanza sola despacito cuando nadie la toca */
+(function(){
+  const bar=document.getElementById("chips"); if(!bar) return;
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const VEL=22;            // píxeles por segundo
+  const ESPERA=4000;       // ms quieta después de que la tocan
+  let pausaHasta=performance.now()+1500, dir=1, pos=null, last=performance.now(), esperaFin=0;
+  const tocar=()=>{pausaHasta=performance.now()+ESPERA; pos=null;};
+  ["pointerdown","touchstart","wheel","mousedown","keydown"].forEach(e=>bar.addEventListener(e,tocar,{passive:true}));
+  bar.addEventListener("mouseenter",()=>{pausaHasta=Infinity;});
+  bar.addEventListener("mouseleave",()=>{pausaHasta=performance.now()+1500; pos=null;});
+  function paso(t){
+    const dt=Math.min(.1,(t-last)/1000); last=t;
+    const max=bar.scrollWidth-bar.clientWidth;
+    if(max>4 && bar.offsetParent && t>pausaHasta && t>esperaFin){
+      if(pos===null) pos=bar.scrollLeft;
+      pos+=dir*VEL*dt;
+      if(pos>=max){pos=max;dir=-1;esperaFin=t+1800;}
+      else if(pos<=0){pos=0;dir=1;esperaFin=t+1800;}
+      bar.scrollLeft=pos;
+    } else if(max<=4){ pos=null; }
+    requestAnimationFrame(paso);
+  }
+  requestAnimationFrame(paso);
+})();
+</script>
 </body>
 </html>
