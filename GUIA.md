@@ -42,6 +42,6 @@ ni tu contraseña.** Yo las pongo en `config.js`.
 - Minorista: correo a sucursal $6.000, a domicilio $10.000
 
 ## Nuevos ingresos 🔥
-- Cada perfume que cargues desde el admin aparece solo en "NUEVOS INGRESOS 🔥" durante 30 días (y también en su marca).
+- Cada perfume que cargues desde el admin aparece solo en el botón "🔥 Nuevos ingresos" (junto a Ofertas y Combos) durante 30 días, y también en su marca.
 - En cada perfume del admin está la casilla "🔥 Nuevo ingreso" para ponerlo o sacarlo a mano.
 - Si no hay ninguno nuevo, la sección no se muestra.
