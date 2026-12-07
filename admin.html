@@ -540,7 +540,11 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
     const file = e.target.files[0]; if(!file || !photoTarget) return;
     const id = photoTarget, tag = document.querySelector(`[data-saved="${id}"]`);
     if(tag) tag.textContent = "Subiendo foto…";
-    try{ const url = await upload(file); await save(id, {imagen:url}); render() }
+    try{ const url = await upload(file); await save(id, {imagen:url});
+      /* si es del Mayorista y su copia del Minorista no tiene foto, le pone la misma */
+      const it = items.find(i=>i.id==id);
+      if(CAT==="mayorista" && it){ const tw = all.find(i=>catOf(i)==="minorista" && key(i)===key(it) && !i.imagen); if(tw){ await sb.from("productos").update({imagen:url}).eq("id", tw.id); tw.imagen = url } }
+      render() }
     catch(err){ if(tag){ tag.textContent="No se pudo subir"; tag.classList.add("err") } }
   });
 
@@ -548,7 +552,7 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
   $("#fMarca").addEventListener("change", render);
   $("#fEstado").addEventListener("change", render);
 
-  $("#addBtn").onclick = ()=>{ $("#newTitle").textContent = "Nuevo perfume · " + CAT; $("#newForm").reset(); $("#newMsg").textContent=""; $("#newDlg").showModal() };
+  $("#addBtn").onclick = ()=>{ $("#newTitle").textContent = "Nuevo perfume · " + CAT + (CAT==="mayorista" ? ` (se copia al Minorista con +${fmt(RECARGO)})` : ""); $("#newForm").reset(); $("#newMsg").textContent=""; $("#newDlg").showModal() };
   $("#cancelNew").onclick = ()=> $("#newDlg").close();
   $("#newForm").addEventListener("submit", async e=>{
     e.preventDefault();
@@ -562,6 +566,17 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
       if(file && file.size) row.imagen = await upload(file);
       const { error } = await sb.from("productos").insert(row);
       if(error) throw error;
+      /* Mayorista -> también al Minorista: precio (sin oferta) + RECARGO, misma foto/stock/descripción, también como nuevo ingreso */
+      let aviso = "";
+      if(CAT==="mayorista" && hasCatCol && SEC_MIN.includes(secName(row))){
+        const ya = all.some(i=>catOf(i)==="minorista" && key(i)===key(row));
+        if(!ya){
+          const base = Math.max(row.precio, row.precio_antes||0);
+          const { error:e2 } = await sb.from("productos").insert({ ...row, catalogo:"minorista", precio: base ? base + RECARGO : 0, precio_antes:0 });
+          aviso = e2 ? "Se guardó en Mayorista, pero no se pudo copiar al Minorista: " + e2.message : "";
+        }
+      }
+      if(aviso){ $("#newMsg").textContent = aviso; loadItems(); $("#saveNew").disabled = false; return }
       $("#newDlg").close(); loadItems();
     }catch(err){ $("#newMsg").textContent = "No se pudo guardar: " + (err.message||err) }
     $("#saveNew").disabled = false;
