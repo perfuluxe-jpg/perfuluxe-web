@@ -313,7 +313,7 @@
   </div>
 </section>
 
-<footer>© <span id="year"></span> Perfu Luxe · Precios actualizados al momento · Pedidos por WhatsApp</footer>
+<footer>© 2024 Perfu Luxe · Precios actualizados al momento · Pedidos por WhatsApp</footer>
 
 <dialog id="det" aria-label="Detalle del perfume"></dialog>
 <div class="overlay" id="overlay"></div>
@@ -1104,7 +1104,6 @@ document.addEventListener("click", e=>{ if(e.target.id==="keepShopping") openCar
 $("#sendWa").addEventListener("click", onSend);
 ["#cName","#cAddress","#mAddr","#cNotes",...SHIP_FIELDS].forEach(sel=>$(sel).addEventListener("input", e=>{ e.target.classList.remove("bad"); if(!document.querySelector(".a-foot .bad") && /Completá|Poné/.test($("#minWarn").textContent)) $("#minWarn").hidden = true; updateWaLink() }));
 $("#cDelivery").addEventListener("change", updateShip);
-$("#year").textContent = new Date().getFullYear();
 $("#talkBtn").href = `https://api.whatsapp.com/send/?phone=${CONFIG.WHATSAPP}&text=${encodeURIComponent("¡Hola PERFU LUXE! Quiero hacer una consulta.")}`;
 /* Canal de WhatsApp: botones en inicio, catálogo y después de enviar el pedido */
 if(CONFIG.CANAL_WHATSAPP){
