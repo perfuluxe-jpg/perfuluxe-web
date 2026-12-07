@@ -142,6 +142,15 @@
     .rline .qty,.rline .pu,.rline .sub{grid-column:1/-1}
     .rline .sub{text-align:left}
   }
+  .choice.moto{border-color:#5a6f8a;background:linear-gradient(135deg,#161b24,#0f1218)}
+  .choice.moto b{font-size:1.7rem}
+  .mgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start}
+  .mform{display:flex;flex-direction:column;gap:10px}
+  .mform label{display:flex;flex-direction:column;gap:3px;font-size:.8rem;color:var(--muted)}
+  .mbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .mtot{font-size:1.3rem!important;font-weight:700;color:var(--gold2)}
+  .mprev{background:#fff;color:#111;border-radius:6px;padding:14px;max-width:380px;margin:auto}
+  @media(max-width:700px){.mgrid{grid-template-columns:1fr}}
   #printArea{display:none}
   @page{size:A4;margin:12mm}
   @media print{
@@ -175,6 +184,17 @@
   .rp-obs{border:1.2pt solid #111;border-radius:4px;padding:8px 12px;margin-top:8px;min-height:44px}
   .rp-firma{margin-top:auto;padding-top:40px;display:grid;grid-template-columns:repeat(3,1fr);gap:24px;text-align:center;font-size:9pt}
   .rp-firma div{border-top:1pt solid #111;padding-top:4px}
+  .mr{font-family:Inter,Arial,sans-serif;color:#111;border:1.2pt solid #111;border-radius:4px;width:100mm;padding:4mm 5mm;font-size:11pt;line-height:1.35;page-break-inside:avoid}
+  .mprev .mr{width:auto}
+  .mr-top{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:1pt solid #111;padding-bottom:2mm;margin-bottom:2.5mm}
+  .mr-top b{font-family:"Cormorant Garamond",Georgia,serif;font-size:17pt;letter-spacing:.08em;line-height:1}
+  .mr-top small{font-size:7.5pt;letter-spacing:.12em;text-align:right;line-height:1.2}
+  .mr-f{margin:1.5mm 0}
+  .mr-f span{display:block;font-size:7.5pt;letter-spacing:.1em;color:#555;text-transform:uppercase}
+  .mr-f b{font-size:12pt;word-break:break-word;white-space:pre-line}
+  .mr-tot{display:flex;justify-content:space-between;align-items:center;border-top:1pt solid #111;margin-top:2.5mm;padding-top:2mm;font-size:15pt;font-weight:700}
+  .mr-pie{font-size:7.5pt;color:#555;margin-top:2mm;display:flex;justify-content:space-between}
+  .mr-wrap{display:flex;flex-direction:column;gap:6mm}
   .rp-pie{text-align:center;font-size:8pt;color:#555;margin-top:10px}
   @media(max-width:700px){
     .fields{grid-template-columns:1fr 1fr}
@@ -217,6 +237,7 @@
     <button class="choice may" data-cat="mayorista"><small>CATÁLOGO</small><b>MAYORISTA</b><span id="cntMay">Pedido mínimo 3 perfumes</span><em>Entrar →</em></button>
     <button class="choice min" data-cat="minorista"><small>CATÁLOGO</small><b>MINORISTA</b><span id="cntMin">Desde 1 perfume</span><em>Entrar →</em></button>
     <button class="choice rem" data-cat="remito"><small>VENTA EN EL LOCAL</small><b>REMITO / PEDIDO</b><span>Armá el pedido de un cliente y imprimilo en A4</span><em>Entrar →</em></button>
+    <button class="choice moto" data-cat="moto"><small>ENVÍOS</small><b>REMITO MOTOMENSAJERÍA</b><span>Nombre, celular, dirección y total. Copiar o imprimir chiquito</span><em>Entrar →</em></button>
   </section>
 
   <section id="app" hidden>
@@ -288,6 +309,29 @@
       <div class="rhist" id="rHist"><span class="rhint">Cargando…</span></div>
     </div>
   </section>
+  <section id="moto" hidden>
+    <div class="cathead"><h1>Remito motomensajería</h1><button class="btn ghost" id="backPick3">← Volver</button></div>
+    <div class="mgrid">
+      <div class="rcard mform">
+        <label>Nombre y apellido *<input id="mNombre" autocomplete="off"></label>
+        <label>Celular *<input id="mTel" inputmode="tel" autocomplete="off" placeholder="11 2345-6789"></label>
+        <label>Dirección *<textarea id="mDir" rows="3" placeholder="Calle, número, piso/depto, localidad, entre calles…"></textarea></label>
+        <label>Total a cobrar ($)<input id="mTot" class="mtot" inputmode="numeric" autocomplete="off" placeholder="0"></label>
+        <div class="mbtns">
+          <button class="btn ghost" id="mCopy">📋 Copiar detalle</button>
+          <button class="btn" id="mPrint">🖨️ Imprimir</button>
+        </div>
+        <label class="stock" style="flex-direction:row;align-items:center;gap:8px;font-size:.9rem"><input type="checkbox" id="mDos" style="width:auto"> Imprimir 2 copias (una para la moto y otra para vos)</label>
+        <div class="msg" id="mMsg"></div>
+        <textarea id="mCopyTxt" rows="6" readonly hidden style="font-size:.9rem;line-height:1.4"></textarea>
+        <button class="btn danger" id="mClear" style="align-self:flex-start;min-height:38px;padding:6px 14px">Borrar todo y empezar otro</button>
+      </div>
+      <div class="rcard">
+        <h3>Así queda</h3>
+        <div class="mprev" id="mPrev"></div>
+      </div>
+    </div>
+  </section>
 
 </main>
 <div id="printArea"></div>
@@ -338,7 +382,7 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
     const { data:{ session } } = await sb.auth.getSession();
     try{ if(session) localStorage.setItem("pl_admin","1") }catch(e){}
     $("#login").hidden = !!session; $("#logout").hidden = !session;
-    if(session) route(); else { $("#app").hidden = true; $("#pick").hidden = true; $("#remito").hidden = true }
+    if(session) route(); else { $("#app").hidden = true; $("#pick").hidden = true; $("#remito").hidden = true; $("#moto").hidden = true }
   }
 
   $("#login").addEventListener("submit", async e=>{
@@ -365,7 +409,8 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
   /* Pantalla de entrada: elegir catálogo (#mayorista / #minorista en la dirección) */
   async function route(){
     const h = location.hash.replace("#","");
-    $("#remito").hidden = true;
+    $("#remito").hidden = true; $("#moto").hidden = true;
+    if(h==="moto"){ $("#pick").hidden = true; $("#app").hidden = true; $("#moto").hidden = false; motoInit(); window.scrollTo(0,0); return }
     if(h==="remito"){ $("#pick").hidden = true; $("#app").hidden = true; $("#remito").hidden = false; remitoInit(); window.scrollTo(0,0); return }
     if(h==="mayorista" || h==="minorista"){
       CAT = h; $("#pick").hidden = true; $("#app").hidden = false;
@@ -853,6 +898,69 @@ grant usage, select on sequence public.remitos_numero_seq to authenticated;`;
     $("#rHist").innerHTML = R.hist.map((r,i)=>`<div><span><b>${nro(r.numero)}</b> · ${hoy(r.creado)} · ${esc(r.cliente)} · ${fmt(r.total)}${r.local?' <small class="rhint">(en este dispositivo)</small>':""}</span>
       <span style="display:flex;gap:6px"><button class="btn" data-redit="${i}">Editar</button><button class="btn ghost" data-rver="${i}">Reimprimir</button><button class="btn ghost" data-rcopy="${i}">Copiar</button><button class="btn danger" data-rdel="${i}">Borrar</button></span></div>`).join("")
       || `<span class="rhint">Todavía no hay remitos.</span>`;
+  }
+
+  /* ================= REMITO MOTOMENSAJERÍA (mini) ================= */
+  const MK = "pl_moto_borrador";
+  const mNum = v => Number(String(v||"").replace(/[^\d]/g,"")) || 0;
+  const mDatos = () => ({ nombre:$("#mNombre").value.trim(), tel:$("#mTel").value.trim(), dir:$("#mDir").value.trim(), total:mNum($("#mTot").value) });
+  function mSlip(d){
+    return `<div class="mr">
+      <div class="mr-top"><b>PERFU LUXE</b><small>ENVÍO<br>MOTOMENSAJERÍA</small></div>
+      <div class="mr-f"><span>Nombre</span><b>${esc(d.nombre)||"&nbsp;"}</b></div>
+      <div class="mr-f"><span>Celular</span><b>${esc(d.tel)||"&nbsp;"}</b></div>
+      <div class="mr-f"><span>Dirección</span><b>${esc(d.dir)||"&nbsp;"}</b></div>
+      <div class="mr-tot"><span>TOTAL</span><span>$ ${fmtN(d.total)}</span></div>
+      <div class="mr-pie"><span>${hoy()}</span><span>Perfu Luxe · WhatsApp ${esc(String(C.WHATSAPP||"").replace(/^549(\d{2})(\d{4})(\d{4})$/,"$1 $2-$3"))}</span></div>
+    </div>`;
+  }
+  function mTexto(d){
+    return [`🏍️ *ENVÍO PERFU LUXE*`, ``, `👤 Nombre: ${d.nombre}`, `📱 Celular: ${d.tel}`, `📍 Dirección: ${d.dir.replace(/\s*\n\s*/g, ", ")}`, `💰 *Total: $ ${fmtN(d.total)}*`].join("\n");
+  }
+  function mRender(){
+    const d = mDatos();
+    $("#mPrev").innerHTML = mSlip(d);
+    try{ localStorage.setItem(MK, JSON.stringify(d)) }catch(e){}
+  }
+  function mValida(){
+    const d = mDatos(), falta = [!d.nombre&&"nombre", !d.tel&&"celular", !d.dir&&"dirección"].filter(Boolean);
+    $("#mMsg").style.color = "var(--red)";
+    $("#mMsg").textContent = falta.length ? "Falta completar: " + falta.join(", ") + "." : "";
+    return falta.length ? null : d;
+  }
+  let motoListo = false;
+  function motoInit(){
+    if(!motoListo){
+      motoListo = true;
+      try{ const b = JSON.parse(localStorage.getItem(MK)||"null"); if(b){ $("#mNombre").value=b.nombre||""; $("#mTel").value=b.tel||""; $("#mDir").value=b.dir||""; $("#mTot").value=b.total?fmtN(b.total):"" } }catch(e){}
+      ["#mNombre","#mTel","#mDir"].forEach(s=>$(s).addEventListener("input", mRender));
+      $("#mTot").addEventListener("input", e=>{ const n = mNum(e.target.value); e.target.value = n ? fmtN(n) : ""; mRender() });
+      $("#backPick3").onclick = ()=>{ location.hash = "" };
+      $("#mClear").onclick = ()=>{ ["#mNombre","#mTel","#mDir","#mTot"].forEach(s=>$(s).value=""); $("#mCopyTxt").hidden = true; $("#mMsg").textContent = ""; mRender(); $("#mNombre").focus() };
+      $("#mCopy").onclick = async ()=>{
+        const d = mValida(); if(!d) return;
+        const txt = mTexto(d), t = $("#mCopyTxt"); t.value = txt;
+        let ok = false;
+        try{ await navigator.clipboard.writeText(txt); ok = true }catch(e){
+          try{ t.hidden = false; t.focus(); t.select(); t.setSelectionRange(0, txt.length); ok = document.execCommand("copy") }catch(e2){} }
+        t.hidden = ok;
+        $("#mMsg").style.color = ok ? "var(--ok)" : "var(--gold2)";
+        $("#mMsg").textContent = ok ? "Copiado ✓ Pegalo en el WhatsApp de la moto." : "Copiá el texto de abajo y pegalo en WhatsApp.";
+        $("#mCopy").textContent = ok ? "Copiado ✓" : "📋 Copiar detalle";
+        setTimeout(()=>{ $("#mCopy").textContent = "📋 Copiar detalle" }, 2500);
+      };
+      $("#mCopyTxt").addEventListener("focus", e=>e.target.select());
+      $("#mPrint").onclick = ()=>{
+        const d = mValida(); if(!d) return;
+        const pa = $("#printArea");
+        pa.innerHTML = `<div class="mr-wrap">${mSlip(d)}${$("#mDos").checked ? mSlip(d) : ""}</div>`;
+        const st = document.createElement("style"); st.id = "mPage"; st.textContent = "@page{size:A4;margin:8mm}"; document.head.appendChild(st);
+        const fin = ()=>{ st.remove(); window.removeEventListener("afterprint", fin) };
+        window.addEventListener("afterprint", fin);
+        setTimeout(()=>window.print(), 100);
+      };
+    }
+    mRender();
   }
 
   /* ================= CONTADOR DE VISITAS ================= */
