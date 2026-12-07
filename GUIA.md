@@ -41,7 +41,7 @@ ni tu contraseña.** Yo las pongo en `config.js`.
 - Mayorista: correo a sucursal $18.000, a domicilio $23.000
 - Minorista: correo a sucursal $6.000, a domicilio $10.000
 
-## Nuevos ingresos 🔥
-- Cada perfume que cargues desde el admin aparece solo en el botón "🔥 Nuevos ingresos" (junto a Ofertas y Combos) durante 30 días, y también en su marca.
-- En cada perfume del admin está la casilla "🔥 Nuevo ingreso" para ponerlo o sacarlo a mano.
+## Nuevos ingresos ✨
+- Cada perfume que cargues desde el admin aparece solo en el botón "✨ Nuevos ingresos" (junto a Ofertas y Combos) durante 30 días, y también en su marca.
+- En cada perfume del admin está la casilla "✨ Nuevo ingreso" para ponerlo o sacarlo a mano.
 - Si no hay ninguno nuevo, la sección no se muestra.

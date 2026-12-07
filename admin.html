@@ -258,7 +258,7 @@
     <div class="tools">
       <input id="q" type="search" placeholder="Buscar perfume…">
       <select id="fMarca"><option value="">Todas las marcas</option></select>
-      <select id="fEstado"><option value="">Todos</option><option value="con">Con stock</option><option value="sin">Sin stock</option><option value="oferta">En oferta</option><option value="sinprecio">Sin precio</option><option value="nuevo">🔥 Nuevos ingresos</option><option value="s:Perfumes">Sección: Perfumes</option><option value="s:Cuidado personal">Sección: Cuidado personal</option><option value="s:Decants" class="only-may">Sección: Decants</option></select>
+      <select id="fEstado"><option value="">Todos</option><option value="con">Con stock</option><option value="sin">Sin stock</option><option value="oferta">En oferta</option><option value="sinprecio">Sin precio</option><option value="nuevo">✨ Nuevos ingresos</option><option value="s:Perfumes">Sección: Perfumes</option><option value="s:Cuidado personal">Sección: Cuidado personal</option><option value="s:Decants" class="only-may">Sección: Decants</option></select>
       <button class="btn" id="addBtn">+ Agregar perfume</button>
     </div>
     <div class="sync" id="sync" hidden></div>
@@ -481,7 +481,7 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
             <button type="button" class="btn ghost copyAro" data-copy="${i.id}">Copiar esta lista a los demás decants ${/alta gama/i.test(i.nombre)?"Alta Gama":"comunes"}</button></label>` : ""}
           <div class="actions">
             <label class="stock"><input type="checkbox" data-f="stock" ${i.stock?"checked":""}> Hay stock</label>
-            ${hasNuevoCol ? `<label class="stock nuevo"><input type="checkbox" data-f="nuevo" ${nuevoHasta(i)?"checked":""}> 🔥 Nuevo ingreso${nuevoHasta(i)?` <small>hasta el ${nuevoHasta(i).toLocaleDateString("es-AR",{day:"numeric",month:"numeric"})}</small>`:""}</label>` : ""}
+            ${hasNuevoCol ? `<label class="stock nuevo"><input type="checkbox" data-f="nuevo" ${nuevoHasta(i)?"checked":""}> ✨ Nuevo ingreso${nuevoHasta(i)?` <small>hasta el ${nuevoHasta(i).toLocaleDateString("es-AR",{day:"numeric",month:"numeric"})}</small>`:""}</label>` : ""}
             <span class="saved" data-saved="${i.id}"></span>
             <button class="btn danger" data-del="${i.id}">Borrar</button>
           </div>
