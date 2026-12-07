@@ -148,6 +148,19 @@
   .mform{display:flex;flex-direction:column;gap:10px}
   .mform label{display:flex;flex-direction:column;gap:3px;font-size:.8rem;color:var(--muted)}
   .mbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .mlist{display:flex;flex-direction:column;gap:6px}
+  .mlist h4{font-size:.85rem;color:var(--gold2);font-weight:600;letter-spacing:.04em}
+  .mlist div{display:flex;gap:8px;align-items:center;justify-content:space-between;background:#120f0c;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:.88rem}
+  .mlist div span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .mlist div small{color:var(--muted)}
+  .mlist .btn{min-height:34px;padding:4px 10px;font-size:.8rem}
+  @media(max-width:700px){.mlist div{flex-wrap:wrap}.mlist div span{white-space:normal}}
+  .mhoja{display:grid;grid-template-columns:1fr 1fr;border-top:1pt dashed #777;border-left:1pt dashed #777}
+  .mhoja > div{border-right:1pt dashed #777;border-bottom:1pt dashed #777;padding:2.5mm;page-break-inside:avoid;break-inside:avoid}
+  .mhoja .mr{width:auto;padding:3mm 4mm}
+  .mhoja .mr-f{margin:.8mm 0}
+  .mhoja .mr-top{margin-bottom:1.5mm}
+  .mhoja .mr-tot{margin-top:1.5mm;padding-top:1.5mm}
   .mtot{font-size:1.3rem!important;font-weight:700;color:var(--gold2)}
   .mprev{background:#fff;color:#111;border-radius:6px;padding:14px;max-width:380px;margin:auto}
   @media(max-width:700px){.mgrid{grid-template-columns:1fr}}
@@ -194,7 +207,6 @@
   .mr-f b{font-size:12pt;word-break:break-word;white-space:pre-line}
   .mr-tot{display:flex;justify-content:space-between;align-items:center;border-top:1pt solid #111;margin-top:2.5mm;padding-top:2mm;font-size:15pt;font-weight:700}
   .mr-pie{font-size:7.5pt;color:#555;margin-top:2mm;display:flex;justify-content:space-between}
-  .mr-wrap{display:flex;flex-direction:column;gap:6mm}
   .rp-pie{text-align:center;font-size:8pt;color:#555;margin-top:10px}
   @media(max-width:700px){
     .fields{grid-template-columns:1fr 1fr}
@@ -317,17 +329,19 @@
         <label>Celular *<input id="mTel" inputmode="tel" autocomplete="off" placeholder="11 2345-6789"></label>
         <label>Dirección *<textarea id="mDir" rows="3" placeholder="Calle, número, piso/depto, localidad, entre calles…"></textarea></label>
         <label>Total a cobrar ($)<input id="mTot" class="mtot" inputmode="numeric" autocomplete="off" placeholder="0"></label>
+        <button class="btn ghost" id="mAdd">➕ Agregar otro pedido a la hoja</button>
+        <div class="mlist" id="mList" hidden></div>
         <div class="mbtns">
           <button class="btn ghost" id="mCopy">📋 Copiar detalle</button>
           <button class="btn" id="mPrint">🖨️ Imprimir</button>
         </div>
-        <label class="stock" style="flex-direction:row;align-items:center;gap:8px;font-size:.9rem"><input type="checkbox" id="mDos" style="width:auto"> Imprimir 2 copias (una para la moto y otra para vos)</label>
+        <label class="stock" style="flex-direction:row;align-items:center;gap:8px;font-size:.9rem"><input type="checkbox" id="mDos" style="width:auto"> Imprimir 2 copias de cada uno (una para la moto y otra para vos)</label>
         <div class="msg" id="mMsg"></div>
         <textarea id="mCopyTxt" rows="6" readonly hidden style="font-size:.9rem;line-height:1.4"></textarea>
-        <button class="btn danger" id="mClear" style="align-self:flex-start;min-height:38px;padding:6px 14px">Borrar todo y empezar otro</button>
+        <button class="btn danger" id="mClear" style="align-self:flex-start;min-height:38px;padding:6px 14px">Borrar todo y empezar hoja nueva</button>
       </div>
       <div class="rcard">
-        <h3>Así queda</h3>
+        <h3 id="mPrevT">Así queda</h3>
         <div class="mprev" id="mPrev"></div>
       </div>
     </div>
@@ -917,10 +931,35 @@ grant usage, select on sequence public.remitos_numero_seq to authenticated;`;
   function mTexto(d){
     return [`🏍️ *ENVÍO PERFU LUXE*`, ``, `👤 Nombre: ${d.nombre}`, `📱 Celular: ${d.tel}`, `📍 Dirección: ${d.dir.replace(/\s*\n\s*/g, ", ")}`, `💰 *Total: $ ${fmtN(d.total)}*`].join("\n");
   }
+  const MLK = "pl_moto_hoja";
+  let mHoja = []; try{ mHoja = JSON.parse(localStorage.getItem(MLK)||"[]") }catch(e){}
+  const mGuardaHoja = () => { try{ localStorage.setItem(MLK, JSON.stringify(mHoja)) }catch(e){} };
+  const mLleno = d => d.nombre || d.tel || d.dir || d.total;
+  function mLista(){
+    $("#mList").hidden = !mHoja.length;
+    $("#mList").innerHTML = `<h4>Ya en la hoja (${mHoja.length})</h4>` + mHoja.map((d,i)=>`<div><span><b>${i+1}. ${esc(d.nombre)}</b> · $ ${fmtN(d.total)}<br><small>${esc(d.dir.replace(/\s*\n\s*/g,", "))}</small></span>
+      <span style="display:flex;gap:6px;flex:none"><button class="btn ghost" data-medit="${i}">Editar</button><button class="btn ghost" data-mcopy="${i}">Copiar</button><button class="btn danger" data-mdel="${i}">Quitar</button></span></div>`).join("");
+    const n = mHoja.length + (mLleno(mDatos()) ? 1 : 0);
+    $("#mPrevT").textContent = n > 1 ? `Así queda (${n} pedidos en la hoja)` : "Así queda";
+    $("#mPrint").textContent = n > 1 ? `🖨️ Imprimir los ${n}` : "🖨️ Imprimir";
+    $("#mCopy").textContent = n > 1 ? `📋 Copiar los ${n}` : "📋 Copiar detalle";
+  }
   function mRender(){
     const d = mDatos();
     $("#mPrev").innerHTML = mSlip(d);
     try{ localStorage.setItem(MK, JSON.stringify(d)) }catch(e){}
+    mLista();
+  }
+  function mLimpiaForm(){ ["#mNombre","#mTel","#mDir","#mTot"].forEach(s=>$(s).value=""); $("#mCopyTxt").hidden = true; mRender() }
+  async function mCopiar(txt, btn, label){
+    const t = $("#mCopyTxt"); t.value = txt;
+    let ok = false;
+    try{ await navigator.clipboard.writeText(txt); ok = true }catch(e){
+      try{ t.hidden = false; t.focus(); t.select(); t.setSelectionRange(0, txt.length); ok = document.execCommand("copy") }catch(e2){} }
+    t.hidden = ok;
+    $("#mMsg").style.color = ok ? "var(--ok)" : "var(--gold2)";
+    $("#mMsg").textContent = ok ? "Copiado ✓ Pegalo en el WhatsApp de la moto." : "Copiá el texto de abajo y pegalo en WhatsApp.";
+    if(btn){ btn.textContent = ok ? "Copiado ✓" : label; setTimeout(()=>{ btn.textContent = label }, 2500) }
   }
   function mValida(){
     const d = mDatos(), falta = [!d.nombre&&"nombre", !d.tel&&"celular", !d.dir&&"dirección"].filter(Boolean);
@@ -936,24 +975,46 @@ grant usage, select on sequence public.remitos_numero_seq to authenticated;`;
       ["#mNombre","#mTel","#mDir"].forEach(s=>$(s).addEventListener("input", mRender));
       $("#mTot").addEventListener("input", e=>{ const n = mNum(e.target.value); e.target.value = n ? fmtN(n) : ""; mRender() });
       $("#backPick3").onclick = ()=>{ location.hash = "" };
-      $("#mClear").onclick = ()=>{ ["#mNombre","#mTel","#mDir","#mTot"].forEach(s=>$(s).value=""); $("#mCopyTxt").hidden = true; $("#mMsg").textContent = ""; mRender(); $("#mNombre").focus() };
-      $("#mCopy").onclick = async ()=>{
+      $("#mClear").onclick = e=>{
+        const b = e.currentTarget;
+        if(mHoja.length && !b.classList.contains("sure")){ b.classList.add("sure"); b.textContent = "¿Seguro? Tocá de nuevo para borrar todo"; setTimeout(()=>{ b.classList.remove("sure"); b.textContent = "Borrar todo y empezar hoja nueva" }, 3000); return }
+        b.classList.remove("sure"); b.textContent = "Borrar todo y empezar hoja nueva";
+        mHoja = []; mGuardaHoja(); $("#mMsg").textContent = ""; mLimpiaForm(); $("#mNombre").focus() };
+      $("#mAdd").onclick = ()=>{
         const d = mValida(); if(!d) return;
-        const txt = mTexto(d), t = $("#mCopyTxt"); t.value = txt;
-        let ok = false;
-        try{ await navigator.clipboard.writeText(txt); ok = true }catch(e){
-          try{ t.hidden = false; t.focus(); t.select(); t.setSelectionRange(0, txt.length); ok = document.execCommand("copy") }catch(e2){} }
-        t.hidden = ok;
-        $("#mMsg").style.color = ok ? "var(--ok)" : "var(--gold2)";
-        $("#mMsg").textContent = ok ? "Copiado ✓ Pegalo en el WhatsApp de la moto." : "Copiá el texto de abajo y pegalo en WhatsApp.";
-        $("#mCopy").textContent = ok ? "Copiado ✓" : "📋 Copiar detalle";
-        setTimeout(()=>{ $("#mCopy").textContent = "📋 Copiar detalle" }, 2500);
+        mHoja.push(d); mGuardaHoja(); mLimpiaForm();
+        $("#mMsg").style.color = "var(--ok)"; $("#mMsg").textContent = `Pedido de ${d.nombre} agregado ✓ Cargá el siguiente.`;
+        $("#mNombre").focus();
+      };
+      $("#mList").onclick = e=>{
+        const b = e.target.closest("button"); if(!b) return;
+        if(b.dataset.mdel){ mHoja.splice(+b.dataset.mdel,1); mGuardaHoja(); mLista(); return }
+        if(b.dataset.mcopy){ mCopiar(mTexto(mHoja[+b.dataset.mcopy]), b, "Copiar"); return }
+        if(b.dataset.medit){
+          const cur = mDatos();
+          if(mLleno(cur)){ if(!mValida()) return; mHoja.push(cur) }
+          const [d] = mHoja.splice(+b.dataset.medit,1); mGuardaHoja();
+          $("#mNombre").value=d.nombre; $("#mTel").value=d.tel; $("#mDir").value=d.dir; $("#mTot").value=d.total?fmtN(d.total):"";
+          mRender(); $("#mMsg").style.color="var(--gold2)"; $("#mMsg").textContent = `Editando el pedido de ${d.nombre}. Tocá "Agregar" para volver a ponerlo en la hoja.`;
+          window.scrollTo(0,0);
+        }
+      };
+      $("#mCopy").onclick = async ()=>{
+        const cur = mDatos();
+        let lista;
+        if(mLleno(cur)){ const d = mValida(); if(!d) return; lista = [...mHoja, d] } else lista = mHoja;
+        if(!lista.length){ mValida(); return }
+        mCopiar(lista.map(mTexto).join("\n\n— — — — —\n\n"), $("#mCopy"), lista.length > 1 ? `📋 Copiar los ${lista.length}` : "📋 Copiar detalle");
       };
       $("#mCopyTxt").addEventListener("focus", e=>e.target.select());
       $("#mPrint").onclick = ()=>{
-        const d = mValida(); if(!d) return;
-        const pa = $("#printArea");
-        pa.innerHTML = `<div class="mr-wrap">${mSlip(d)}${$("#mDos").checked ? mSlip(d) : ""}</div>`;
+        const cur = mDatos();
+        let lista;
+        if(mLleno(cur)){ const d = mValida(); if(!d) return; lista = [...mHoja, d] } else lista = mHoja;
+        if(!lista.length){ mValida(); return }
+        const dos = $("#mDos").checked;
+        const celdas = lista.flatMap(d => dos ? [d,d] : [d]).map(d=>`<div>${mSlip(d)}</div>`).join("");
+        $("#printArea").innerHTML = `<div class="mhoja">${celdas}</div>`;
         const st = document.createElement("style"); st.id = "mPage"; st.textContent = "@page{size:A4;margin:8mm}"; document.head.appendChild(st);
         const fin = ()=>{ st.remove(); window.removeEventListener("afterprint", fin) };
         window.addEventListener("afterprint", fin);
