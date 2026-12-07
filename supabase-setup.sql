@@ -75,3 +75,8 @@ create policy "visitas admin" on public.visitas for select to authenticated usin
 grant insert on public.visitas to anon, authenticated;
 grant select on public.visitas to authenticated;
 grant usage, select on sequence public.visitas_id_seq to anon, authenticated;
+
+-- Nuevos ingresos: fecha desde la que el producto se muestra en "NUEVOS INGRESOS 🔥" (30 días).
+-- Los productos que ya existen quedan sin fecha (no aparecen como nuevos); los que se carguen después la toman solos.
+alter table public.productos add column if not exists nuevo_desde timestamptz;
+alter table public.productos alter column nuevo_desde set default now();

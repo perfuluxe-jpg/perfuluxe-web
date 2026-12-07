@@ -41,6 +41,7 @@
   .fields .wide{grid-column:1/-1}
   .actions{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:10px;justify-content:space-between}
   .fields label.stock{flex-direction:row;font-size:.9rem;color:var(--text)}
+  .stock.nuevo{color:#ffb36b}.stock.nuevo small{color:var(--muted);font-size:.78rem}
   .stock{display:flex;align-items:center;gap:8px;font-size:.9rem;cursor:pointer;min-height:44px}
   .stock input{width:22px;height:22px;accent-color:var(--gold)}
   .sale-f input{border-color:#7a2a2a}
@@ -257,7 +258,7 @@
     <div class="tools">
       <input id="q" type="search" placeholder="Buscar perfume…">
       <select id="fMarca"><option value="">Todas las marcas</option></select>
-      <select id="fEstado"><option value="">Todos</option><option value="con">Con stock</option><option value="sin">Sin stock</option><option value="oferta">En oferta</option><option value="sinprecio">Sin precio</option><option value="s:Perfumes">Sección: Perfumes</option><option value="s:Cuidado personal">Sección: Cuidado personal</option><option value="s:Decants" class="only-may">Sección: Decants</option></select>
+      <select id="fEstado"><option value="">Todos</option><option value="con">Con stock</option><option value="sin">Sin stock</option><option value="oferta">En oferta</option><option value="sinprecio">Sin precio</option><option value="nuevo">🔥 Nuevos ingresos</option><option value="s:Perfumes">Sección: Perfumes</option><option value="s:Cuidado personal">Sección: Cuidado personal</option><option value="s:Decants" class="only-may">Sección: Decants</option></select>
       <button class="btn" id="addBtn">+ Agregar perfume</button>
     </div>
     <div class="sync" id="sync" hidden></div>
@@ -410,7 +411,7 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
   async function loadItems(){
     const { data, error } = await sb.from("productos").select("*");
     if(error){ $("#list").innerHTML = `<div class="empty">No se pudo leer la base de datos: ${esc(error.message)}</div>`; return }
-    all = data; hasCatCol = !data.length || "catalogo" in data[0];
+    all = data; hasCatCol = !data.length || "catalogo" in data[0]; hasNuevoCol = !!data.length && "nuevo_desde" in data[0];
     items = data.filter(i=>catOf(i)===CAT && !(CAT==="minorista" && !SEC_MIN.includes(secName(i)))).sort((a,b)=>byName(a.marca,b.marca)||byName(a.nombre,b.nombre));
     const marcas = [...new Set(items.map(i=>i.marca))].sort(byName);
     const cur = $("#fMarca").value;
@@ -419,7 +420,10 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
     render(); checkSync();
   }
 
-  let hasCatCol = true;
+  let hasCatCol = true, hasNuevoCol = false;
+  /* NUEVOS INGRESOS: igual que en la tienda, 30 días desde nuevo_desde */
+  const NUEVO_DIAS = 30;
+  const nuevoHasta = i => { const t = Date.parse(i.nuevo_desde||""); return t && Date.now()-t < NUEVO_DIAS*864e5 ? new Date(t + NUEVO_DIAS*864e5) : null };
   /* Pantalla de entrada: elegir catálogo (#mayorista / #minorista en la dirección) */
   async function route(){
     const h = location.hash.replace("#","");
@@ -452,11 +456,11 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
     if(m==="karseell" || m==="victoria's secret") return "Cuidado personal";
     return "Perfumes";
   }
-  const estadoOk = (i,e) => !e || (e==="con"&&i.stock) || (e==="sin"&&!i.stock) || (e==="oferta"&&Number(i.precio_antes)>Number(i.precio)) || (e==="sinprecio"&&!Number(i.precio)) || (e.startsWith("s:")&&secName(i)===e.slice(2));
+  const estadoOk = (i,e) => !e || (e==="con"&&i.stock) || (e==="sin"&&!i.stock) || (e==="oferta"&&Number(i.precio_antes)>Number(i.precio)) || (e==="sinprecio"&&!Number(i.precio)) || (e==="nuevo"&&nuevoHasta(i)) || (e.startsWith("s:")&&secName(i)===e.slice(2));
   function render(){
     const q = $("#q").value.toLowerCase(), m = $("#fMarca").value, e = $("#fEstado").value;
     const list = items.filter(i => (!m || i.marca===m) && estadoOk(i,e) && (!q || (i.nombre+" "+i.marca).toLowerCase().includes(q)));
-    $("#stats").textContent = `Catálogo ${CAT}: ${items.length} perfumes · ${items.filter(i=>!i.stock).length} sin stock · ${items.filter(i=>!Number(i.precio)).length} sin precio · ${items.filter(i=>Number(i.precio_antes)>Number(i.precio)).length} en oferta`;
+    $("#stats").textContent = `Catálogo ${CAT}: ${items.length} perfumes · ${items.filter(i=>!i.stock).length} sin stock · ${items.filter(i=>!Number(i.precio)).length} sin precio · ${items.filter(i=>Number(i.precio_antes)>Number(i.precio)).length} en oferta` + (hasNuevoCol ? ` · ${items.filter(nuevoHasta).length} nuevos ingresos` : "");
     if(!items.length){
       $("#list").innerHTML = `<div class="empty">Todavía no hay perfumes cargados en el catálogo ${CAT}.</div>`; return;
     }
@@ -477,6 +481,7 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
             <button type="button" class="btn ghost copyAro" data-copy="${i.id}">Copiar esta lista a los demás decants ${/alta gama/i.test(i.nombre)?"Alta Gama":"comunes"}</button></label>` : ""}
           <div class="actions">
             <label class="stock"><input type="checkbox" data-f="stock" ${i.stock?"checked":""}> Hay stock</label>
+            ${hasNuevoCol ? `<label class="stock nuevo"><input type="checkbox" data-f="nuevo" ${nuevoHasta(i)?"checked":""}> 🔥 Nuevo ingreso${nuevoHasta(i)?` <small>hasta el ${nuevoHasta(i).toLocaleDateString("es-AR",{day:"numeric",month:"numeric"})}</small>`:""}</label>` : ""}
             <span class="saved" data-saved="${i.id}"></span>
             <button class="btn danger" data-del="${i.id}">Borrar</button>
           </div>
@@ -495,6 +500,7 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
   $("#list").addEventListener("change", e=>{
     const f = e.target.dataset.f; if(!f) return;
     const id = e.target.closest(".row").dataset.id;
+    if(f==="nuevo"){ save(id, {nuevo_desde: e.target.checked ? new Date().toISOString() : null}).then(render); return }
     let v = f==="stock" ? e.target.checked : (f==="precio"||f==="precio_antes") ? toNum(e.target.value) : f==="opciones" ? e.target.value.split("\n").map(x=>x.trim()).filter(Boolean).join("\n") : e.target.value.trim();
     if((f==="nombre"||f==="marca") && !v){ e.target.value = items.find(i=>i.id==id)[f]; return }
     save(id, {[f]:v});
@@ -644,6 +650,7 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
     const msg = $("#syncMsg"); msg.style.color="var(--gold2)"; msg.textContent = "Cargando… no cierres la página";
     document.querySelectorAll("#sync button").forEach(b=>b.disabled=true);
     try{
+      if(replace && hasNuevoCol) rows = rows.map(r=>({...r, nuevo_desde:null}));   // recargar todo no los marca como nuevos
       if(replace){ const { error } = CAT==="mayorista" ? await sb.from("productos").delete().or("catalogo.eq.mayorista,catalogo.is.null") : await sb.from("productos").delete().eq("catalogo", CAT); if(error) throw error }
       for(let i=0;i<rows.length;i+=100){
         const { error } = await sb.from("productos").insert(rows.slice(i,i+100));
