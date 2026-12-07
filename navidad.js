@@ -2,7 +2,8 @@
    Animación navideña de bienvenida (Papá Noel + nieve dorada)
    - Se muestra 1 vez por visita (sessionStorage), solo entre
      DESDE y HASTA. Fuera de esas fechas no hace nada.
-   - Se cierra sola a los pocos segundos o tocando en cualquier lado.
+   - Papá Noel cruza por encima de los botones y desaparece solo.
+     No bloquea nada: se puede tocar la página mientras pasa.
    - Para sacarla antes: borrar la línea <script src="navidad.js">
      de index.html (o cambiar ACTIVA a false).
    ============================================================ */
@@ -10,7 +11,7 @@
   const ACTIVA = true;
   const DESDE = "12-01";   // mes-día
   const HASTA = "01-06";   // mes-día (Reyes)
-  const DURACION = 6500;   // ms hasta que se cierra sola
+  const DURACION = 8000;   // ms máximo (seguridad)
 
   if(!ACTIVA) return;
   const hoy = new Date(), md = String(hoy.getMonth()+1).padStart(2,"0")+"-"+String(hoy.getDate()).padStart(2,"0");
@@ -19,47 +20,25 @@
   if(!enFecha && !forzar) return;
   try{ if(!forzar && sessionStorage.getItem("pl_navidad")) return; sessionStorage.setItem("pl_navidad","1"); }catch(e){}
 
-  const quieto = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const quieto = false;
 
   const css = `
-  #xmas{position:fixed;inset:0;z-index:100;display:grid;place-items:center;overflow:hidden;
-    background:radial-gradient(ellipse at 50% 45%,rgba(36,27,14,.93),rgba(8,7,5,.97) 70%);
-    opacity:0;transition:opacity .6s ease;cursor:pointer;-webkit-tap-highlight-color:transparent}
-  #xmas.on{opacity:1}
-  #xmas.off{opacity:0;pointer-events:none}
+  #xmas{position:fixed;inset:0;z-index:100;pointer-events:none;overflow:hidden}
   #xmas canvas{position:absolute;inset:0;width:100%;height:100%}
-  #xmas .x-close{position:absolute;top:max(14px,env(safe-area-inset-top));right:14px;width:40px;height:40px;border-radius:50%;
-    border:1px solid rgba(201,164,92,.5);background:rgba(15,13,10,.6);color:#e8cf96;font-size:1.2rem;line-height:1;z-index:3}
-  #xmas .x-msg{position:relative;z-index:2;text-align:center;padding:0 24px;margin-top:22vh}
-  #xmas .x-msg small{display:block;font-family:Inter,system-ui,sans-serif;font-size:.72rem;letter-spacing:.32em;color:#a89c8a;
-    text-transform:uppercase;opacity:0;transform:translateY(8px);animation:xUp .8s .9s ease forwards}
-  #xmas .x-msg h2{font-family:"Cormorant Garamond",serif;font-weight:700;font-size:clamp(2.3rem,10vw,4.4rem);line-height:1.05;margin:.25em 0 .2em;
-    background:linear-gradient(100deg,#c9a45c 0%,#f3d98f 30%,#fff4d6 45%,#e8cf96 60%,#c9a45c 100%);background-size:250% 100%;
-    -webkit-background-clip:text;background-clip:text;color:transparent;
-    opacity:0;transform:translateY(10px) scale(.97);animation:xUp .9s 1.1s ease forwards,xShine 3.2s 1.6s linear infinite}
-  #xmas .x-msg p{font-family:Inter,system-ui,sans-serif;color:#f3ece0;font-size:.95rem;opacity:0;animation:xUp .8s 1.5s ease forwards}
-  #xmas .x-msg .x-line{width:120px;height:1px;margin:14px auto 0;background:linear-gradient(90deg,transparent,#c9a45c,transparent);
-    opacity:0;animation:xUp .8s 1.7s ease forwards}
-  #xmas .x-tap{position:absolute;bottom:max(22px,env(safe-area-inset-bottom));left:0;right:0;text-align:center;z-index:2;
-    font:500 .72rem Inter,system-ui,sans-serif;letter-spacing:.18em;color:#a89c8a;text-transform:uppercase;opacity:0;animation:xUp .8s 2.4s ease forwards}
-  #xmas .x-sleigh{position:absolute;left:0;top:0;width:min(460px,92vw);z-index:1;will-change:transform;
-    filter:drop-shadow(0 0 10px rgba(232,207,150,.35));animation:xFly 4.6s .25s cubic-bezier(.45,.05,.55,.95) forwards;transform:translate(-110%,30vh)}
+  #xmas .x-sleigh{position:absolute;left:0;top:0;width:min(400px,80vw);will-change:transform;
+    filter:drop-shadow(0 0 10px rgba(232,207,150,.45)) drop-shadow(0 2px 6px rgba(0,0,0,.6));
+    animation:xFly 5.6s .4s cubic-bezier(.4,.1,.6,.9) forwards;transform:translate(-110%,12vh)}
   #xmas .x-sleigh svg{width:100%;height:auto;display:block;animation:xBob 1.1s ease-in-out infinite}
   #xmas .leg{transform-box:fill-box;transform-origin:50% 0;animation:xLeg .5s ease-in-out infinite alternate}
   #xmas .leg.b{animation-delay:-.25s}
   @keyframes xFly{
-    0%{transform:translate(-110%,34vh) rotate(-6deg)}
-    50%{transform:translate(calc(50vw - 50%),14vh) rotate(-2deg)}
-    100%{transform:translate(110vw,4vh) rotate(-8deg)}}
+    0%{transform:translate(-110%,36vh) rotate(6deg)}
+    30%{transform:translate(calc(25vw - 50%),48vh) rotate(5deg)}
+    65%{transform:translate(calc(70vw - 50%),70vh) rotate(4deg)}
+    100%{transform:translate(110vw,84vh) rotate(-6deg)}}
   @keyframes xBob{50%{transform:translateY(-6px)}}
-  @keyframes xLeg{from{transform:rotate(-22deg)}to{transform:rotate(22deg)}}
-  @keyframes xUp{to{opacity:1;transform:none}}
-  @keyframes xShine{to{background-position:-250% 0}}
-  @media (prefers-reduced-motion: reduce){
-    #xmas .x-sleigh{animation:none;transform:translate(calc(50vw - 50%),12vh)}
-    #xmas .x-sleigh svg,#xmas .leg{animation:none}
-    #xmas .x-msg h2{animation:xUp .6s .2s ease forwards}
-  }`;
+  @keyframes xLeg{from{transform:rotate(-22deg)}to{transform:rotate(22deg)}}`;
 
   /* Reno: cuerpo, cuello, cabeza, astas y patas animadas */
   const reno = (x, y) => `
@@ -100,35 +79,22 @@
   function abrir(){
     const st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
     const el = document.createElement("div");
-    el.id = "xmas"; el.setAttribute("role","dialog"); el.setAttribute("aria-label","Felices Fiestas");
-    el.innerHTML = `<canvas></canvas>
-      <div class="x-sleigh">${svg}</div>
-      <button class="x-close" aria-label="Cerrar">✕</button>
-      <div class="x-msg"><small>Perfu Luxe</small><h2>¡Felices Fiestas!</h2><p>Gracias por elegirnos en esta Navidad ✨</p><div class="x-line"></div></div>
-      <div class="x-tap">Tocá para entrar</div>`;
+    el.id = "xmas"; el.setAttribute("aria-hidden","true");
+    el.innerHTML = `<canvas></canvas><div class="x-sleigh">${svg}</div>`;
     document.body.appendChild(el);
-    requestAnimationFrame(()=>el.classList.add("on"));
 
-    // Nieve dorada + estela del trineo (canvas liviano)
+    // Estela del trineo (canvas liviano)
     const cv = el.querySelector("canvas"), ctx = cv.getContext("2d"), sleigh = el.querySelector(".x-sleigh");
     let W, H, dpr = Math.min(2, window.devicePixelRatio||1), vivo = true;
     const size = ()=>{ W = cv.clientWidth; H = cv.clientHeight; cv.width = W*dpr; cv.height = H*dpr; ctx.setTransform(dpr,0,0,dpr,0,0); };
     size(); addEventListener("resize", size);
-    const N = W < 600 ? 55 : 90;
-    const copos = Array.from({length:N}, ()=>({x:Math.random()*W, y:Math.random()*H, r:.6+Math.random()*2.2, v:.3+Math.random()*.9, d:Math.random()*6.28, a:.35+Math.random()*.55}));
     const chispas = [];
     let t0 = performance.now();
     function cuadro(t){
       if(!vivo) return;
       ctx.clearRect(0,0,W,H);
-      for(const c of copos){
-        if(!quieto){ c.y += c.v; c.d += .012; c.x += Math.sin(c.d)*.35; }
-        if(c.y > H+4){ c.y = -4; c.x = Math.random()*W; }
-        ctx.globalAlpha = c.a; ctx.fillStyle = c.r>2 ? "#f3d98f" : "#e8cf96";
-        ctx.beginPath(); ctx.arc(c.x, c.y, c.r, 0, 6.283); ctx.fill();
-      }
       // estela de chispas detrás del trineo
-      if(!quieto && t - t0 < 5200){
+      if(!quieto && t - t0 < 5800){
         const b = sleigh.getBoundingClientRect();
         if(b.right > 0 && b.left < W){
           for(let i=0;i<3;i++) chispas.push({x:b.left + b.width*.06 + Math.random()*10, y:b.top + b.height*.8 + Math.random()*14, vx:-.4-Math.random()*.8, vy:.2+Math.random()*.6, life:1});
@@ -150,11 +116,9 @@
     let cerrado = false;
     function cerrar(){
       if(cerrado) return; cerrado = true;
-      el.classList.add("off");
-      setTimeout(()=>{ vivo = false; removeEventListener("resize", size); el.remove(); st.remove(); }, 650);
+      vivo = false; removeEventListener("resize", size); el.remove(); st.remove();
     }
-    el.addEventListener("click", cerrar);
-    addEventListener("keydown", e=>{ if(e.key==="Escape") cerrar(); }, {once:true});
+    sleigh.addEventListener("animationend", e=>{ if(e.animationName==="xFly") setTimeout(cerrar, 1200); });
     setTimeout(cerrar, DURACION);
   }
 
