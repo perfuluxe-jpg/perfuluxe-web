@@ -1089,8 +1089,8 @@ function onSend(e){
 document.addEventListener("click", e=>{
   const t = e.target;
   if(t.dataset.addopt){ const a = $("#aroma").value; if(!a){ $("#aroma").classList.add("bad"); $("#aroma").focus(); return }
-    const k = t.dataset.addopt+"||"+a; cart[k]=(cart[k]||0)+1; save(); renderCart(); toast(); contarVisita("carrito-"+MODE) }
-  else if(t.matches(".add[data-id]")){ cart[t.dataset.id]=(cart[t.dataset.id]||0)+1; save(); renderCart(); toast(); contarVisita("carrito-"+MODE) }
+    const k = t.dataset.addopt+"||"+a; cart[k]=(cart[k]||0)+1; save(); renderCart(); toast(); contarVisita("carrito-"+MODE); contarProd(t.dataset.addopt) }
+  else if(t.matches(".add[data-id]")){ cart[t.dataset.id]=(cart[t.dataset.id]||0)+1; save(); renderCart(); toast(); contarVisita("carrito-"+MODE); contarProd(t.dataset.id) }
   else if(t.dataset.inc){ cart[t.dataset.inc]=(cart[t.dataset.inc]||0)+1; save(); renderCart() }
   else if(t.dataset.dec){ if(--cart[t.dataset.dec]<=0) delete cart[t.dataset.dec]; save(); renderCart() }
   else if(t.matches(".chip")){ filter=t.dataset.c; renderChips(); render() }
@@ -1154,6 +1154,9 @@ function contarVisita(lugar){
       .then(r=>{ if(r.ok) localStorage.setItem(k,"1") }).catch(()=>{});
   }catch(e){}
 }
+
+/* Top perfumes del panel: anota qué perfume puso cada persona en el carrito (1 vez por día por perfume) */
+function contarProd(id){ try{ const p = products.find(x=>x.id===pid(id)); if(p) contarVisita(("prod:"+p.marca+"|"+p.nombre).slice(0,200)) }catch(e){} }
 
 function route(){
   const mode = location.hash.replace("#","");

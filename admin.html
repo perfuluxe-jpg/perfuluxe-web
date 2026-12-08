@@ -84,6 +84,15 @@
   .visits .funnel div{background:#0f0c08;border:1px solid #3a2f20;border-radius:12px;padding:10px 6px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px}
   .visits .funnel b{font-family:"Cormorant Garamond",serif;font-size:2.6rem;line-height:1;color:var(--gold2)}
   .visits .funnel .ic{font-size:1.2rem}.visits .funnel .t{font-size:.85rem;font-weight:600;line-height:1.15}
+  .trango{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+  .trango label{display:flex;flex-direction:column;gap:3px;font-size:.8rem;color:var(--muted)}
+  .top10{list-style:none;counter-reset:t;display:flex;flex-direction:column;gap:6px;padding:0;margin:0}
+  .top10 li{counter-increment:t;display:flex;align-items:center;gap:10px;background:#0f0c08;border:1px solid #3a2f20;border-radius:10px;padding:8px 10px}
+  .top10 li::before{content:counter(t);font-family:"Cormorant Garamond",serif;font-size:1.4rem;color:var(--gold);width:26px;text-align:center;flex:none}
+  .top10 li.rhint::before{content:none}
+  .top10 li span{flex:1;min-width:0;font-weight:600;font-size:.92rem}
+  .top10 li small{display:block;color:var(--muted);font-weight:400;font-size:.75rem}
+  .top10 li b{color:var(--gold2);font-size:1.1rem}
   .visits .funnel small{color:var(--muted);font-size:.72rem}
   .visits small.err{color:var(--muted);font-size:.8rem}
   .cathead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;flex-wrap:wrap}
@@ -288,6 +297,7 @@
     <div style="height:18px"></div>
     <div class="visits" id="visits" hidden></div>
     <div class="visits ventas" id="ventas" hidden></div>
+    <div class="visits ventas" id="topPerf" hidden></div>
   </section>
 
   <section id="app" hidden>
@@ -1507,6 +1517,19 @@ grant select on public.visitas to authenticated;
 grant usage, select on sequence public.visitas_id_seq to anon, authenticated;`;
   const diaAR = (d=new Date()) => d.toLocaleDateString("en-CA",{timeZone:"America/Argentina/Buenos_Aires"});
   let visTimer = null;
+  async function topCargar(){
+    const hoy = diaAR(), rango = $("#topPerf").dataset.per==="rango";
+    let d1 = rango ? $("#tDesde").value || hoy : hoy, d2 = rango ? $("#tHasta").value || hoy : hoy; if(d1>d2) [d1,d2] = [d2,d1];
+    const rows = [];
+    for(let from=0; from<50000; from+=1000){
+      const r = await sb.from("visitas").select("dia,visitante,lugar").like("lugar","prod:%").gte("dia",d1).lte("dia",d2).range(from, from+999);
+      if(r.error) break; rows.push(...r.data); if(r.data.length<1000) break;
+    }
+    const m = new Map();
+    rows.filter(r=>String(r.lugar||"").startsWith("prod:")).forEach(r=>{ const k = r.lugar.slice(5); if(!m.has(k)) m.set(k,new Set()); m.get(k).add(r.visitante+"|"+r.dia) });
+    const L = [...m].map(([k,v])=>[k,v.size]).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).slice(0,10);
+    $("#topList").innerHTML = L.map(([k,n])=>{ const [mk,nm] = k.split("|"); return `<li><span>${esc(nm||k)}<small>${esc(nm?mk:"")}</small></span><b>${n}</b></li>` }).join("") || `<li class="rhint">Todavía nadie.</li>`;
+  }
   async function cargarVisitas(){
     const box = $("#visits"); box.hidden = false;
     const dias = Array.from({length:7},(_,i)=>diaAR(new Date(Date.now()-(6-i)*864e5)));
@@ -1539,6 +1562,19 @@ grant usage, select on sequence public.visitas_id_seq to anon, authenticated;`;
       <div class="funnel">${caja("🛒","Armaron un carrito",cDia[6],u2("carrito-mayorista",hoy),u2("carrito-minorista",hoy),cDia[5])}${caja("📲","Mandaron el pedido por WhatsApp",pDia[6],u2("pedido-mayorista",hoy),u2("pedido-minorista",hoy),pDia[5])}</div>
       <div class="split"><span>Últimos 7 días: <b>${new Set(rows.filter(r=>/^carrito/.test(r.lugar||"")).map(r=>r.visitante+r.dia)).size}</b> carritos · <b>${new Set(rows.filter(r=>/^pedido/.test(r.lugar||"")).map(r=>r.visitante+r.dia)).size}</b> pedidos</span></div>
       <div class="split"><span>🔔 Tocaron "Unirme al canal": hoy <b>${u2("canal",hoy)}</b> · ayer <b>${u2("canal",dias[5])}</b> · 7 días <b>${new Set(rows.filter(r=>r.lugar==="canal").map(r=>r.visitante)).size}</b></span></div>`;
+    /* TOP 10 PERFUMES: personas distintas que lo pusieron en el carrito (hayan mandado el pedido o no) */
+    const tb = $("#topPerf"); tb.hidden = false;
+    if(!tb.dataset.ok){ tb.dataset.ok = "1"; tb.dataset.per = "hoy";
+      tb.innerHTML = `<div class="lbl"><b>🏆 Top 10 perfumes</b></div>
+        <div class="rchips"><button type="button" data-tper="hoy" class="on">Fecha de hoy</button><button type="button" data-tper="rango">Filtrar fechas</button></div>
+        <div class="trango" hidden><label>Desde<input type="date" id="tDesde"></label><label>Hasta<input type="date" id="tHasta"></label></div>
+        <ol class="top10" id="topList"></ol>`;
+      $("#tDesde").value = dias[0]; $("#tHasta").value = hoy;
+      tb.addEventListener("click", e=>{ const b = e.target.closest("[data-tper]"); if(!b) return; tb.dataset.per = b.dataset.tper;
+        tb.querySelectorAll("[data-tper]").forEach(x=>x.classList.toggle("on", x===b)); tb.querySelector(".trango").hidden = b.dataset.tper!=="rango"; topCargar() });
+      tb.addEventListener("change", e=>{ if(e.target.type==="date") topCargar() });
+    }
+    topCargar();
     clearTimeout(visTimer);
     visTimer = setTimeout(()=>{ if(!$("#pick").hidden) cargarVisitas() }, 60000);
   }
