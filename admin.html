@@ -596,7 +596,7 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
           <label class="wide">Descripción / notas<input data-f="descripcion" value="${esc(i.descripcion)}"></label>
           ${secName(i)==="Decants" || i.opciones ? `<label class="wide aromas">Aromas disponibles (uno por renglón). El cliente elige uno al comprar. Si un aroma tiene otro precio, escribilo así: Atlas = 10000
             <textarea data-f="opciones" rows="6" placeholder="Ej:&#10;Khamrah&#10;Asad&#10;Yara">${esc(i.opciones||"")}</textarea>
-            <button type="button" class="btn ghost copyAro" data-copy="${i.id}">Copiar esta lista a los demás decants ${/alta gama/i.test(i.nombre)?"Alta Gama":"comunes"}</button></label>` : ""}
+            <button type="button" class="btn ghost copyAro" data-copy="${i.id}">Copiar esta lista a los demás decants ${/alta gama|caro/i.test(i.nombre)?"de perfume caro":"de perfume económico"}</button></label>` : ""}
           <div class="actions">
             <label class="stock"><input type="checkbox" data-f="stock" ${i.stock?"checked":""}> Hay stock</label>
             ${hasNuevoCol ? `<label class="stock nuevo"><input type="checkbox" data-f="nuevo" ${nuevoHasta(i)?"checked":""}> ✨ Nuevo ingreso${nuevoHasta(i)?` <small>hasta el ${nuevoHasta(i).toLocaleDateString("es-AR",{day:"numeric",month:"numeric"})}</small>`:""}</label>` : ""}
@@ -661,9 +661,9 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
     const cp = e.target.closest("[data-copy]");
     if(cp){
       const src = items.find(i=>i.id==cp.dataset.copy); const val = cp.closest(".row").querySelector('[data-f="opciones"]').value.split("\n").map(x=>x.trim()).filter(Boolean).join("\n");
-      const ag = x => /alta gama/i.test(x.nombre);
+      const ag = x => /alta gama|caro/i.test(x.nombre);
       const dests = items.filter(i=>secName(i)==="Decants" && i.id!=src.id && !/perfumero/i.test(i.nombre) && ag(i)===ag(src));
-      if(!cp.classList.contains("sure")){ cp.classList.add("sure"); cp.textContent=`¿Copiar a ${dests.length} decants ${/alta gama/i.test(src.nombre)?"Alta Gama":"comunes"}? Tocá otra vez`; setTimeout(()=>{ cp.classList.remove("sure"); cp.textContent="Copiar esta lista a los demás decants" },4000); return }
+      if(!cp.classList.contains("sure")){ cp.classList.add("sure"); cp.textContent=`¿Copiar a ${dests.length} decants ${/alta gama|caro/i.test(src.nombre)?"de perfume caro":"de perfume económico"}? Tocá otra vez`; setTimeout(()=>{ cp.classList.remove("sure"); cp.textContent="Copiar esta lista a los demás decants" },4000); return }
       cp.textContent = "Copiando…"; await save(src.id,{opciones:val});
       for(const d of dests) await save(d.id,{opciones:val});
       cp.classList.remove("sure"); cp.textContent = "Copiado ✓"; render(); return;
