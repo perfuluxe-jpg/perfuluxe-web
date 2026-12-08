@@ -620,6 +620,7 @@ function quizRecomendar(r){
   }
 
   function resultado(){
+    if(typeof contarVisita==="function") contarVisita("quiz-fin");
     bar.style.width = "100%"; back.disabled = false;
     stage.innerHTML = `<div class="qz-load"><span class="b">🔮</span><p>Buscando tu perfume ideal…</p><small>Revisando todo el catálogo</small></div>`;
     const go = ()=>{
@@ -651,7 +652,7 @@ function quizRecomendar(r){
 
   function ruta(){
     const on = location.hash === "#elegir";
-    if(on && box.hidden){ empezar() }
+    if(on && box.hidden){ empezar(); if(typeof contarVisita==="function") contarVisita("quiz") }
     box.hidden = !on;
     document.body.style.overflow = on ? "hidden" : "";
     if(!on && location.hash==="" ) setTimeout(()=>{ const c = document.querySelector(".choices"); if(c && window.__qzVolver){ c.scrollIntoView({behavior:"smooth", block:"center"}); window.__qzVolver=false } }, 60);
