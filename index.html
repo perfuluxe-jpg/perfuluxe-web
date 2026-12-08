@@ -1081,6 +1081,7 @@ function onSend(e){
   [...SHIP_FIELDS,"#cName","#cAddress","#mAddr"].forEach(sel=>$(sel).classList.toggle("bad", empty.includes(sel)));
   if(empty.length){ e.preventDefault(); $(empty[0]).focus(); $("#minWarn").hidden=false; $("#minWarn").textContent = isCorreo() ? "Completá todos los datos para el envío." : dv==="moto" ? "Completá la dirección exacta del envío." : "Completá tu nombre" + (need.length>1?" y la dirección.":" para el pedido."); return }
   updateWaLink();
+  guardarPedido();               // queda guardado en el panel (Pedidos de la web)
   contarVisita("pedido-"+MODE);   // contador del admin: personas que mandaron el pedido
   if(CONFIG.CANAL_WHATSAPP && !localStorage.getItem("pl_canal")) setTimeout(()=>{ try{ $("#canalDlg").showModal() }catch(_){} }, 600);
 }
@@ -1112,6 +1113,34 @@ if(CONFIG.CANAL_WHATSAPP){
 }
 $("#canalLater").onclick = ()=>$("#canalDlg").close();
 $("#soonWa").href = `https://api.whatsapp.com/send/?phone=${CONFIG.WHATSAPP}&text=${encodeURIComponent("¡Hola! Quiero consultar por el catálogo minorista.")}`;
+
+/* Guarda el pedido en Supabase (tabla pedidos) para verlo y editarlo en el panel. La tienda solo puede anotar, no leer. */
+function datosPedido(){
+  const v = $("#cDelivery").value, correo = isCorreo(), envio = v ? ENVIOS[v].costo() : 0;
+  const items = Object.keys(cart).map(id=>{ const p = products.find(x=>x.id===pid(id)); if(!p) return null;
+    return { id:p.id, nombre:p.nombre, marca:p.marca, ml:p.ml||"", aroma:aro(id)||"", cant:cart[id], precio:priceOf(id,p)||0, oferta:!!p.antesN } }).filter(Boolean);
+  const sub = items.reduce((a,i)=>a+i.precio*i.cant,0);
+  const val = sel => $(sel).value.trim();
+  const cliente = correo ? { nombre:val("#sName"), loc:val("#sLoc"), dir:val("#sAddr"), cp:val("#sCP"), email:val("#sEmail"), tel:val("#sPhone") }
+    : v==="moto" ? { nombre:"", dir:val("#mAddr") }
+    : { nombre:val("#cName"), dir: v==="menvio" ? val("#cAddress") : "" };
+  return { catalogo:MODE, entrega:v, entrega_txt:v?ENVIOS[v].txt:"", envio, cliente, notas: $("#cNotes").hidden ? "" : val("#cNotes"),
+    items, subtotal:sub, total:sub+envio, unidades:items.reduce((a,i)=>a+i.cant,0) };
+}
+function guardarPedido(){
+  try{
+    if(!CONFIG.SUPABASE_URL || !CONFIG.SUPABASE_KEY) return;
+    const d = datosPedido(), firma = JSON.stringify([d.items,d.cliente,d.entrega]);
+    // si toca "Enviar" dos veces seguidas con el mismo pedido, no lo guarda repetido
+    const prev = JSON.parse(sessionStorage.getItem("pl_ult_pedido")||"null");
+    if(prev && prev.f===firma && Date.now()-prev.t < 30*60e3) return;
+    sessionStorage.setItem("pl_ult_pedido", JSON.stringify({f:firma, t:Date.now()}));
+    const h = {"Content-Type":"application/json", Prefer:"return=minimal", apikey:CONFIG.SUPABASE_KEY, ...(CONFIG.SUPABASE_KEY.startsWith("eyJ")?{Authorization:`Bearer ${CONFIG.SUPABASE_KEY}`}:{})};
+    const nombre = d.cliente.nombre || (d.entrega==="moto" ? "(moto) "+d.cliente.dir : "");
+    fetch(`${CONFIG.SUPABASE_URL.replace(/\/$/,"")}/rest/v1/pedidos`, {method:"POST", headers:h, keepalive:true,
+      body:JSON.stringify({ catalogo:d.catalogo, cliente:nombre.slice(0,120), total:d.total, estado:"nuevo", datos:d })}).catch(()=>{});
+  }catch(e){}
+}
 
 /* Contador de visitas: 1 por persona, por día y por lugar (inicio / mayorista / minorista). No cuenta al administrador. */
 function contarVisita(lugar){

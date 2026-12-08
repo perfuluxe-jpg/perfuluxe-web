@@ -143,6 +143,20 @@
     .rline .qty,.rline .pu,.rline .sub{grid-column:1/-1}
     .rline .sub{text-align:left}
   }
+  .choice.ped{border-color:#8a5a8a;background:linear-gradient(135deg,#221624,#140e16)}
+  .choice.ped b{font-size:1.7rem}
+  .choice .nuevos{display:inline-block;background:var(--red);color:#fff;border-radius:999px;padding:2px 10px;font-size:.8rem;font-weight:700;margin-left:6px;vertical-align:middle;font-family:inherit;letter-spacing:0}
+  .plist{display:flex;flex-direction:column;gap:8px}
+  .pitem{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;background:#120f0c;border:1px solid var(--line);border-radius:12px;padding:10px 12px;text-align:left;color:var(--text);width:100%}
+  .pitem:hover{border-color:var(--gold)}
+  .pitem .who b{display:block;font-size:1rem}.pitem .who small{color:var(--muted);font-size:.8rem}
+  .pitem .tot{color:var(--gold2);font-weight:700;font-size:1.05rem;white-space:nowrap}
+  .est{display:inline-block;border-radius:999px;padding:3px 10px;font-size:.75rem;font-weight:700;letter-spacing:.04em;white-space:nowrap}
+  .est.nuevo{background:#e5737322;color:#ff9a9a;border:1px solid #e57373}
+  .est.confirmado{background:#c9a45c22;color:var(--gold2);border:1px solid var(--gold)}
+  .est.enviado{background:#5a6f8a33;color:#a9c2e6;border:1px solid #5a6f8a}
+  .est.entregado{background:#6fcf8a22;color:var(--ok);border:1px solid #4f9a66}
+  .est.cancelado{background:#55555533;color:#999;border:1px solid #555}
   .choice.moto{border-color:#5a6f8a;background:linear-gradient(135deg,#161b24,#0f1218)}
   .choice.moto b{font-size:1.7rem}
   .mgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start}
@@ -249,6 +263,7 @@
     <p>Cada catálogo tiene sus propios precios, ofertas y stock.</p>
     <button class="choice may" data-cat="mayorista"><small>CATÁLOGO</small><b>MAYORISTA</b><span id="cntMay">Pedido mínimo 3 perfumes</span><em>Entrar →</em></button>
     <button class="choice min" data-cat="minorista"><small>CATÁLOGO</small><b>MINORISTA</b><span id="cntMin">Desde 1 perfume</span><em>Entrar →</em></button>
+    <button class="choice ped" data-cat="pedidos"><small>TIENDA ONLINE</small><b>PEDIDOS DE LA WEB<span class="nuevos" id="cntPed" hidden></span></b><span>Los pedidos que mandan los clientes por WhatsApp. Vé y editá cada uno</span><em>Entrar →</em></button>
     <button class="choice rem" data-cat="remito"><small>VENTA EN EL LOCAL</small><b>REMITO / PEDIDO</b><span>Armá el pedido de un cliente y imprimilo en A4</span><em>Entrar →</em></button>
     <button class="choice moto" data-cat="moto"><small>ENVÍOS</small><b>REMITO MOTOMENSAJERÍA</b><span>Nombre, celular, dirección y total. Copiar o imprimir chiquito</span><em>Entrar →</em></button>
   </section>
@@ -321,6 +336,67 @@
       <h3>Remitos guardados</h3>
       <div class="sync" id="rSql" hidden></div>
       <div class="rhist" id="rHist"><span class="rhint">Cargando…</span></div>
+    </div>
+  </section>
+  <section id="pedidos" hidden>
+    <div class="cathead"><h1>Pedidos de la web</h1><button class="btn ghost" id="backPick4">← Volver</button></div>
+    <div class="sync" id="pSql" hidden></div>
+    <div id="pLista">
+      <button class="btn ghost" id="pPegarBtn" style="margin-bottom:10px">➕ Cargar un pedido viejo desde WhatsApp</button>
+      <div class="rcard" id="pPegar" hidden>
+        <h3>Cargar un pedido desde WhatsApp</h3>
+        <small class="rhint">En WhatsApp mantené apretado el mensaje del pedido → Copiar. Pegalo acá abajo y tocá "Cargar". Se arma solo con los perfumes, el envío y los datos del cliente.</small>
+        <textarea id="pPegarTxt" rows="8" style="margin-top:8px" placeholder="¡Hola! Quiero hacer este pedido MAYORISTA…"></textarea>
+        <div class="fields" style="margin-top:8px"><label>Fecha del pedido<input id="pPegarFecha" type="date"></label></div>
+        <div class="rbtns"><button class="btn ghost" id="pPegarNo">Cancelar</button><button class="btn" id="pPegarOk">Cargar pedido</button></div>
+        <div class="msg" id="pPegarMsg"></div>
+      </div>
+      <div class="rchips" id="pFiltro"></div>
+      <div class="plist" id="pList"><span class="rhint">Cargando…</span></div>
+    </div>
+    <div id="pEdit" hidden>
+      <div class="sync" id="pHead"></div>
+      <div class="rcard">
+        <h3>Datos del cliente</h3>
+        <div class="fields">
+          <label class="w2">Nombre y apellido<input id="pNombre" autocomplete="off"></label>
+          <label>Celular<input id="pTel" inputmode="tel" autocomplete="off"></label>
+          <label>Email<input id="pEmail" autocomplete="off"></label>
+          <label class="w2">Provincia y localidad<input id="pLoc" autocomplete="off"></label>
+          <label>Código postal<input id="pCP" inputmode="numeric" autocomplete="off"></label>
+          <label>Estado<select id="pEst"><option value="nuevo">Nuevo</option><option value="confirmado">Confirmado</option><option value="enviado">Enviado</option><option value="entregado">Entregado</option><option value="cancelado">Cancelado</option></select></label>
+          <label class="wide"><span id="pDirLbl">Dirección / sucursal</span><input id="pDir" autocomplete="off"></label>
+          <label class="wide">Comentarios del cliente<textarea id="pNotas" rows="2"></textarea></label>
+        </div>
+      </div>
+      <div class="rcard">
+        <h3>Entrega</h3>
+        <div class="fields">
+          <label class="w2">Cómo lo recibe<select id="pEnt"><option value="sucursal">Envío por correo a sucursal</option><option value="domicilio">Envío por correo a domicilio</option><option value="moto">Envío por motomensajería</option><option value="retiro">Retiro en domicilio</option><option value="menvio">Envío a domicilio (a coordinar)</option><option value="mretiro">Retiro en persona</option></select></label>
+          <label>Costo de envío ($)<input id="pEnvio" inputmode="numeric" placeholder="0"></label>
+          <label>Descuento ($)<input id="pDesc" inputmode="numeric" placeholder="0"></label>
+          <label class="wide">Notas internas (no las ve el cliente)<textarea id="pObs" rows="2" placeholder="Seña, pagó por transferencia, etc."></textarea></label>
+        </div>
+      </div>
+      <div class="rcard">
+        <h3>Perfumes del pedido</h3>
+        <div class="rlines" id="pLines"></div>
+        <div class="rtot" id="pTot"></div>
+        <h3 style="margin-top:18px">Agregar un perfume</h3>
+        <input id="pQ" type="search" placeholder="Buscar perfume…" autocomplete="off">
+        <div class="rchips" id="pChips"></div>
+        <div class="rgrid" id="pRes"></div>
+      </div>
+      <div class="rcard">
+        <div class="rbtns">
+          <button class="btn danger" id="pDel">Borrar pedido</button>
+          <button class="btn ghost" id="pCopy">Copiar detalle para el cliente</button>
+          <button class="btn ghost" id="pRem">Pasar a remito</button>
+          <button class="btn" id="pSave">Guardar cambios</button>
+        </div>
+        <div class="msg" id="pMsg"></div>
+        <div id="pCopyBox" hidden style="margin-top:10px"><textarea id="pCopyTxt" rows="12" readonly style="font-size:.9rem;line-height:1.4"></textarea></div>
+      </div>
     </div>
   </section>
   <section id="moto" hidden>
@@ -398,7 +474,7 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
     const { data:{ session } } = await sb.auth.getSession();
     try{ if(session) localStorage.setItem("pl_admin","1") }catch(e){}
     $("#login").hidden = !!session; $("#logout").hidden = !session;
-    if(session) route(); else { $("#app").hidden = true; $("#pick").hidden = true; $("#remito").hidden = true; $("#moto").hidden = true }
+    if(session) route(); else { $("#app").hidden = true; $("#pick").hidden = true; $("#remito").hidden = true; $("#moto").hidden = true; $("#pedidos").hidden = true }
   }
 
   $("#login").addEventListener("submit", async e=>{
@@ -428,7 +504,8 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
   /* Pantalla de entrada: elegir catálogo (#mayorista / #minorista en la dirección) */
   async function route(){
     const h = location.hash.replace("#","");
-    $("#remito").hidden = true; $("#moto").hidden = true;
+    $("#remito").hidden = true; $("#moto").hidden = true; $("#pedidos").hidden = true;
+    if(h==="pedidos" || h.startsWith("pedido-")){ $("#pick").hidden = true; $("#app").hidden = true; $("#pedidos").hidden = false; pedidosInit(h.startsWith("pedido-") ? +h.slice(7) : null); window.scrollTo(0,0); return }
     if(h==="moto"){ $("#pick").hidden = true; $("#app").hidden = true; $("#moto").hidden = false; motoInit(); window.scrollTo(0,0); return }
     if(h==="remito"){ $("#pick").hidden = true; $("#app").hidden = true; $("#remito").hidden = false; remitoInit(); window.scrollTo(0,0); return }
     if(h==="mayorista" || h==="minorista"){
@@ -438,7 +515,7 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
       loadItems();
     } else {
       $("#app").hidden = true; $("#pick").hidden = false;
-      cargarVisitas();
+      cargarVisitas(); contarPedidosNuevos();
       const { data } = await sb.from("productos").select("catalogo");
       if(data){ const n = c => data.filter(i=>catOf(i)===c).length;
         $("#cntMay").textContent = `${n("mayorista")} perfumes · pedido mínimo 3`;
@@ -731,9 +808,11 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
     $("#rSave").textContent = e ? "Guardar cambios" : "Guardar sin imprimir";
   }
 
-  let rReady = false;
+  let rReady = false, rPendiente = false;
   async function remitoInit(){
     if(!rReady){ rReady = true; rLoadDraft(); rBind(); rEditUI() }
+    else if(rPendiente){ rLoadDraft(); rEditUI() }
+    rPendiente = false;
     $("#rMsg").textContent = "";
     const { data } = await sb.from("productos").select("*");
     R.prods = (data||[]).sort((a,b)=>byName(a.marca,b.marca)||byName(a.nombre,b.nombre));
@@ -967,6 +1046,235 @@ grant usage, select on sequence public.remitos_numero_seq to authenticated;`;
     $("#rHist").innerHTML = R.hist.map((r,i)=>`<div><span><b>${nro(r.numero)}</b> · ${hoy(r.creado)} · ${esc(r.cliente)} · ${fmt(r.total)}${r.local?' <small class="rhint">(en este dispositivo)</small>':""}</span>
       <span style="display:flex;gap:6px"><button class="btn" data-redit="${i}">Editar</button><button class="btn ghost" data-rver="${i}">Reimprimir</button><button class="btn ghost" data-rcopy="${i}">Copiar</button><button class="btn danger" data-rdel="${i}">Borrar</button></span></div>`).join("")
       || `<span class="rhint">Todavía no hay remitos.</span>`;
+  }
+
+
+  /* ================= PEDIDOS DE LA WEB (los que mandan los clientes desde la tienda) ================= */
+  const P = { list:[], cur:null, lines:[], prods:[], filtro:"nuevo", marca:"" };
+  const EST = { nuevo:"Nuevo", confirmado:"Confirmado", enviado:"Enviado", entregado:"Entregado", cancelado:"Cancelado" };
+  const SQL_PEDIDOS = `create table if not exists public.pedidos (id bigint generated by default as identity primary key, creado timestamptz not null default now(), catalogo text, cliente text, total numeric default 0, estado text not null default 'nuevo', datos jsonb);
+alter table public.pedidos enable row level security;
+drop policy if exists "pedidos tienda" on public.pedidos;
+drop policy if exists "pedidos admin" on public.pedidos;
+create policy "pedidos tienda" on public.pedidos for insert to anon with check (estado = 'nuevo');
+create policy "pedidos admin" on public.pedidos for all to authenticated using (true) with check (true);
+grant insert on public.pedidos to anon;
+grant select, insert, update, delete on public.pedidos to authenticated;
+grant usage, select on sequence public.pedidos_id_seq to anon, authenticated;`;
+  const pNro = n => "#" + String(n).padStart(4,"0");
+  const pFecha = d => new Date(d).toLocaleString("es-AR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
+  const ENT_TXT = { sucursal:"Envío por correo a sucursal", domicilio:"Envío por correo a domicilio", moto:"Envío por motomensajería", retiro:"Retiro en domicilio", menvio:"Envío a domicilio (a coordinar)", mretiro:"Retiro en persona" };
+
+  async function contarPedidosNuevos(){
+    const { count, error } = await sb.from("pedidos").select("id",{count:"exact",head:true}).eq("estado","nuevo");
+    const b = $("#cntPed"); b.hidden = !!error || !count; if(count) b.textContent = count + (count>1?" nuevos":" nuevo");
+  }
+
+  let pReady = false;
+  async function pedidosInit(id){
+    if(!pReady){ pReady = true; pBind() }
+    $("#pMsg").textContent = "";
+    if(!P.prods.length){ const { data } = await sb.from("productos").select("*"); P.prods = (data||[]).sort((a,b)=>byName(a.marca,b.marca)||byName(a.nombre,b.nombre)) }
+    await pCargarLista();
+    if(id){ const r = P.list.find(x=>x.id===id) || (await sb.from("pedidos").select("*").eq("id",id).single()).data; if(r) return pAbrir(r) }
+    $("#pEdit").hidden = true; $("#pLista").hidden = false; P.cur = null;
+  }
+
+  async function pCargarLista(){
+    const { data, error } = await sb.from("pedidos").select("*").order("id",{ascending:false}).limit(300);
+    $("#pSql").hidden = !error;
+    if(error){
+      $("#pSql").innerHTML = `<div><b>Falta un paso en Supabase para que se guarden los pedidos.</b><br><small>Abrí el SQL Editor, pegá esto y tocá Run. Desde ese momento cada pedido que manden por WhatsApp va a aparecer acá.</small></div><textarea readonly rows="8" style="font-size:.75rem;color:var(--gold2)" onclick="this.select()">${esc(SQL_PEDIDOS)}</textarea>`;
+      P.list = [];
+    } else P.list = data || [];
+    pPintarLista();
+  }
+  function pPintarLista(){
+    const n = e => P.list.filter(r=>r.estado===e).length;
+    $("#pFiltro").innerHTML = [["nuevo",`Nuevos (${n("nuevo")})`],["confirmado",`Confirmados (${n("confirmado")})`],["enviado",`Enviados (${n("enviado")})`],["entregado",`Entregados (${n("entregado")})`],["cancelado",`Cancelados (${n("cancelado")})`],["",`Todos (${P.list.length})`]]
+      .map(([v,t])=>`<button type="button" data-pf="${v}" class="${v===P.filtro?"on":""}">${t}</button>`).join("");
+    const L = P.list.filter(r=>!P.filtro || r.estado===P.filtro);
+    $("#pList").innerHTML = L.map(r=>{ const d = r.datos||{}, c = d.cliente||{};
+      return `<button type="button" class="pitem" data-pid="${r.id}">
+        <span class="who"><b>${pNro(r.id)} · ${esc(r.cliente || c.nombre || "Sin nombre")}</b><small>${pFecha(r.creado)} · ${String(r.catalogo||d.catalogo||"").toUpperCase()} · ${esc(ENT_TXT[d.entrega]||d.entrega_txt||"")} · ${d.unidades||0} u.</small></span>
+        <span style="display:flex;gap:10px;align-items:center"><span class="est ${esc(r.estado)}">${EST[r.estado]||esc(r.estado)}</span><span class="tot">${fmt(r.total)}</span></span></button>` }).join("")
+      || `<span class="rhint">${P.list.length ? "No hay pedidos en este estado." : "Todavía no llegó ningún pedido desde la tienda."}</span>`;
+  }
+
+  const pCatProds = () => P.prods.filter(p=>catOf(p)===(P.cur && P.cur.datos.catalogo || "mayorista"));
+  const pKey = x => norm(x.marca+"|"+x.nombre);
+  function pAbrir(r){
+    P.cur = JSON.parse(JSON.stringify(r)); const d = P.cur.datos = P.cur.datos || {}; const c = d.cliente = d.cliente || {};
+    $("#pNombre").value=c.nombre||""; $("#pTel").value=c.tel||""; $("#pEmail").value=c.email||""; $("#pLoc").value=c.loc||""; $("#pCP").value=c.cp||""; $("#pDir").value=c.dir||"";
+    $("#pNotas").value=d.notas||""; $("#pObs").value=d.obs||""; $("#pEst").value=r.estado||"nuevo";
+    $("#pEnt").value = d.entrega || "retiro"; $("#pEnvio").value = d.envio ? fmtN(d.envio) : ""; $("#pDesc").value = d.descuento ? fmtN(d.descuento) : "";
+    const m = new Map(pCatProds().map(p=>[pKey(p),p]));
+    P.lines = (d.items||[]).map(it=>{ const p = m.get(pKey(it)); return { ...it, pid: p ? p.id : null, opts: p ? optsOf(p) : [] } });
+    $("#pHead").innerHTML = `<div><b>Pedido ${pNro(r.id)}</b> · ${pFecha(r.creado)} · Catálogo ${String(d.catalogo||"").toUpperCase()}${d.editado?` · <small>Modificado ${pFecha(d.editado)}</small>`:""}<br><small>Lo que cambies acá se guarda en este mismo pedido. Para sacar un perfume tocá ✕, para sumar uno buscalo abajo.</small></div><div class="row2"><button class="btn ghost" id="pBack">← Volver a la lista</button></div>`;
+    $("#pBack").onclick = ()=>{ location.hash = "pedidos" };
+    $("#pCopyBox").hidden = true; $("#pMsg").textContent = "";
+    $("#pLista").hidden = true; $("#pEdit").hidden = false; P.marca = ""; $("#pQ").value = "";
+    if(location.hash !== "#pedido-"+r.id) history.replaceState(null,"","#pedido-"+r.id);
+    pRender(); window.scrollTo(0,0);
+    if(P.aviso){ $("#pMsg").style.color = "var(--gold2)"; $("#pMsg").textContent = P.aviso; P.aviso = null }
+  }
+  const pCalc = () => { const sub = P.lines.reduce((a,l)=>a+l.precio*l.cant,0), env = toNum($("#pEnvio").value), des = toNum($("#pDesc").value);
+    return { sub, env, des, total: Math.max(0, sub+env-des), uni: P.lines.reduce((a,l)=>a+l.cant,0) } };
+  function pRender(){
+    $("#pLines").innerHTML = P.lines.map((l,i)=>`<div class="rline" data-i="${i}">
+      <div class="nm"><b>${esc(l.nombre)}</b><small>${esc(l.marca)}${l.ml?" · "+esc(l.ml)+" ml":""}${l.oferta?" · OFERTA":""}</small>
+        ${l.opts&&l.opts.length?`<select data-p="aroma"><option value="">Elegí el aroma…</option>${l.opts.map(o=>`<option ${o.n===l.aroma?"selected":""}>${esc(o.n)}</option>`).join("")}</select>`:(l.aroma?`<small style="display:block">Aroma: ${esc(l.aroma)}</small>`:"")}</div>
+      <div class="qty"><button type="button" data-p="menos">−</button><input data-p="cant" inputmode="numeric" value="${l.cant}"><button type="button" data-p="mas">+</button></div>
+      <label class="pu" style="font-size:.75rem;color:var(--muted)">Precio c/u<input data-p="precio" inputmode="numeric" value="${l.precio||""}" placeholder="0"></label>
+      <div class="sub">${fmt(l.precio*l.cant)}</div>
+      <button type="button" class="x" data-p="x" title="Sacar del pedido">✕</button></div>`).join("")
+      || `<span class="rhint">El pedido quedó sin perfumes. Sumá alguno abajo o borrá el pedido.</span>`;
+    const c = pCalc();
+    $("#pTot").innerHTML = `<div>${c.uni} unidad${c.uni===1?"":"es"} · Productos ${fmt(c.sub)}</div>${c.env?`<div>Envío ${fmt(c.env)}</div>`:""}${c.des?`<div>Descuento −${fmt(c.des)}</div>`:""}<div class="big">Total ${fmt(c.total)}</div>`;
+    const ent = $("#pEnt").value;
+    $("#pDirLbl").textContent = ent==="sucursal" ? "Sucursal de Correo Argentino" : ent==="retiro"||ent==="mretiro" ? "Dirección (si hace falta)" : "Dirección";
+    pSearch();
+  }
+  function pSearch(){
+    const q = norm($("#pQ").value).trim(), words = q.split(/\s+/).filter(Boolean), ps = pCatProds();
+    const marcas = [...new Set(ps.map(p=>p.marca))].sort(byName);
+    if(P.marca && !marcas.includes(P.marca)) P.marca = "";
+    const cs = $("#pChips").scrollLeft;
+    $("#pChips").innerHTML = [["","Todas"],...marcas.map(m=>[m,m])].map(([v,t])=>`<button type="button" data-pm="${esc(v)}" class="${v===P.marca?"on":""}">${esc(t)}</button>`).join("");
+    $("#pChips").scrollLeft = cs;
+    const enP = id => P.lines.filter(l=>l.pid==id).reduce((a,l)=>a+l.cant,0);
+    const res = (q || P.marca) ? ps.filter(p=>(q || p.marca===P.marca) && (!words.length || words.every(w=>norm(p.marca+" "+p.nombre+" "+(p.ml||"")).includes(w)))) : [];
+    const st = $("#pRes").scrollTop;
+    $("#pRes").innerHTML = res.map(p=>{ const n = enP(p.id); return `<button type="button" data-padd="${p.id}" class="${n?"in":""}">${p.imagen?`<img loading="lazy" src="${esc(p.imagen)}" alt="">`:`<div class="noimg"></div>`}${n?`<span class="cnt">${n}</span>`:""}<span class="plus">+</span><span class="tx"><b>${esc(p.nombre)}</b><small>${esc(p.marca)}${p.ml?" · "+esc(p.ml)+" ml":""}</small>${p.stock?"":`<span class="no">SIN STOCK</span>`}<span class="pr">${Number(p.precio)?fmt(p.precio):"Sin precio"}</span></span></button>` }).join("")
+      || `<span class="rhint">${q ? `No encontré "${esc($("#pQ").value)}" en el catálogo ${esc(P.cur&&P.cur.datos.catalogo||"")}.` : "Escribí el nombre o tocá una marca para ver los perfumes."}</span>`;
+    $("#pRes").scrollTop = st;
+  }
+  function pAdd(id){
+    const p = P.prods.find(x=>x.id==id); if(!p) return;
+    const op = optsOf(p), ex = !op.length && P.lines.find(l=>l.pid==p.id);
+    if(ex) ex.cant++;
+    else P.lines.push({ id:p.id, pid:p.id, nombre:p.nombre, marca:p.marca, ml:p.ml||"", aroma:"", cant:1, precio:Number(p.precio)||0, oferta:Number(p.precio_antes)>Number(p.precio), opts:op });
+    pRender(); $("#pMsg").style.color="var(--gold2)"; $("#pMsg").textContent = `Sumaste ${p.nombre}. Acordate de tocar "Guardar cambios".`;
+  }
+  function pDatos(){
+    const falta = P.lines.find(l=>l.opts && l.opts.length && !l.aroma);
+    if(falta){ $("#pMsg").style.color=""; $("#pMsg").textContent = `Elegí el aroma de "${falta.nombre}".`; return null }
+    const c = pCalc(), ent = $("#pEnt").value, d = P.cur.datos;
+    return { ...d, entrega:ent, entrega_txt:ENT_TXT[ent]||ent, envio:c.env, descuento:c.des, notas:$("#pNotas").value.trim(), obs:$("#pObs").value.trim(),
+      cliente:{ ...d.cliente, nombre:$("#pNombre").value.trim(), tel:$("#pTel").value.trim(), email:$("#pEmail").value.trim(), loc:$("#pLoc").value.trim(), cp:$("#pCP").value.trim(), dir:$("#pDir").value.trim() },
+      items:P.lines.map(l=>({ id:l.id, nombre:l.nombre, marca:l.marca, ml:l.ml, aroma:l.aroma||"", cant:l.cant, precio:l.precio, oferta:!!l.oferta })),
+      subtotal:c.sub, total:c.total, unidades:c.uni, editado:new Date().toISOString() };
+  }
+  async function pGuardar(){
+    const d = pDatos(); if(!d) return false;
+    const b = $("#pSave"); b.disabled = true; b.textContent = "Guardando…";
+    const cliente = d.cliente.nombre || (d.entrega==="moto" && d.cliente.dir ? "(moto) "+d.cliente.dir : P.cur.cliente || "");
+    const { data, error } = await sb.from("pedidos").update({ cliente, total:d.total, estado:$("#pEst").value, datos:d }).eq("id", P.cur.id).select().single();
+    b.disabled = false; b.textContent = "Guardar cambios";
+    if(error){ $("#pMsg").style.color=""; $("#pMsg").textContent = "No se pudo guardar: " + error.message; return false }
+    const k = P.list.findIndex(x=>x.id===data.id); if(k>=0) P.list[k] = data;
+    P.cur = JSON.parse(JSON.stringify(data));
+    $("#pMsg").style.color = "var(--ok)"; $("#pMsg").textContent = `Cambios guardados en el pedido ${pNro(data.id)} ✓`;
+    return true;
+  }
+  function pTexto(d, id){
+    const L = [`*PERFU LUXE* 🛍️`, `¡Hola${d.cliente.nombre?" "+d.cliente.nombre:""}! Este es el detalle de tu *pedido ${String(d.catalogo||"").toUpperCase()}* (${pNro(id)}):`, ""];
+    d.items.forEach(it=>L.push(`• ${it.cant} x ${it.nombre}${it.aroma?" — Aroma: "+it.aroma:""} (${it.marca}${it.ml?" "+it.ml+"ml":""}) — ${fmt(it.precio*it.cant)}`));
+    L.push("", `Subtotal: ${fmt(d.subtotal)} (${d.unidades} unidad${d.unidades===1?"":"es"})`, `Entrega: ${d.entrega_txt}${d.envio?" — "+fmt(d.envio):""}`);
+    if(d.descuento) L.push(`Descuento: −${fmt(d.descuento)}`);
+    L.push(`*Total: ${fmt(d.total)}*`, "", "¡Gracias por tu compra! ✨");
+    return L.join("\n");
+  }
+
+  /* Pedido pegado desde WhatsApp (el mismo texto que arma la tienda) -> datos del pedido */
+  function pLeerWhatsApp(txt){
+    const L = String(txt).replace(/\r/g,"").split("\n").map(l=>l.replace(/^\[[^\]]*\]\s*[^:]{1,40}:\s*/,"").replace(/\*/g,"").replace(/\u00a0/g," ").trim());
+    const all = L.join("\n");
+    const cat = /pedido\s+minorista/i.test(all) ? "minorista" : "mayorista";
+    const ps = P.prods.filter(p=>catOf(p)===cat);
+    const items = [];
+    L.forEach(l=>{
+      const m = l.match(/^[•·\-]\s*(\d+)\s*x\s*(.+?)\s*\(([^()]*)\)\s*—\s*(.+)$/); if(!m) return;
+      let nombre = m[2], aroma = ""; const a = nombre.match(/^(.*?)\s+—\s+Aroma:\s*(.+)$/); if(a){ nombre = a[1]; aroma = a[2] }
+      const ml = (m[3].match(/(\d+)\s*ml$/i)||[])[1] || "", marca = m[3].replace(/\s*\d+\s*ml$/i,"").trim();
+      const cant = +m[1] || 1, imp = /consultar/i.test(m[4]) ? 0 : toNum(m[4].replace(/\(OFERTA\)/i,""));
+      const p = ps.find(p=>pKey(p)===norm(marca+"|"+nombre));
+      items.push({ id:p?p.id:"", nombre, marca, ml: ml || (p&&p.ml) || "", aroma, cant, precio: imp ? Math.round(imp/cant) : (p?Number(p.precio)||0:0), oferta:/OFERTA/i.test(m[4]) });
+    });
+    const val = re => { const l = L.find(l=>re.test(l)); return l ? l.replace(re,"").trim() : "" };
+    const entL = val(/^Entrega:\s*/i), entTxt = entL.split(/\s+—\s+/)[0], envio = entL.includes("—") ? toNum(entL.split(/\s+—\s+/)[1]) : 0;
+    const entrega = Object.keys(ENT_TXT).find(k=>ENT_TXT[k].toLowerCase()===entTxt.toLowerCase().replace(" (a coordinar)","").replace("envío por motomensajería","envío por motomensajería"))
+      || (/sucursal/i.test(entTxt)?"sucursal": /moto/i.test(entTxt)?"moto": /correo/i.test(entTxt)?"domicilio": /envío a domicilio/i.test(entTxt)?"menvio": /retiro en persona/i.test(entTxt)?"mretiro":"retiro");
+    const cliente = { nombre: val(/^👤\s*Nombre y apellido:\s*/) || val(/^👤\s*Nombre:\s*/), loc: val(/^📍\s*Provincia y localidad:\s*/),
+      dir: val(/^🚚\s*(Sucursal Correo Argentino|Dirección):\s*/) || val(/^🛵.*?:\s*/) || val(/^📍\s*Dirección:\s*/), cp: val(/^📮\s*Código postal:\s*/), email: val(/^📧\s*Email:\s*/), tel: val(/^📱\s*Celular:\s*/) };
+    const sub = items.reduce((a,i)=>a+i.precio*i.cant,0);
+    return { catalogo:cat, entrega, entrega_txt:ENT_TXT[entrega], envio, cliente, notas: val(/^Comentarios:\s*/i), items, subtotal:sub, total:sub+envio, unidades:items.reduce((a,i)=>a+i.cant,0), cargado_a_mano:true };
+  }
+  async function pPegarCargar(){
+    const msg = $("#pPegarMsg"); msg.style.color = "";
+    const d = pLeerWhatsApp($("#pPegarTxt").value);
+    if(!d.items.length){ msg.textContent = "No encontré perfumes en ese texto. Fijate de pegar el mensaje completo del pedido."; return }
+    const f = $("#pPegarFecha").value, creado = f ? new Date(f+"T12:00:00-03:00").toISOString() : new Date().toISOString();
+    const cliente = d.cliente.nombre || (d.cliente.dir ? "(moto) "+d.cliente.dir : "");
+    const b = $("#pPegarOk"); b.disabled = true;
+    const { data, error } = await sb.from("pedidos").insert({ creado, catalogo:d.catalogo, cliente, total:d.total, estado:"nuevo", datos:d }).select().single();
+    b.disabled = false;
+    if(error){ msg.textContent = "No se pudo guardar: " + error.message; return }
+    const noEnc = d.items.filter(i=>!i.id).length;
+    $("#pPegarTxt").value = ""; $("#pPegar").hidden = true; P.list.unshift(data);
+    location.hash = "pedido-"+data.id;
+    P.aviso = `Pedido cargado ✓ Revisá que esté todo bien.${noEnc?` Ojo: ${noEnc} perfume${noEnc>1?"s":""} no lo encontré en el catálogo (quedó igual con el nombre y precio del mensaje).`:""}`;
+  }
+  function pBind(){
+    $("#pPegarBtn").onclick = ()=>{ $("#pPegar").hidden = !$("#pPegar").hidden; if(!$("#pPegarFecha").value) $("#pPegarFecha").value = new Date().toLocaleDateString("en-CA",{timeZone:"America/Argentina/Buenos_Aires"}); $("#pPegarTxt").focus() };
+    $("#pPegarNo").onclick = ()=>{ $("#pPegar").hidden = true };
+    $("#pPegarOk").onclick = pPegarCargar;
+    $("#backPick4").onclick = ()=>{ location.hash = "" };
+    $("#pFiltro").addEventListener("click", e=>{ const b = e.target.closest("[data-pf]"); if(!b) return; P.filtro = b.dataset.pf; pPintarLista() });
+    $("#pList").addEventListener("click", e=>{ const b = e.target.closest("[data-pid]"); if(b) location.hash = "pedido-"+b.dataset.pid });
+    $("#pQ").addEventListener("input", pSearch);
+    $("#pChips").addEventListener("click", e=>{ const b = e.target.closest("[data-pm]"); if(!b) return; P.marca = b.dataset.pm; $("#pQ").value = ""; pSearch(); $("#pRes").scrollTop = 0 });
+    $("#pRes").addEventListener("click", e=>{ const b = e.target.closest("[data-padd]"); if(b) pAdd(b.dataset.padd) });
+    $("#pLines").addEventListener("click", e=>{
+      const b = e.target.closest("[data-p]"); if(!b || b.tagName!=="BUTTON") return;
+      const i = +b.closest(".rline").dataset.i, l = P.lines[i];
+      if(b.dataset.p==="mas") l.cant++; else if(b.dataset.p==="menos") l.cant = Math.max(1,l.cant-1); else if(b.dataset.p==="x") P.lines.splice(i,1);
+      pRender();
+    });
+    $("#pLines").addEventListener("change", e=>{
+      const f = e.target.dataset.p; if(!f) return;
+      const l = P.lines[+e.target.closest(".rline").dataset.i];
+      if(f==="cant") l.cant = Math.max(1, toNum(e.target.value)||1);
+      if(f==="precio") l.precio = toNum(e.target.value);
+      if(f==="aroma"){ l.aroma = e.target.value; const p = P.prods.find(x=>x.id==l.pid), o = l.opts.find(o=>o.n===l.aroma); l.precio = o && o.p ? o.p : (p ? Number(p.precio)||0 : l.precio) }
+      pRender();
+    });
+    ["pEnvio","pDesc"].forEach(k=>$("#"+k).addEventListener("input", e=>{ const n = toNum(e.target.value); e.target.value = n ? fmtN(n) : ""; pRender() }));
+    $("#pEnt").addEventListener("change", pRender);
+    $("#pSave").onclick = pGuardar;
+    $("#pCopy").onclick = async ()=>{
+      const d = pDatos(); if(!d) return;
+      const txt = pTexto(d, P.cur.id); $("#pCopyTxt").value = txt; $("#pCopyBox").hidden = false;
+      let ok = false; try{ await navigator.clipboard.writeText(txt); ok = true }catch(e){ try{ const t=$("#pCopyTxt"); t.focus(); t.select(); ok = document.execCommand("copy") }catch(e2){} }
+      $("#pMsg").style.color = ok ? "var(--ok)" : "var(--gold2)"; $("#pMsg").textContent = ok ? "Detalle copiado ✓ Pegalo en el chat del cliente." : "Copiá el texto de abajo y pegalo en el chat del cliente.";
+    };
+    $("#pRem").onclick = ()=>{
+      const d = pDatos(); if(!d) return;
+      const pago = "Transferencia", c = d.cliente;
+      const rEnt = { sucursal:"Envío por correo a sucursal", domicilio:"Envío por correo a domicilio", moto:"Motomensajería", menvio:"Envío por correo a domicilio" }[d.entrega] || "Retiro en el local";
+      const f = { rNombre:c.nombre||"", rTel:c.tel||"", rLoc:c.loc||"", rCat:d.catalogo||"mayorista", rEnt, rPago:pago, rEnvio:d.envio?String(d.envio):"", rDesc:d.descuento?String(d.descuento):"",
+        rObs:[`Pedido web ${pNro(P.cur.id)}`, c.dir, c.cp?"CP "+c.cp:"", d.notas, d.obs].filter(Boolean).join(" · ") };
+      const lines = d.items.map(it=>{ const p = P.prods.find(x=>catOf(x)===(d.catalogo||"mayorista") && pKey(x)===pKey(it)); return { id:p?p.id:it.id, nombre:it.nombre, marca:it.marca, ml:it.ml, base:p?Number(p.precio)||0:it.precio, precio:it.precio, cant:it.cant, aroma:it.aroma, opts:p?optsOf(p):[] } });
+      try{ localStorage.setItem(RK, JSON.stringify({ f, lines, edit:null })) }catch(e){}
+      rPendiente = true; location.hash = "remito";
+    };
+    $("#pDel").onclick = async e=>{
+      const b = e.currentTarget;
+      if(!b.classList.contains("sure")){ b.classList.add("sure"); b.textContent = "¿Seguro? Tocá otra vez"; setTimeout(()=>{ b.classList.remove("sure"); b.textContent = "Borrar pedido" }, 4000); return }
+      const { error } = await sb.from("pedidos").delete().eq("id", P.cur.id);
+      if(error){ $("#pMsg").textContent = "No se pudo borrar: " + error.message; return }
+      P.list = P.list.filter(x=>x.id!==P.cur.id); location.hash = "pedidos";
+    };
   }
 
   /* ================= REMITO MOTOMENSAJERÍA (mini) ================= */
