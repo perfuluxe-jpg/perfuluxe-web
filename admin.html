@@ -176,6 +176,9 @@
   .stildes button i{flex:none;width:24px;height:24px;border-radius:6px;border:2px solid var(--muted);display:grid;place-items:center;font-style:normal;font-weight:800;color:#0f0d0a}
   .stildes button.on{border-color:#4f9a66;background:#16281d}
   .stildes button.on i{background:var(--ok);border-color:var(--ok)}
+  #pick{margin-top:16px;gap:10px}
+  #pick .choice{padding:16px 18px}
+  #pick .choice b{font-size:1.5rem}
   .choice.moto{border-color:#5a6f8a;background:linear-gradient(135deg,#161b24,#0f1218)}
   .choice.moto b{font-size:1.7rem}
   .mgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start}
@@ -276,16 +279,15 @@
   </div>
 
   <section id="pick" hidden>
+    <button class="choice may" data-cat="mayorista"><b>MAYORISTA</b><span id="cntMay" hidden></span></button>
+    <button class="choice min" data-cat="minorista"><b>MINORISTA</b><span id="cntMin" hidden></span></button>
+    <button class="choice ped" data-cat="pedidos"><b>PEDIDOS DE LA WEB<span class="nuevos" id="cntPed" hidden></span></b></button>
+    <button class="choice seg" data-cat="seguimiento"><b>SEGUIMIENTO<span class="nuevos" id="cntSeg" hidden></span></b></button>
+    <button class="choice rem" data-cat="remito"><b>REMITO / PEDIDO</b></button>
+    <button class="choice moto" data-cat="moto"><b>REMITO MOTOMENSAJERÍA</b></button>
+    <div style="height:18px"></div>
     <div class="visits" id="visits" hidden></div>
     <div class="visits ventas" id="ventas" hidden></div>
-    <h1>¿Qué catálogo querés editar?</h1>
-    <p>Cada catálogo tiene sus propios precios, ofertas y stock.</p>
-    <button class="choice may" data-cat="mayorista"><small>CATÁLOGO</small><b>MAYORISTA</b><span id="cntMay">Pedido mínimo 3 perfumes</span><em>Entrar →</em></button>
-    <button class="choice min" data-cat="minorista"><small>CATÁLOGO</small><b>MINORISTA</b><span id="cntMin">Desde 1 perfume</span><em>Entrar →</em></button>
-    <button class="choice ped" data-cat="pedidos"><small>TIENDA ONLINE</small><b>PEDIDOS DE LA WEB<span class="nuevos" id="cntPed" hidden></span></b><span>Los pedidos que mandan los clientes por WhatsApp. Vé y editá cada uno</span><em>Entrar →</em></button>
-    <button class="choice seg" data-cat="seguimiento"><small>PARA NO OLVIDARSE</small><b>SEGUIMIENTO<span class="nuevos" id="cntSeg" hidden></span></b><span>Nombre o últimos 4 del celu y las tildes: hablarle, venta pasada, venta concretada, pedido armado, etiqueta, perfume separado, por retirar</span><em>Entrar →</em></button>
-    <button class="choice rem" data-cat="remito"><small>VENTA EN EL LOCAL</small><b>REMITO / PEDIDO</b><span>Armá el pedido de un cliente y imprimilo en A4</span><em>Entrar →</em></button>
-    <button class="choice moto" data-cat="moto"><small>ENVÍOS</small><b>REMITO MOTOMENSAJERÍA</b><span>Nombre, celular, dirección y total. Copiar o imprimir chiquito</span><em>Entrar →</em></button>
   </section>
 
   <section id="app" hidden>
