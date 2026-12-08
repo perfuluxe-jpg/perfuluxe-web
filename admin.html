@@ -84,6 +84,7 @@
   .visits .funnel div{background:#0f0c08;border:1px solid #3a2f20;border-radius:12px;padding:10px 6px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px}
   .visits .funnel b{font-family:"Cormorant Garamond",serif;font-size:2.6rem;line-height:1;color:var(--gold2)}
   .visits .funnel .ic{font-size:1.2rem}.visits .funnel .t{font-size:.85rem;font-weight:600;line-height:1.15}
+  .visits .funnel .dudosa{grid-column:1/-1;border-color:#7a4a2a}
   .visits .funnel small{color:var(--muted);font-size:.72rem}
   .visits small.err{color:var(--muted);font-size:.8rem}
   .cathead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;flex-wrap:wrap}
@@ -1523,6 +1524,8 @@ grant usage, select on sequence public.visitas_id_seq to anon, authenticated;`;
     const uniq = (f) => new Set(rows.filter(r=>VIS.includes(r.lugar||"inicio") && f(r)).map(r=>r.visitante)).size;
     const u2 = (pref, d) => new Set(rows.filter(r=>r.dia===d && String(r.lugar||"").startsWith(pref)).map(r=>r.visitante)).size;
     const hoy = dias[6];
+    const dud = (cat, d) => { const pid = new Set(rows.filter(r=>r.dia===d && String(r.lugar||"").startsWith("pedido")).map(r=>r.visitante));
+      return new Set(rows.filter(r=>r.dia===d && String(r.lugar||"").startsWith("carrito"+(cat?"-"+cat:"")) && !pid.has(r.visitante)).map(r=>r.visitante)).size };
     const uq = (l, d) => new Set(rows.filter(r=>r.dia===d && r.lugar===l).map(r=>r.visitante)).size;
     const nHoy = uniq(r=>r.dia===hoy), nMay = uniq(r=>r.dia===hoy&&r.lugar==="mayorista"), nMin = uniq(r=>r.dia===hoy&&r.lugar==="minorista");
     const porDia = dias.map(d=>uniq(r=>r.dia===d)), max = Math.max(1,...porDia);
@@ -1536,8 +1539,8 @@ grant usage, select on sequence public.visitas_id_seq to anon, authenticated;`;
     const cDia = pd("carrito"), pDia = pd("pedido");
     const caja = (ic,t,n,a,b,y) => `<div><span class="ic">${ic}</span><b>${n}</b><span class="t">${t}</span><small>Mayorista ${a} · Minorista ${b}</small><small>Ayer: ${y}</small></div>`;
     vb.innerHTML = `<div class="lbl"><b>Carritos y pedidos de hoy</b><small>Vuelve a 0 a las 00:00</small></div>
-      <div class="funnel">${caja("🛒","Armaron un carrito",cDia[6],u2("carrito-mayorista",hoy),u2("carrito-minorista",hoy),cDia[5])}${caja("📲","Mandaron el pedido por WhatsApp",pDia[6],u2("pedido-mayorista",hoy),u2("pedido-minorista",hoy),pDia[5])}</div>
-      <div class="split"><span>Últimos 7 días: <b>${new Set(rows.filter(r=>/^carrito/.test(r.lugar||"")).map(r=>r.visitante+r.dia)).size}</b> carritos · <b>${new Set(rows.filter(r=>/^pedido/.test(r.lugar||"")).map(r=>r.visitante+r.dia)).size}</b> pedidos</span></div>
+      <div class="funnel">${caja("🛒","Armaron un carrito",cDia[6],u2("carrito-mayorista",hoy),u2("carrito-minorista",hoy),cDia[5])}${caja("📲","Mandaron el pedido por WhatsApp",pDia[6],u2("pedido-mayorista",hoy),u2("pedido-minorista",hoy),pDia[5])}<div class="dudosa">${caja("🤔","GENTE DUDOSA",dud("",hoy),dud("mayorista",hoy),dud("minorista",hoy),dud("",dias[5])).slice(5,-6)}</div></div>
+      <div class="split"><span>Últimos 7 días: <b>${new Set(rows.filter(r=>/^carrito/.test(r.lugar||"")).map(r=>r.visitante+r.dia)).size}</b> carritos · <b>${new Set(rows.filter(r=>/^pedido/.test(r.lugar||"")).map(r=>r.visitante+r.dia)).size}</b> pedidos · <b>${dias.reduce((t,d)=>t+dud("",d),0)}</b> dudosos</span></div>
       <div class="split"><span>🔔 Tocaron "Unirme al canal": hoy <b>${u2("canal",hoy)}</b> · ayer <b>${u2("canal",dias[5])}</b> · 7 días <b>${new Set(rows.filter(r=>r.lugar==="canal").map(r=>r.visitante)).size}</b></span></div>`;
     clearTimeout(visTimer);
     visTimer = setTimeout(()=>{ if(!$("#pick").hidden) cargarVisitas() }, 60000);
