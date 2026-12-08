@@ -149,6 +149,7 @@
   .plist{display:flex;flex-direction:column;gap:8px}
   .pitem{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;background:#120f0c;border:1px solid var(--line);border-radius:12px;padding:10px 12px;text-align:left;color:var(--text);width:100%}
   .pitem:hover{border-color:var(--gold)}
+  .pitem{cursor:pointer}.pitem .pdel{min-height:38px;padding:6px 12px;font-size:.9rem}
   .pitem .who b{display:block;font-size:1rem}.pitem .who small{color:var(--muted);font-size:.8rem}
   .pitem .tot{color:var(--gold2);font-weight:700;font-size:1.05rem;white-space:nowrap}
   .est{display:inline-block;border-radius:999px;padding:3px 10px;font-size:.75rem;font-weight:700;letter-spacing:.04em;white-space:nowrap}
@@ -1184,9 +1185,9 @@ grant usage, select on sequence public.pedidos_id_seq to anon, authenticated;`;
       .map(([v,t])=>`<button type="button" data-pf="${v}" class="${v===P.filtro?"on":""}">${t}</button>`).join("");
     const L = P.list.filter(r=>!P.filtro || r.estado===P.filtro);
     $("#pList").innerHTML = L.map(r=>{ const d = r.datos||{}, c = d.cliente||{};
-      return `<button type="button" class="pitem" data-pid="${r.id}">
+      return `<div role="button" tabindex="0" class="pitem" data-pid="${r.id}">
         <span class="who"><b>${pNro(r.id)} · ${esc(r.cliente || c.nombre || "Sin nombre")}</b><small>${pFecha(r.creado)} · ${String(r.catalogo||d.catalogo||"").toUpperCase()} · ${esc(ENT_TXT[d.entrega]||d.entrega_txt||"")} · ${d.unidades||0} u.</small></span>
-        <span style="display:flex;gap:10px;align-items:center"><span class="est ${esc(r.estado)}">${EST[r.estado]||esc(r.estado)}</span><span class="tot">${fmt(r.total)}</span></span></button>` }).join("")
+        <span style="display:flex;gap:10px;align-items:center"><span class="est ${esc(r.estado)}">${EST[r.estado]||esc(r.estado)}</span><span class="tot">${fmt(r.total)}</span><button type="button" class="btn danger pdel" data-pdel="${r.id}" title="Borrar pedido">🗑️</button></span></div>` }).join("")
       || `<span class="rhint">${P.list.length ? "No hay pedidos en este estado." : "Todavía no llegó ningún pedido desde la tienda."}</span>`;
   }
 
@@ -1320,7 +1321,18 @@ grant usage, select on sequence public.pedidos_id_seq to anon, authenticated;`;
     $("#pPegarOk").onclick = pPegarCargar;
     $("#backPick4").onclick = ()=>{ location.hash = "" };
     $("#pFiltro").addEventListener("click", e=>{ const b = e.target.closest("[data-pf]"); if(!b) return; P.filtro = b.dataset.pf; pPintarLista() });
-    $("#pList").addEventListener("click", e=>{ const b = e.target.closest("[data-pid]"); if(b) location.hash = "pedido-"+b.dataset.pid });
+    $("#pList").addEventListener("click", async e=>{
+      const d = e.target.closest("[data-pdel]");
+      if(d){
+        e.stopPropagation();
+        if(!d.classList.contains("sure")){ d.classList.add("sure"); d.textContent = "¿Borrar? Tocá de nuevo"; setTimeout(()=>{ d.classList.remove("sure"); d.textContent = "🗑️" }, 3000); return }
+        d.disabled = true; const id = +d.dataset.pdel;
+        const { error } = await sb.from("pedidos").delete().eq("id", id);
+        if(error){ d.disabled = false; d.textContent = "Error"; return }
+        P.list = P.list.filter(x=>x.id!==id); pPintarLista(); contarPedidosNuevos(); return
+      }
+      const b = e.target.closest("[data-pid]"); if(b) location.hash = "pedido-"+b.dataset.pid });
+    $("#pList").addEventListener("keydown", e=>{ const b = e.target.closest("[data-pid]"); if(b && e.key==="Enter" && !e.target.closest("[data-pdel]")) location.hash = "pedido-"+b.dataset.pid });
     $("#pQ").addEventListener("input", pSearch);
     $("#pChips").addEventListener("click", e=>{ const b = e.target.closest("[data-pm]"); if(!b) return; P.marca = b.dataset.pm; $("#pQ").value = ""; pSearch(); $("#pRes").scrollTop = 0 });
     $("#pRes").addEventListener("click", e=>{ const b = e.target.closest("[data-padd]"); if(b) pAdd(b.dataset.padd) });
