@@ -157,6 +157,22 @@
   .est.enviado{background:#5a6f8a33;color:#a9c2e6;border:1px solid #5a6f8a}
   .est.entregado{background:#6fcf8a22;color:var(--ok);border:1px solid #4f9a66}
   .est.cancelado{background:#55555533;color:#999;border:1px solid #555}
+  .choice.seg{border-color:#4f9a66;background:linear-gradient(135deg,#122019,#0d1510)}
+  .choice.seg b{font-size:1.7rem}
+  .sadd{display:flex;gap:8px;margin-bottom:12px}
+  .sadd input{flex:1;font-size:1.1rem}
+  .slist{display:flex;flex-direction:column;gap:10px}
+  .sitem{background:#120f0c;border:1px solid var(--line);border-radius:14px;padding:12px}
+  .sitem.listo{border-color:#4f9a66;background:#0f1a13}
+  .sitem .top{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-bottom:10px}
+  .sitem .top b{font-size:1.15rem;color:var(--gold2);word-break:break-word}
+  .sitem .top small{color:var(--muted);font-size:.78rem;display:block}
+  .sitem .top .btn{min-height:36px;padding:4px 12px;font-size:.85rem}
+  .stildes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .stildes button{display:flex;align-items:center;gap:8px;text-align:left;background:#1a1612;border:1px solid var(--line);border-radius:10px;padding:10px;min-height:48px;color:var(--text);font-size:.95rem}
+  .stildes button i{flex:none;width:24px;height:24px;border-radius:6px;border:2px solid var(--muted);display:grid;place-items:center;font-style:normal;font-weight:800;color:#0f0d0a}
+  .stildes button.on{border-color:#4f9a66;background:#16281d}
+  .stildes button.on i{background:var(--ok);border-color:var(--ok)}
   .choice.moto{border-color:#5a6f8a;background:linear-gradient(135deg,#161b24,#0f1218)}
   .choice.moto b{font-size:1.7rem}
   .mgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start}
@@ -264,6 +280,7 @@
     <button class="choice may" data-cat="mayorista"><small>CATÁLOGO</small><b>MAYORISTA</b><span id="cntMay">Pedido mínimo 3 perfumes</span><em>Entrar →</em></button>
     <button class="choice min" data-cat="minorista"><small>CATÁLOGO</small><b>MINORISTA</b><span id="cntMin">Desde 1 perfume</span><em>Entrar →</em></button>
     <button class="choice ped" data-cat="pedidos"><small>TIENDA ONLINE</small><b>PEDIDOS DE LA WEB<span class="nuevos" id="cntPed" hidden></span></b><span>Los pedidos que mandan los clientes por WhatsApp. Vé y editá cada uno</span><em>Entrar →</em></button>
+    <button class="choice seg" data-cat="seguimiento"><small>PARA NO OLVIDARSE</small><b>SEGUIMIENTO<span class="nuevos" id="cntSeg" hidden></span></b><span>Nombre o últimos 4 del celu y las tildes: hablarle, venta pasada, etiqueta, perfume separado</span><em>Entrar →</em></button>
     <button class="choice rem" data-cat="remito"><small>VENTA EN EL LOCAL</small><b>REMITO / PEDIDO</b><span>Armá el pedido de un cliente y imprimilo en A4</span><em>Entrar →</em></button>
     <button class="choice moto" data-cat="moto"><small>ENVÍOS</small><b>REMITO MOTOMENSAJERÍA</b><span>Nombre, celular, dirección y total. Copiar o imprimir chiquito</span><em>Entrar →</em></button>
   </section>
@@ -399,6 +416,13 @@
       </div>
     </div>
   </section>
+  <section id="seguimiento" hidden>
+    <div class="cathead"><h1>Seguimiento</h1><button class="btn ghost" id="backPick5">← Volver</button></div>
+    <div class="sync" id="sSql" hidden></div>
+    <form class="sadd" id="sForm"><input id="sQuien" placeholder="Nombre o últimos 4 del celu" autocomplete="off" enterkeyhint="done"><button class="btn" type="submit">Agregar</button></form>
+    <div class="msg" id="sMsg"></div>
+    <div class="slist" id="sList"><span class="rhint">Cargando…</span></div>
+  </section>
   <section id="moto" hidden>
     <div class="cathead"><h1>Remito motomensajería</h1><button class="btn ghost" id="backPick3">← Volver</button></div>
     <div class="mgrid">
@@ -474,7 +498,7 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
     const { data:{ session } } = await sb.auth.getSession();
     try{ if(session) localStorage.setItem("pl_admin","1") }catch(e){}
     $("#login").hidden = !!session; $("#logout").hidden = !session;
-    if(session) route(); else { $("#app").hidden = true; $("#pick").hidden = true; $("#remito").hidden = true; $("#moto").hidden = true; $("#pedidos").hidden = true }
+    if(session) route(); else { $("#app").hidden = true; $("#pick").hidden = true; $("#remito").hidden = true; $("#moto").hidden = true; $("#pedidos").hidden = true; $("#seguimiento").hidden = true }
   }
 
   $("#login").addEventListener("submit", async e=>{
@@ -504,7 +528,8 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
   /* Pantalla de entrada: elegir catálogo (#mayorista / #minorista en la dirección) */
   async function route(){
     const h = location.hash.replace("#","");
-    $("#remito").hidden = true; $("#moto").hidden = true; $("#pedidos").hidden = true;
+    $("#remito").hidden = true; $("#moto").hidden = true; $("#pedidos").hidden = true; $("#seguimiento").hidden = true;
+    if(h==="seguimiento"){ $("#pick").hidden = true; $("#app").hidden = true; $("#seguimiento").hidden = false; segInit(); window.scrollTo(0,0); return }
     if(h==="pedidos" || h.startsWith("pedido-")){ $("#pick").hidden = true; $("#app").hidden = true; $("#pedidos").hidden = false; pedidosInit(h.startsWith("pedido-") ? +h.slice(7) : null); window.scrollTo(0,0); return }
     if(h==="moto"){ $("#pick").hidden = true; $("#app").hidden = true; $("#moto").hidden = false; motoInit(); window.scrollTo(0,0); return }
     if(h==="remito"){ $("#pick").hidden = true; $("#app").hidden = true; $("#remito").hidden = false; remitoInit(); window.scrollTo(0,0); return }
@@ -515,7 +540,7 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
       loadItems();
     } else {
       $("#app").hidden = true; $("#pick").hidden = false;
-      cargarVisitas(); contarPedidosNuevos();
+      cargarVisitas(); contarPedidosNuevos(); contarSeguimiento();
       const { data } = await sb.from("productos").select("catalogo");
       if(data){ const n = c => data.filter(i=>catOf(i)===c).length;
         $("#cntMay").textContent = `${n("mayorista")} perfumes · pedido mínimo 3`;
@@ -1048,6 +1073,75 @@ grant usage, select on sequence public.remitos_numero_seq to authenticated;`;
       || `<span class="rhint">Todavía no hay remitos.</span>`;
   }
 
+
+  /* ================= SEGUIMIENTO (lista rápida con 4 tildes por cliente) ================= */
+  const S = { list:[] };
+  const STILDES = [["hablarle","Hablarle"],["venta","Venta pasada"],["etiqueta","Etiqueta hecha"],["separado","Perfume/s separado/s"]];
+  const sListo = r => STILDES.every(([k])=>r[k]);
+  const SQL_SEG = `create table if not exists public.seguimiento (id bigint generated by default as identity primary key, creado timestamptz not null default now(), quien text not null, hablarle boolean not null default false, venta boolean not null default false, etiqueta boolean not null default false, separado boolean not null default false);
+alter table public.seguimiento enable row level security;
+drop policy if exists "seguimiento admin" on public.seguimiento;
+create policy "seguimiento admin" on public.seguimiento for all to authenticated using (true) with check (true);
+grant select, insert, update, delete on public.seguimiento to authenticated;
+grant usage, select on sequence public.seguimiento_id_seq to authenticated;`;
+  async function contarSeguimiento(){
+    const { count:n, error } = await sb.from("seguimiento").select("id",{count:"exact",head:true});
+    const b = $("#cntSeg");
+    b.hidden = !!error || !n; if(n) b.textContent = n + (n>1?" pendientes":" pendiente");
+  }
+  let sReady = false;
+  async function segInit(){
+    if(!sReady){ sReady = true; sBind() }
+    $("#sMsg").textContent = "";
+    const { data, error } = await sb.from("seguimiento").select("*").order("id",{ascending:false}).limit(500);
+    $("#sSql").hidden = !error;
+    if(error){ $("#sSql").innerHTML = `<div><b>Falta un paso en Supabase para usar el seguimiento.</b><br><small>Abrí el SQL Editor, pegá esto y tocá Run.</small></div><textarea readonly rows="8" style="font-size:.75rem;color:var(--gold2)" onclick="this.select()">${esc(SQL_SEG)}</textarea>`; S.list = [] }
+    else S.list = data || [];
+    sPintar();
+  }
+  function sPintar(){
+    $("#sList").innerHTML = S.list.map(r=>`<div class="sitem ${sListo(r)?"listo":""}" data-sid="${r.id}">
+        <div class="top"><span><b>${esc(r.quien)}</b><small>${pFecha(r.creado)}</small></span><button type="button" class="btn danger" data-sdel>Borrar</button></div>
+        <div class="stildes">${STILDES.map(([k,t])=>`<button type="button" data-sk="${k}" class="${r[k]?"on":""}"><i>${r[k]?"✓":""}</i>${t}</button>`).join("")}</div></div>`).join("")
+      || `<span class="rhint">No hay nada pendiente 🎉 Escribí el nombre o los últimos 4 del celu arriba y tocá Agregar.</span>`;
+  }
+  function sBind(){
+    $("#backPick5").onclick = ()=>{ location.hash = "" };
+    $("#sForm").addEventListener("submit", async e=>{
+      e.preventDefault(); const quien = $("#sQuien").value.trim(); if(!quien) return $("#sQuien").focus();
+      $("#sMsg").textContent = "Guardando…";
+      const { data, error } = await sb.from("seguimiento").insert({ quien }).select().single();
+      if(error){ $("#sMsg").textContent = "No se pudo guardar: " + error.message; return }
+      $("#sMsg").textContent = ""; $("#sQuien").value = ""; S.list.unshift(data); sPintar();
+    });
+    $("#sList").addEventListener("click", async e=>{
+      const card = e.target.closest("[data-sid]"); if(!card) return;
+      const r = S.list.find(x=>x.id===+card.dataset.sid); if(!r) return;
+      const t = e.target.closest("[data-sk]");
+      if(t){
+        const k = t.dataset.sk, v = !r[k]; r[k] = v;
+        t.classList.toggle("on",v); t.querySelector("i").textContent = v?"✓":"";
+        card.classList.toggle("listo", sListo(r));
+        const { error } = await sb.from("seguimiento").update({ [k]:v }).eq("id",r.id);
+        if(error){ r[k] = !v; $("#sMsg").textContent = "No se pudo guardar la tilde: " + error.message; sPintar(); return }
+        if(sListo(r)){   // las 4 tildes: se borra sola
+          card.querySelector("small").textContent = "✅ Listo, se borra…";
+          setTimeout(async ()=>{ if(!sListo(r)) return;
+            const { error } = await sb.from("seguimiento").delete().eq("id",r.id);
+            if(error){ $("#sMsg").textContent = "No se pudo borrar: " + error.message; return }
+            S.list = S.list.filter(x=>x!==r); sPintar() }, 1500);
+        } else card.querySelector("small").textContent = pFecha(r.creado);
+        return;
+      }
+      const d = e.target.closest("[data-sdel]");
+      if(d){
+        if(!d.classList.contains("sure")){ d.classList.add("sure"); d.textContent = "¿Seguro? Tocá de nuevo"; setTimeout(()=>{ d.classList.remove("sure"); d.textContent = "Borrar" }, 3000); return }
+        const { error } = await sb.from("seguimiento").delete().eq("id",r.id);
+        if(error){ $("#sMsg").textContent = "No se pudo borrar: " + error.message; return }
+        S.list = S.list.filter(x=>x!==r); sPintar();
+      }
+    });
+  }
 
   /* ================= PEDIDOS DE LA WEB (los que mandan los clientes desde la tienda) ================= */
   const P = { list:[], cur:null, lines:[], prods:[], filtro:"nuevo", marca:"" };
