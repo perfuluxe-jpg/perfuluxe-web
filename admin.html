@@ -261,6 +261,7 @@
       <select id="fEstado"><option value="">Todos</option><option value="con">Con stock</option><option value="sin">Sin stock</option><option value="oferta">En oferta</option><option value="sinprecio">Sin precio</option><option value="nuevo">✨ Nuevos ingresos</option><option value="s:Perfumes">Sección: Perfumes</option><option value="s:Cuidado personal">Sección: Cuidado personal</option><option value="s:Decants" class="only-may">Sección: Decants</option></select>
       <button class="btn" id="addBtn">+ Agregar perfume</button>
     </div>
+    <div class="sync" id="stockSync" hidden></div>
     <div class="sync" id="sync" hidden></div>
     <div class="stats" id="stats"></div>
     <div id="list"></div>
@@ -417,7 +418,7 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
     const cur = $("#fMarca").value;
     $("#fMarca").innerHTML = `<option value="">Todas las marcas</option>` + marcas.map(m=>`<option ${m===cur?"selected":""}>${esc(m)}</option>`).join("");
     $("#marcas").innerHTML = marcas.map(m=>`<option value="${esc(m)}">`).join("");
-    render(); checkSync();
+    render(); checkStock(); checkSync();
   }
 
   let hasCatCol = true, hasNuevoCol = false;
@@ -495,6 +496,38 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
     const { error } = await sb.from("productos").update(patch).eq("id", id);
     if(tag){ tag.textContent = error ? "Error al guardar" : "Guardado ✓"; tag.classList.toggle("err", !!error) }
     if(!error){ Object.assign(items.find(i=>i.id==id), patch); setTimeout(()=>{ if(tag && tag.textContent==="Guardado ✓") tag.textContent="" }, 2500) }
+    /* STOCK: lo que marcás en un catálogo se copia al mismo perfume (marca + nombre) del otro */
+    if(!error && "stock" in patch && hasCatCol){
+      const it = all.find(i=>i.id==id);
+      const twins = it ? all.filter(i=>i.id!=id && catOf(i)!==catOf(it) && key(i)===key(it) && !!i.stock!==!!patch.stock) : [];
+      for(const tw of twins){ const r = await sb.from("productos").update({stock:patch.stock}).eq("id", tw.id); if(!r.error) tw.stock = patch.stock }
+      if(tag && twins.length){ tag.textContent = `Guardado ✓ (también en ${catOf(twins[0])==="minorista"?"Minorista":"Mayorista"})`; setTimeout(()=>{ if(tag.textContent.startsWith("Guardado")) tag.textContent="" }, 3500) }
+      checkStock();
+    }
+    return error;
+  }
+  /* Aviso si un perfume tiene stock distinto en Mayorista y Minorista */
+  function stockDiff(){
+    const may = new Map(all.filter(i=>catOf(i)==="mayorista").map(i=>[key(i), i]));
+    return all.filter(i=>catOf(i)==="minorista").map(m=>({m, M:may.get(key(m))})).filter(x=>x.M && !!x.M.stock!==!!x.m.stock);
+  }
+  function checkStock(){
+    const box = $("#stockSync"); if(!box) return;
+    const d = hasCatCol ? stockDiff() : [];
+    if(!d.length){ box.hidden = true; return }
+    const est = i => i.stock ? "con stock" : "sin stock";
+    box.hidden = false;
+    box.innerHTML = `<div><b>Hay ${d.length} perfume${d.length>1?"s":""} con stock distinto en Mayorista y Minorista.</b><br><small>${d.slice(0,8).map(x=>esc(x.M.marca+" · "+x.M.nombre)+` — Mayorista: ${est(x.M)} / Minorista: ${est(x.m)}`).join("<br>")}${d.length>8?`<br>… y ${d.length-8} más`:""}</small></div>
+      <div class="row2"><button class="btn" id="stkMay">Dejar como dice el Mayorista</button><button class="btn" id="stkMin">Dejar como dice el Minorista</button></div><div class="msg" id="stkMsg"></div>`;
+    const run = async desde => {
+      box.querySelectorAll("button").forEach(b=>b.disabled=true); $("#stkMsg").textContent = "Guardando…"; let fails = 0;
+      for(const x of d){ const src = desde==="mayorista" ? x.M : x.m, dst = desde==="mayorista" ? x.m : x.M;
+        const { error } = await sb.from("productos").update({stock:!!src.stock}).eq("id", dst.id); if(error) fails++; else dst.stock = !!src.stock }
+      if(fails){ $("#stkMsg").textContent = `No se pudieron guardar ${fails}. Tocá de nuevo.`; box.querySelectorAll("button").forEach(b=>b.disabled=false) }
+      else loadItems();
+    };
+    $("#stkMay").onclick = ()=> run("mayorista");
+    $("#stkMin").onclick = ()=> run("minorista");
   }
 
   $("#list").addEventListener("change", e=>{
