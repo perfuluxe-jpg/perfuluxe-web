@@ -75,7 +75,7 @@ id,nombre,marca,categoria,ml,precio,precio_antes,stock,imagen,descripcion,opcion
 74,Bharara Rose EDP,Bharara,,100,78300,,si,fotos/bharara-bharara-rose-edp.jpg,"Floral y amaderado. Notas: salida cítricos y pera; corazón rosa roja y jazmín; fondo sándalo, ámbar y almizcle.",
 75,Mast Rome Extradose Pour Femme EDP,Bharara,,100,63000,,si,fotos/bharara-mast-rome-extradose-pour-femme-edp.jpg,"Floral gourmand. Notas: frutas, flores blancas, vainilla, praliné y almizcle.",
 76,Mast Rome Extradose Pour Homme EDP,Bharara,,100,63000,,si,fotos/bharara-mast-rome-extradose-pour-homme-edp.jpg,"Ámbar aromático. Notas: lavanda, especias, vainilla, haba tonka y maderas.",
-77,Decant 10ml (Perfume a eleccion),Decants,,10,10000,,si,fotos/decants-decant-10ml-perfume-a-eleccion.jpg,Elegí el aroma que quieras de la lista.,"24 Carat Gold
+77,Decant 10ml (Perfume económico a elección),Decants,,10,10000,,si,fotos/decants-decant-10ml-perfume-a-eleccion.jpg,Elegí el aroma que quieras de la lista.,"24 Carat Gold
 9AM
 9PM
 Ajayeb Dubai
@@ -200,7 +200,7 @@ Your Touch
 Your Touch Amber
 Your Touch Extrait
 Your Touch Leather"
-78,Decant 10ml Alta Gama (Perfume a eleccion),Decants,,10,17500,,si,fotos/decants-decant-10ml-alta-gama-perfume-a-eleccion.jpg,Elegí el aroma que quieras de la lista. Línea Alta Gama.,"9AM Pour Femme
+78,Decant 10ml (Perfume caro a elección),Decants,,10,17500,,si,fotos/decants-decant-10ml-alta-gama-perfume-a-eleccion.jpg,Elegí el aroma que quieras de la lista. Línea perfumes caros.,"9AM Pour Femme
 9PM Night Out
 9PM Pour Femme
 Adeeb
@@ -254,7 +254,7 @@ Rome Extradose Pour Homme
 Vanilla Dunes
 Veneno Negro
 Veneno Rojo"
-79,Decant 3ml (Perfume a eleccion),Decants,,3,4000,,si,fotos/decants-decant-3ml-perfume-a-eleccion.jpg,Elegí el aroma que quieras de la lista.,"24 Carat Gold
+79,Decant 3ml (Perfume económico a elección),Decants,,3,4000,,si,fotos/decants-decant-3ml-perfume-a-eleccion.jpg,Elegí el aroma que quieras de la lista.,"24 Carat Gold
 9AM
 9PM
 Ajayeb Dubai
@@ -379,7 +379,7 @@ Your Touch
 Your Touch Amber
 Your Touch Extrait
 Your Touch Leather"
-80,Decant 3ml Alta Gama (Perfume a eleccion),Decants,,3,8000,,si,fotos/decants-decant-3ml-alta-gama-perfume-a-eleccion.jpg,Elegí el aroma que quieras de la lista. Línea Alta Gama.,"9AM Pour Femme
+80,Decant 3ml (Perfume caro a elección),Decants,,3,8000,,si,fotos/decants-decant-3ml-alta-gama-perfume-a-eleccion.jpg,Elegí el aroma que quieras de la lista. Línea perfumes caros.,"9AM Pour Femme
 9PM Night Out
 9PM Pour Femme
 Adeeb
@@ -433,7 +433,7 @@ Rome Extradose Pour Homme
 Vanilla Dunes
 Veneno Negro
 Veneno Rojo"
-81,Decant 5ml (Perfume a eleccion),Decants,,5,5500,,si,fotos/decants-decant-5ml-perfume-a-eleccion.jpg,Elegí el aroma que quieras de la lista.,"24 Carat Gold
+81,Decant 5ml (Perfume económico a elección),Decants,,5,5500,,si,fotos/decants-decant-5ml-perfume-a-eleccion.jpg,Elegí el aroma que quieras de la lista.,"24 Carat Gold
 9AM
 9PM
 Ajayeb Dubai
@@ -558,7 +558,7 @@ Your Touch
 Your Touch Amber
 Your Touch Extrait
 Your Touch Leather"
-82,Decant 5ml Alta Gama (Perfume a eleccion),Decants,,5,9500,,si,fotos/decants-decant-5ml-alta-gama-perfume-a-eleccion.jpg,Elegí el aroma que quieras de la lista. Línea Alta Gama.,"9AM Pour Femme
+82,Decant 5ml (Perfume caro a elección),Decants,,5,9500,,si,fotos/decants-decant-5ml-alta-gama-perfume-a-eleccion.jpg,Elegí el aroma que quieras de la lista. Línea perfumes caros.,"9AM Pour Femme
 9PM Night Out
 9PM Pour Femme
 Adeeb
