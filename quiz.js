@@ -433,10 +433,21 @@ function quizRecomendar(r){
 /* ------------------------------ Pantalla ------------------------------ */
 (function(){
   const css = `
-  .choice.quiz{grid-column:1/-1;background:linear-gradient(120deg,#2a1f3d,#1a1430 45%,#2b1d12);border-color:#b99cff88;box-shadow:0 0 30px #9b7bff22 inset}
-  .choice.quiz{padding:14px}.choice.quiz .sub{font-size:.75rem}.choice.quiz .q-ico{font-size:1.6rem!important}.choice.quiz b{font-size:clamp(1.3rem,5vw,1.8rem);color:#f3e6ff;text-shadow:0 0 22px #b99cff77;text-transform:none;letter-spacing:.01em}
-  .choice.quiz .q-ico{font-size:2rem;animation:qfloat 3s ease-in-out infinite}
-  .choice.quiz .go{color:#d9c8ff}
+  .choice.quiz{grid-column:1/-1;flex-direction:row;flex-wrap:wrap;justify-content:center;gap:4px 12px;padding:14px;background:linear-gradient(145deg,#231c13,#14110d);border-color:var(--gold);box-shadow:0 0 0 1px var(--gold),0 0 30px #c9a45c22 inset}
+  .choice.quiz::before{display:none}
+  .choice.quiz b{font-size:clamp(1.25rem,4.8vw,1.8rem);color:var(--gold2);text-shadow:0 0 24px #c9a45c55;text-transform:none;letter-spacing:.01em}
+  .choice.quiz .sub{flex-basis:100%;text-align:center;font-size:.75rem}
+  .choice.quiz .go{flex-basis:100%;color:var(--gold2)}
+  .q-ico{width:44px;height:44px;flex:none;color:var(--gold2);overflow:visible}
+  .q-ico .bt{animation:qpress 2.6s ease-in-out infinite;transform-origin:20px 40px}
+  .q-ico .cap{animation:qcap 2.6s ease-in-out infinite}
+  .q-ico .m{opacity:0;animation:qmist 2.6s ease-out infinite}
+  .q-ico .m2{animation-delay:.12s}.q-ico .m3{animation-delay:.24s}.q-ico .m4{animation-delay:.36s}
+  @keyframes qpress{0%,40%,100%{transform:rotate(0)}48%{transform:rotate(-4deg)}56%{transform:rotate(0)}}
+  @keyframes qcap{0%,40%,60%,100%{transform:translateY(0)}48%{transform:translateY(2px)}}
+  @keyframes qmist{0%,44%{opacity:0;transform:translate(0,0) scale(.4)}55%{opacity:1}100%{opacity:0;transform:translate(14px,-6px) scale(1.4)}}
+  .qz-load .q-ico{width:84px;height:84px}
+  @media(prefers-reduced-motion:reduce){.q-ico *{animation:none!important}.q-ico .m{opacity:.6}}
   @keyframes qfloat{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-6px) rotate(6deg)}}
   #quiz{position:fixed;inset:0;z-index:60;background:radial-gradient(ellipse at top,#2a2015 0%,#0f0d0a 70%);overflow-y:auto;display:flex;flex-direction:column}
   #quiz[hidden]{display:none}
@@ -513,7 +524,7 @@ function quizRecomendar(r){
   // Botón en el inicio
   const talk = document.getElementById("talkBtn");
   if(talk){
-    talk.insertAdjacentHTML("beforebegin", `<a class="choice quiz" href="#elegir"><span class="q-ico">🔮</span><b>¿No sabés qué perfume elegir?</b><span class="sub">Contestá 7 preguntas rápidas y te decimos cuáles son para vos.</span><span class="go">Empezar →</span></a>`);
+    talk.insertAdjacentHTML("beforebegin", `<a class="choice quiz" href="#elegir"><svg class="q-ico" viewBox="0 0 48 48" aria-hidden="true"><g class="bt" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect class="cap" x="15" y="9" width="10" height="6" rx="1.5" fill="currentColor" fill-opacity=".35"/><path d="M18 15v4M22 15v4"/><rect x="9" y="19" width="22" height="24" rx="5" fill="currentColor" fill-opacity=".12"/><path d="M14 33h12" stroke-opacity=".6"/></g><g fill="currentColor"><circle class="m m1" cx="31" cy="11" r="1.6"/><circle class="m m2" cx="34" cy="8" r="1.3"/><circle class="m m3" cx="35" cy="13" r="1.4"/><circle class="m m4" cx="38" cy="10" r="1.1"/></g></svg><b>¿No sabés qué perfume elegir?</b><span class="sub">Contestá 7 preguntas rápidas y te decimos cuáles son para vos.</span><span class="go">Empezar →</span></a>`);
   }
 
   let paso = 0, resp = {}, busy = false;
@@ -622,7 +633,7 @@ function quizRecomendar(r){
   function resultado(){
     if(typeof contarVisita==="function") contarVisita("quiz-fin");
     bar.style.width = "100%"; back.disabled = false;
-    stage.innerHTML = `<div class="qz-load"><span class="b">🔮</span><p>Buscando tu perfume ideal…</p><small>Revisando todo el catálogo</small></div>`;
+    stage.innerHTML = `<div class="qz-load"><svg class="q-ico" viewBox="0 0 48 48" aria-hidden="true"><g class="bt" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect class="cap" x="15" y="9" width="10" height="6" rx="1.5" fill="currentColor" fill-opacity=".35"/><path d="M18 15v4M22 15v4"/><rect x="9" y="19" width="22" height="24" rx="5" fill="currentColor" fill-opacity=".12"/><path d="M14 33h12" stroke-opacity=".6"/></g><g fill="currentColor"><circle class="m m1" cx="31" cy="11" r="1.6"/><circle class="m m2" cx="34" cy="8" r="1.3"/><circle class="m m3" cx="35" cy="13" r="1.4"/><circle class="m m4" cx="38" cy="10" r="1.1"/></g></svg><p>Buscando tu perfume ideal…</p><small>Revisando todo el catálogo</small></div>`;
     const go = ()=>{
       const recs = quizRecomendar(resp);
       if(!recs.length){
