@@ -534,7 +534,7 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
     const cur = $("#fMarca").value;
     $("#fMarca").innerHTML = `<option value="">Todas las marcas</option>` + marcas.map(m=>`<option ${m===cur?"selected":""}>${esc(m)}</option>`).join("");
     $("#marcas").innerHTML = marcas.map(m=>`<option value="${esc(m)}">`).join("");
-    render(); checkStock(); checkMin(); checkSync();
+    render(); checkStock(); checkMin(); checkSync(); autoIgualar();
   }
 
   let hasCatCol = true, hasNuevoCol = false;
@@ -662,6 +662,25 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
     if(!Number(tw.precio) && precioMin(M)){ const { error } = await sb.from("productos").update({precio:precioMin(M)}).eq("id", tw.id); if(!error) tw.precio = precioMin(M); return error || "precio" }
     return null;
   }
+  /* Al abrir el panel: el Minorista queda igual que el Mayorista en stock y nuevo ingreso (y se crean los nuevos que falten) */
+  let igualando = false;
+  async function autoIgualar(){
+    if(igualando || !hasCatCol || !hasNuevoCol) return; igualando = true; let cambios = 0;
+    try{
+      const may = new Map(all.filter(i=>catOf(i)==="mayorista" && !esCombo(i)).map(i=>[key(i), i]));
+      const dia = v => v ? String(v).slice(0,10) : "";
+      for(const m of all.filter(i=>catOf(i)==="minorista" && !esCombo(i))){
+        const M = may.get(key(m)); if(!M) continue;
+        const patch = {};
+        if(!!M.stock !== !!m.stock) patch.stock = !!M.stock;
+        if(dia(M.nuevo_desde) !== dia(m.nuevo_desde) && !!nuevoHasta(M) !== !!nuevoHasta(m)) patch.nuevo_desde = M.nuevo_desde || null;
+        if(!Number(m.precio) && precioMin(M)) patch.precio = precioMin(M);
+        if(Object.keys(patch).length){ const { error } = await sb.from("productos").update(patch).eq("id", m.id); if(!error){ Object.assign(m, patch); cambios++ } }
+      }
+      for(const M of faltanMin()){ const r = await pasarAlMin(M); if(r && typeof r!=="object") cambios++ }
+    }finally{ igualando = false }
+    if(cambios) loadItems();
+  }
   function faltanMin(){
     if(!hasCatCol || !hasNuevoCol) return [];
     const min = new Map(all.filter(i=>catOf(i)==="minorista").map(i=>[key(i), i]));
@@ -686,8 +705,14 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
     const f = e.target.dataset.f; if(!f) return;
     const id = e.target.closest(".row").dataset.id;
     if(f==="nuevo"){ const on = e.target.checked; save(id, {nuevo_desde: on ? new Date().toISOString() : null}).then(async err=>{
-      const M = all.find(i=>i.id==id); if(!err && on && M){ const r = await pasarAlMin(M); const tag = document.querySelector(`[data-saved="${id}"]`);
-        if(tag && r==="creado"){ tag.textContent = "Guardado ✓ (también en Minorista)" } }
+      const M = all.find(i=>i.id==id);
+      if(!err && M && !esCombo(M)){
+        const tw = all.find(i=>i.id!=M.id && catOf(i)!==catOf(M) && key(i)===key(M));
+        if(tw){ const { error } = await sb.from("productos").update({nuevo_desde:M.nuevo_desde||null}).eq("id", tw.id); if(!error) tw.nuevo_desde = M.nuevo_desde||null }
+        else if(on) await pasarAlMin(M);
+        const tag = document.querySelector(`[data-saved="${id}"]`);
+        if(tag && (tw || (on && catOf(M)==="mayorista"))) tag.textContent = `Guardado ✓ (también en ${catOf(M)==="mayorista"?"Minorista":"Mayorista"})`;
+      }
       render(); checkMin() }); return }
     let v = f==="stock" ? e.target.checked : (f==="precio"||f==="precio_antes") ? toNum(e.target.value) : f==="opciones" ? e.target.value.split("\n").map(x=>x.trim()).filter(Boolean).join("\n") : e.target.value.trim();
     if((f==="nombre"||f==="marca") && !v){ e.target.value = items.find(i=>i.id==id)[f]; return }
@@ -756,7 +781,7 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
     e.preventDefault();
     const fd = new FormData(e.target);
     const row = { nombre:fd.get("nombre").trim(), marca:fd.get("marca").trim(), ml:fd.get("ml").trim(),
-      precio:toNum(fd.get("precio")), precio_antes:toNum(fd.get("precio_antes")), categoria:fd.get("categoria"), descripcion:fd.get("descripcion").trim(), stock:true, imagen:"", catalogo:CAT };
+      precio:toNum(fd.get("precio")), precio_antes:toNum(fd.get("precio_antes")), categoria:fd.get("categoria"), descripcion:fd.get("descripcion").trim(), stock:true, imagen:"", catalogo:CAT, ...(hasNuevoCol ? {nuevo_desde:new Date().toISOString()} : {}) };
     if(!row.nombre || !row.marca) return;
     $("#saveNew").disabled = true; $("#newMsg").textContent = "Guardando…";
     try{

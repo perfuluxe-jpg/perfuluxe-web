@@ -819,6 +819,15 @@ async function load(){
     const R = toNum(CONFIG.RECARGO_MINORISTA);
     minRows = rows.filter(p=>cat(p)==="mayorista").map(p=>{ const reg = Math.max(toNum(p.precio), toNum(p.precio_antes)); return {...p, precio: reg?reg+R:0, precio_antes: 0, opciones: shiftOpts(p.opciones, R)} }); // minorista sin ofertas: precio regular
   }
+  /* El Minorista copia del Mayorista el stock y "nuevo ingreso"; los nuevos ingresos que falten se suman con +RECARGO */
+  const kMM = p => (String(p.marca)+"|"+String(p.nombre)).toLowerCase().replace(/\s+/g," ").trim();
+  const esCombo = p => /combo/i.test(String(p.marca)+" "+String(p.categoria||""));
+  const mayMap = new Map(rows.filter(p=>cat(p)==="mayorista").map(p=>[kMM(p), p]));
+  const R2 = toNum(CONFIG.RECARGO_MINORISTA), regMin = p => { const r = Math.max(toNum(p.precio), toNum(p.precio_antes)); return r ? r + R2 : 0 };
+  minRows = minRows.map(m=>{ const M = esCombo(m) ? null : mayMap.get(kMM(m)); if(!M) return m;
+    return {...m, stock:M.stock, nuevo_desde:M.nuevo_desde||null, precio: toNum(m.precio) ? m.precio : regMin(M)} });
+  const enMin = new Set(minRows.map(kMM));
+  for(const M of mayMap.values()) if(!esCombo(M) && nuevoDesde(M) && !enMin.has(kMM(M))) minRows.push({...M, id:"x"+M.id, catalogo:"minorista", precio:regMin(M), precio_antes:0});
   porCatalogo.minorista = prep(minRows, "m").filter(p=>SECCIONES_MINORISTA.includes(secOf(p)));
   products = porCatalogo[MODE];
   // Sacar del carrito lo que ya no existe y refrescar precios
