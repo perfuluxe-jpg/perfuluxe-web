@@ -309,6 +309,7 @@
       <button class="btn" id="addBtn">+ Agregar perfume</button>
     </div>
     <div class="sync" id="stockSync" hidden></div>
+    <div class="sync" id="minSync" hidden></div>
     <div class="sync" id="sync" hidden></div>
     <div class="stats" id="stats"></div>
     <div id="list"></div>
@@ -533,7 +534,7 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
     const cur = $("#fMarca").value;
     $("#fMarca").innerHTML = `<option value="">Todas las marcas</option>` + marcas.map(m=>`<option ${m===cur?"selected":""}>${esc(m)}</option>`).join("");
     $("#marcas").innerHTML = marcas.map(m=>`<option value="${esc(m)}">`).join("");
-    render(); checkStock(); checkSync();
+    render(); checkStock(); checkMin(); checkSync();
   }
 
   let hasCatCol = true, hasNuevoCol = false;
@@ -647,13 +648,60 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
     $("#stkMin").onclick = ()=> run("minorista");
   }
 
+  /* NUEVOS INGRESOS del Mayorista -> siempre también en el Minorista con +RECARGO (sin la oferta) */
+  const esCombo = i => /combo/i.test(String(i.marca)+" "+String(i.categoria));
+  const precioMin = M => { const b = Math.max(Number(M.precio)||0, Number(M.precio_antes)||0); return b ? b + RECARGO : 0 };
+  const copiaMin = M => ({ nombre:M.nombre, marca:M.marca, ml:M.ml||"", categoria:M.categoria||"", descripcion:M.descripcion||"", imagen:M.imagen||"", stock:!!M.stock,
+    precio:precioMin(M), precio_antes:0, catalogo:"minorista", ...(hasNuevoCol ? {nuevo_desde:M.nuevo_desde||new Date().toISOString()} : {}) });
+  const vaAlMin = M => hasCatCol && catOf(M)==="mayorista" && !esCombo(M) && SEC_MIN.includes(secName(M));
+  /* crea la copia si falta, o le pone precio si la copia quedó sin precio */
+  async function pasarAlMin(M){
+    if(!vaAlMin(M)) return null;
+    const tw = all.find(i=>catOf(i)==="minorista" && key(i)===key(M));
+    if(!tw){ const { data, error } = await sb.from("productos").insert(copiaMin(M)).select(); if(!error && data) all.push(...data); return error || "creado" }
+    if(!Number(tw.precio) && precioMin(M)){ const { error } = await sb.from("productos").update({precio:precioMin(M)}).eq("id", tw.id); if(!error) tw.precio = precioMin(M); return error || "precio" }
+    return null;
+  }
+  function faltanMin(){
+    if(!hasCatCol || !hasNuevoCol) return [];
+    const min = new Map(all.filter(i=>catOf(i)==="minorista").map(i=>[key(i), i]));
+    return all.filter(M => vaAlMin(M) && nuevoHasta(M) && (!min.get(key(M)) || (!Number(min.get(key(M)).precio) && precioMin(M))));
+  }
+  function checkMin(){
+    const box = $("#minSync"); if(!box) return;
+    const d = faltanMin();
+    if(!d.length){ box.hidden = true; return }
+    box.hidden = false;
+    box.innerHTML = `<div><b>${d.length} nuevo${d.length>1?"s":""} ingreso${d.length>1?"s":""} del Mayorista sin pasar al Minorista.</b><br><small>${d.slice(0,8).map(M=>esc(M.marca+" · "+M.nombre)+" → "+(precioMin(M)?fmt(precioMin(M)):"sin precio")).join("<br>")}${d.length>8?`<br>… y ${d.length-8} más`:""}</small></div>
+      <div class="row2"><button class="btn" id="minGo">Pasarlos al Minorista (+${fmt(RECARGO)})</button></div><div class="msg" id="minMsg"></div>`;
+    $("#minGo").onclick = async ()=>{
+      $("#minGo").disabled = true; $("#minMsg").textContent = "Guardando…"; let fails = 0;
+      for(const M of d){ const r = await pasarAlMin(M); if(r && typeof r==="object") fails++ }
+      if(fails){ $("#minMsg").textContent = `No se pudieron pasar ${fails}. Tocá de nuevo.`; $("#minGo").disabled = false }
+      else loadItems();
+    };
+  }
+
   $("#list").addEventListener("change", e=>{
     const f = e.target.dataset.f; if(!f) return;
     const id = e.target.closest(".row").dataset.id;
-    if(f==="nuevo"){ save(id, {nuevo_desde: e.target.checked ? new Date().toISOString() : null}).then(render); return }
+    if(f==="nuevo"){ const on = e.target.checked; save(id, {nuevo_desde: on ? new Date().toISOString() : null}).then(async err=>{
+      const M = all.find(i=>i.id==id); if(!err && on && M){ const r = await pasarAlMin(M); const tag = document.querySelector(`[data-saved="${id}"]`);
+        if(tag && r==="creado"){ tag.textContent = "Guardado ✓ (también en Minorista)" } }
+      render(); checkMin() }); return }
     let v = f==="stock" ? e.target.checked : (f==="precio"||f==="precio_antes") ? toNum(e.target.value) : f==="opciones" ? e.target.value.split("\n").map(x=>x.trim()).filter(Boolean).join("\n") : e.target.value.trim();
     if((f==="nombre"||f==="marca") && !v){ e.target.value = items.find(i=>i.id==id)[f]; return }
-    save(id, {[f]:v});
+    save(id, {[f]:v}).then(async err=>{
+      const M = all.find(i=>i.id==id);
+      if(err || !M || !(f==="precio"||f==="precio_antes") || !vaAlMin(M) || !nuevoHasta(M)) return;
+      const tw = all.find(i=>catOf(i)==="minorista" && key(i)===key(M));
+      if(!tw){ await pasarAlMin(M); checkMin(); return }
+      if(!(Number(tw.precio_antes) > Number(tw.precio)) && precioMin(M) && Number(tw.precio)!==precioMin(M)){
+        const { error } = await sb.from("productos").update({precio:precioMin(M)}).eq("id", tw.id);
+        if(!error){ tw.precio = precioMin(M); const tag = document.querySelector(`[data-saved="${id}"]`); if(tag) tag.textContent = `Guardado ✓ (Minorista: ${fmt(tw.precio)})` }
+      }
+      checkMin();
+    });
     if(f==="marca") loadItems();
   });
 
@@ -718,13 +766,9 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
       if(error) throw error;
       /* Mayorista -> también al Minorista: precio (sin oferta) + RECARGO, misma foto/stock/descripción, también como nuevo ingreso */
       let aviso = "";
-      if(CAT==="mayorista" && hasCatCol && SEC_MIN.includes(secName(row))){
-        const ya = all.some(i=>catOf(i)==="minorista" && key(i)===key(row));
-        if(!ya){
-          const base = Math.max(row.precio, row.precio_antes||0);
-          const { error:e2 } = await sb.from("productos").insert({ ...row, catalogo:"minorista", precio: base ? base + RECARGO : 0, precio_antes:0 });
-          aviso = e2 ? "Se guardó en Mayorista, pero no se pudo copiar al Minorista: " + e2.message : "";
-        }
+      if(CAT==="mayorista" && vaAlMin(row)){
+        const r = await pasarAlMin({ ...row, nuevo_desde:new Date().toISOString() });
+        aviso = r && typeof r==="object" ? "Se guardó en Mayorista, pero no se pudo copiar al Minorista: " + r.message : "";
       }
       if(aviso){ $("#newMsg").textContent = aviso; loadItems(); $("#saveNew").disabled = false; return }
       $("#newDlg").close(); loadItems();
