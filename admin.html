@@ -899,7 +899,9 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
   const R = { prods:[], lines:[], viewing:null };
   const RK = "pl_remito_borrador";
   const parseOpt = l => { const m = String(l).match(/^(.*?)\s*=\s*([\d.,]+)\s*$/); return m ? {n:m[1].trim(), p:toNum(m[2])} : {n:String(l).trim(), p:0} };
-  const optsOf = p => String(p.opciones||"").split("\n").map(x=>x.trim()).filter(Boolean).map(parseOpt);
+  /* Decants: opción "Varios" primero = varios aromas sin nombrar, al precio del decant */
+  const optsOf = p => { const o = String(p.opciones||"").split("\n").map(x=>x.trim()).filter(Boolean).map(parseOpt);
+    return o.length && !o.some(x=>/^varios$/i.test(x.n)) ? [{n:"Varios", p:0}, ...o] : o };
   const fmtN = n => new Intl.NumberFormat("es-AR",{maximumFractionDigits:0}).format(n||0);
   const nro = n => "0001-" + String(n).padStart(8,"0");
   const hoy = d => new Date(d||Date.now()).toLocaleDateString("es-AR",{day:"2-digit",month:"2-digit",year:"numeric"});
