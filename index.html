@@ -116,6 +116,15 @@
   .wa{text-decoration:none;background:var(--ok);color:#06280f;border:0;border-radius:12px;padding:14px;font-weight:700;font-size:1rem;display:flex;align-items:center;justify-content:center;gap:8px}
   .wa.off{opacity:.4}
   .note{font-size:.75rem;color:var(--muted);text-align:center}
+  .telbox{background:#16130e;border:1px solid var(--gold);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+  .telbox b{color:var(--gold2);font-size:.95rem}
+  .telbox p{font-size:.82rem;opacity:.85;margin:0}
+  .telbox .row{display:flex;gap:8px}
+  .telbox .row input{flex:1;min-width:0}
+  .telbox .row button{background:var(--gold);color:#1a1209;border:0;border-radius:10px;padding:0 16px;font-weight:700;font:inherit;font-weight:700}
+  .telbox .ok{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.88rem}
+  .telbox .ok button{background:none;border:0;color:var(--gold);text-decoration:underline;font:inherit;font-size:.82rem;padding:0}
+  .telbox input.bad{border-color:#e05555}
   .min-banner{background:linear-gradient(135deg,#3a2a12,#241a0c);border:2px solid var(--gold);border-radius:16px;padding:18px 16px;text-align:center;display:flex;flex-direction:column;gap:8px;align-items:center}
   .min-banner .big{font-size:2rem;line-height:1}
   .min-banner b{font-size:1.1rem;color:var(--gold2)}
@@ -321,6 +330,15 @@
   <div class="a-head"><h2>Tu pedido</h2><button class="x" id="closeCart" aria-label="Cerrar">×</button></div>
   <div class="items" id="items"></div>
   <div class="a-foot">
+    <div class="telbox" id="telBox" hidden>
+      <div id="telAsk">
+        <b id="telTit"></b>
+        <p id="telGancho"></p>
+        <div class="row" style="margin-top:8px"><input id="telIn" type="tel" inputmode="tel" autocomplete="tel" placeholder="📱 Ej: 11 2345-6789"><button type="button" id="telSave">Guardar</button></div>
+        <p id="telErr" style="color:#ff8a8a;margin-top:6px" hidden>Revisá el número: poné el código de área (ej: 11 2345-6789).</p>
+      </div>
+      <div class="ok" id="telOk" hidden><span>✅ Carrito guardado · te escribimos al <b id="telShow"></b></span><button type="button" id="telEdit">Cambiar</button></div>
+    </div>
     <div class="min-banner" id="minBanner" hidden></div>
     <div id="checkout" style="display:contents">
     <p class="f-label">🚚 Elegí cómo lo querés recibir <b>TOCÁ UNA OPCIÓN</b></p>
@@ -380,6 +398,9 @@ const CONFIG = Object.assign({
   ENVIO_SUCURSAL_MIN: 6000,   // minorista: envío por correo a sucursal
   ENVIO_DOMICILIO_MIN: 10000, // minorista: envío por correo a domicilio
   RECARGO_MINORISTA: 15000,   // solo si todavía no cargaste el catálogo minorista en el admin
+  // Carrito: cuadrito que pide el WhatsApp del cliente (lo ves en el panel, "Carritos sin enviar")
+  CARRITO_TITULO: "📱 Dejanos tu WhatsApp y te guardamos el carrito",
+  CARRITO_GANCHO: "Así no lo perdés, y si te queda alguna duda te escribimos por este carrito para ayudarte a terminar el pedido.",
 }, window.PL_CONFIG || {});
 
 /* Catálogo base (se usa solo si no hay planilla conectada). Precio vacío = "Consultar" */
@@ -950,7 +971,7 @@ function render(){
   $("#grid").innerHTML = list.length ? list.map(p=>(p.marca!==last ? `<h2 class="group">${esc(last=p.marca)}</h2>` : "") + cardHTML(p)).join("") : `<p class="empty">No encontramos perfumes con esa búsqueda.</p>`;
 }
 
-function save(){ try{ localStorage.setItem(MODE==="minorista"?"pl_cart_min":"pl_cart", JSON.stringify(cart)) }catch(e){}; render(); renderDet() }
+function save(){ try{ localStorage.setItem(MODE==="minorista"?"pl_cart_min":"pl_cart", JSON.stringify(cart)) }catch(e){}; render(); renderDet(); carritoCambio() }
 
 /* Vista ampliada de un perfume */
 let detId = null;
@@ -989,6 +1010,7 @@ function renderCart(){
       <div class="qty"><button data-dec="${esc(id)}">−</button><span>${qty}</span><button data-inc="${esc(id)}">+</button></div>
     </div>`}).join("") : `<p class="empty">Tu carrito está vacío.</p>`;
   $("#count").textContent = count;
+  pintarTel(count);
   const falta = Math.max(0, MINIMO[MODE] - count);
   const bloquear = count > 0 && falta > 0;   // con menos del mínimo no se puede llegar al final del pedido
   $("#checkout").hidden = bloquear;
@@ -1095,6 +1117,8 @@ function onSend(e){
   if(empty.length){ e.preventDefault(); $(empty[0]).focus(); $("#minWarn").hidden=false; $("#minWarn").textContent = isCorreo() ? "Completá todos los datos para el envío." : dv==="moto" ? "Completá la dirección exacta del envío." : "Completá tu nombre" + (need.length>1?" y la dirección.":" para el pedido."); return }
   updateWaLink();
   guardarPedido();               // queda guardado en el panel (Pedidos de la web)
+  if(!localStorage.getItem("pl_tel") && telNorm($("#sPhone").value)) localStorage.setItem("pl_tel", telNorm($("#sPhone").value));
+  guardarCarrito("enviado");     // así no aparece en "Carritos sin enviar"
   contarVisita("pedido-"+MODE);   // contador del admin: personas que mandaron el pedido
   if(CONFIG.CANAL_WHATSAPP && !localStorage.getItem("pl_canal")) setTimeout(()=>{ try{ $("#canalDlg").showModal() }catch(_){} }, 600);
 }
@@ -1152,6 +1176,64 @@ function guardarPedido(){
     const nombre = d.cliente.nombre || (d.entrega==="moto" ? "(moto) "+d.cliente.dir : "");
     fetch(`${CONFIG.SUPABASE_URL.replace(/\/$/,"")}/rest/v1/pedidos`, {method:"POST", headers:h, keepalive:true,
       body:JSON.stringify({ catalogo:d.catalogo, cliente:nombre.slice(0,120), total:d.total, estado:"nuevo", datos:d })}).catch(()=>{});
+  }catch(e){}
+}
+
+/* ===== CARRITOS SIN ENVIAR =====
+   El cliente deja su WhatsApp en el carrito -> cada cambio del carrito se anota en Supabase (tabla carritos).
+   Si después manda el pedido, se anota "enviado" y deja de aparecer en el panel. La tienda solo puede anotar, no leer. */
+function telNorm(v){   // devuelve 549 + área + número (13 dígitos) o "" si no parece un celular argentino
+  let d = String(v||"").replace(/\D/g,"");
+  d = d.replace(/^00/,"").replace(/^54/,"").replace(/^9/,"").replace(/^0/,"");
+  if(d.length===8) d = "11"+d;                                    // número de CABA/GBA sin el 11
+  if(d.length===12){ for(const i of [2,3,4]) if(d.slice(i,i+2)==="15"){ d = d.slice(0,i)+d.slice(i+2); break } }   // sacar el 15
+  if(d.length===10 && d.startsWith("15")) d = "11"+d.slice(2);   // "15 xxxx-xxxx" sin característica: CABA/GBA
+  return d.length===10 ? "549"+d : "";
+}
+const telLindo = t => { const d = String(t).replace(/^549/,""); return d.startsWith("11") ? `11 ${d.slice(2,6)}-${d.slice(6)}` : d };
+function pintarTel(count){
+  const tel = localStorage.getItem("pl_tel"), box = $("#telBox");
+  box.hidden = !count; if(!count) return;
+  const editando = box.dataset.edit==="1";
+  $("#telAsk").hidden = !!tel && !editando; $("#telOk").hidden = !tel || editando;
+  if(tel) $("#telShow").textContent = telLindo(tel);
+}
+$("#telTit").textContent = CONFIG.CARRITO_TITULO; $("#telGancho").textContent = CONFIG.CARRITO_GANCHO;
+$("#telGancho").hidden = !CONFIG.CARRITO_GANCHO;
+function telGuardar(){
+  const t = telNorm($("#telIn").value);
+  $("#telIn").classList.toggle("bad", !t); $("#telErr").hidden = !!t;
+  if(!t){ $("#telIn").focus(); return }
+  localStorage.setItem("pl_tel", t); $("#telBox").dataset.edit = "";
+  if(!$("#sPhone").value.trim()) $("#sPhone").value = telLindo(t);
+  pintarTel(unidadesCarrito()); guardarCarrito("abierto", true);
+}
+$("#telSave").onclick = telGuardar;
+$("#telIn").addEventListener("keydown", e=>{ if(e.key==="Enter"){ e.preventDefault(); telGuardar() } });
+$("#telIn").addEventListener("input", ()=>{ $("#telIn").classList.remove("bad"); $("#telErr").hidden = true });
+$("#telEdit").onclick = ()=>{ $("#telBox").dataset.edit = "1"; $("#telIn").value = telLindo(localStorage.getItem("pl_tel")||""); pintarTel(unidadesCarrito()); $("#telIn").focus() };
+// si completa el celular de los datos de envío y no había dejado el WhatsApp, usamos ese
+$("#sPhone").addEventListener("change", ()=>{ const t = telNorm($("#sPhone").value); if(t && !localStorage.getItem("pl_tel")){ localStorage.setItem("pl_tel", t); pintarTel(unidadesCarrito()); guardarCarrito("abierto", true) } });
+let carritoT = null;
+function carritoCambio(){ if(!localStorage.getItem("pl_tel")) return; clearTimeout(carritoT); carritoT = setTimeout(()=>guardarCarrito("abierto"), 4000) }
+window.addEventListener("pagehide", ()=>{ if(carritoT){ clearTimeout(carritoT); carritoT = null; guardarCarrito("abierto") } });
+function guardarCarrito(estado, forzar){
+  try{
+    const tel = localStorage.getItem("pl_tel");
+    if(!tel || !CONFIG.SUPABASE_URL || !CONFIG.SUPABASE_KEY) return;
+    clearTimeout(carritoT); carritoT = null;
+    let vid = localStorage.getItem("pl_vid"); if(!vid){ vid = Math.random().toString(36).slice(2)+Date.now().toString(36); localStorage.setItem("pl_vid", vid) }
+    const items = Object.keys(cart).map(id=>{ const p = products.find(x=>x.id===pid(id)); if(!p) return null;
+      return { nombre:p.nombre, marca:p.marca, ml:p.ml||"", aroma:aro(id)||"", cant:cart[id], precio:priceOf(id,p)||0 } }).filter(Boolean);
+    const total = items.reduce((a,i)=>a+i.precio*i.cant,0);
+    const clave = vid+"|"+MODE, firma = JSON.stringify([tel,estado,items]);
+    const fk = "pl_carr_"+MODE;
+    if(!forzar && localStorage.getItem(fk)===firma) return;   // no repetir lo mismo
+    if(estado==="abierto" && !items.length && !localStorage.getItem(fk)) return;
+    localStorage.setItem(fk, firma);
+    const h = {"Content-Type":"application/json", Prefer:"return=minimal", apikey:CONFIG.SUPABASE_KEY, ...(CONFIG.SUPABASE_KEY.startsWith("eyJ")?{Authorization:`Bearer ${CONFIG.SUPABASE_KEY}`}:{})};
+    fetch(`${CONFIG.SUPABASE_URL.replace(/\/$/,"")}/rest/v1/carritos`, {method:"POST", headers:h, keepalive:true,
+      body:JSON.stringify({ clave, tel, catalogo:MODE, estado, total, unidades:items.reduce((a,i)=>a+i.cant,0), items })}).catch(()=>{});
   }catch(e){}
 }
 
