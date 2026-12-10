@@ -19,6 +19,8 @@
   .btn.ghost{background:transparent;color:var(--gold2);border:1px solid var(--gold)}
   .btn.danger{background:transparent;color:var(--red);border:1px solid #5a2a2a}
   .btn.danger.sure{background:var(--red);color:#1a0a0a}
+  .pborrar{display:flex;justify-content:flex-end;margin:2px 0 8px}
+  .pborrar .btn{font-size:.85rem;padding:7px 12px;min-height:36px}
   header{position:sticky;top:0;z-index:5;background:rgba(15,13,10,.95);border-bottom:1px solid var(--line)}
   .bar{max-width:1100px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px}
   .brand{font-family:"Cormorant Garamond",serif;font-size:1.5rem;color:var(--gold2);letter-spacing:.1em;white-space:nowrap}
@@ -397,6 +399,7 @@
         <div class="msg" id="pPegarMsg"></div>
       </div>
       <div class="rchips" id="pFiltro"></div>
+      <div class="pborrar"><button type="button" class="btn danger" id="pBorrarTodo" hidden></button></div>
       <div class="plist" id="pList"><span class="rhint">Cargando…</span></div>
     </div>
     <div id="pEdit" hidden>
@@ -1255,7 +1258,7 @@ grant usage, select on sequence public.carritos_id_seq to anon, authenticated;
   }
   function cBind(){
     $("#pList").addEventListener("click", async e=>{
-      const f = e.target.closest("[data-cf]"); if(f){ CR.filtro = f.dataset.cf; cPintar(); return }
+      const f = e.target.closest("[data-cf]"); if(f){ CR.filtro = f.dataset.cf; pBorrarBtn(); cPintar(); return }
       const card = e.target.closest("[data-ck]"); if(!card) return;
       const c = CR.list.find(x=>x.clave===card.dataset.ck); if(!c) return;
       if(e.target.closest("[data-chab]")){
@@ -1382,7 +1385,36 @@ grant usage, select on sequence public.pedidos_id_seq to anon, authenticated;`;
     const cr = await carrCargar(); CR.list = cr.error ? [] : cr.list; CR.error = cr.error;
     pPintarLista();
   }
+  // "Borrar historial": borra todo lo que se ve en la pestaña actual (pedidos de ese estado, o carritos)
+  function pBorrarQue(){
+    if(P.filtro==="carritos"){ const L = CR.list.filter(c=> CR.filtro==="hab" ? c.hablado : !c.hablado); return { tipo:"carritos", L, txt: L.length===1 ? "1 carrito" : L.length+" carritos" } }
+    const L = P.list.filter(r=>!P.filtro || r.estado===P.filtro); return { tipo:"pedidos", L, txt: L.length===1 ? "1 pedido" : L.length+" pedidos" };
+  }
+  let pBorrarT = null;
+  function pBorrarBtn(){
+    const b = $("#pBorrarTodo"), q = pBorrarQue();
+    clearTimeout(pBorrarT); b.classList.remove("sure"); b.disabled = false;
+    b.hidden = !q.L.length; b.textContent = "🗑️ Borrar historial";
+  }
+  async function pBorrarTodo(){
+    const b = $("#pBorrarTodo"), q = pBorrarQue(); if(!q.L.length) return;
+    if(!b.classList.contains("sure")){
+      b.classList.add("sure"); b.textContent = `¿Seguro? Se borran ${q.txt}. Tocá de nuevo`;
+      clearTimeout(pBorrarT); pBorrarT = setTimeout(pBorrarBtn, 5000); return;
+    }
+    clearTimeout(pBorrarT); b.disabled = true; b.textContent = "Borrando…";
+    const ids = q.tipo==="carritos" ? q.L.map(c=>c.clave) : q.L.map(r=>r.id);
+    for(let i=0; i<ids.length; i+=100){
+      const parte = ids.slice(i, i+100);
+      const { error } = q.tipo==="carritos" ? await sb.from("carritos").delete().in("clave", parte) : await sb.from("pedidos").delete().in("id", parte);
+      if(error){ pPintarLista(); b.hidden = false; b.textContent = "No se pudo borrar: " + error.message; return }
+      if(q.tipo==="carritos"){ const set = new Set(parte); CR.list = CR.list.filter(c=>!set.has(c.clave)) }
+      else { const set = new Set(parte); P.list = P.list.filter(r=>!set.has(r.id)) }
+    }
+    pPintarLista(); contarPedidosNuevos(); contarCarritos();
+  }
   function pPintarLista(){
+    pBorrarBtn();
     const n = e => P.list.filter(r=>r.estado===e).length;
     const nc = CR.list.filter(c=>!c.hablado).length;
     $("#pFiltro").innerHTML = [["nuevo",`Nuevos (${n("nuevo")})`],["carritos",`🛒 Carritos sin enviar (${nc})`],["confirmado",`Confirmados (${n("confirmado")})`],["enviado",`Enviados (${n("enviado")})`],["entregado",`Entregados (${n("entregado")})`],["cancelado",`Cancelados (${n("cancelado")})`],["",`Todos (${P.list.length})`]]
@@ -1525,6 +1557,7 @@ grant usage, select on sequence public.pedidos_id_seq to anon, authenticated;`;
     $("#pPegarNo").onclick = ()=>{ $("#pPegar").hidden = true };
     $("#pPegarOk").onclick = pPegarCargar;
     $("#backPick4").onclick = ()=>{ location.hash = "" };
+    $("#pBorrarTodo").onclick = pBorrarTodo;
     cBind();
     $("#pFiltro").addEventListener("click", e=>{ const b = e.target.closest("[data-pf]"); if(!b) return; P.filtro = b.dataset.pf; pPintarLista() });
     $("#pList").addEventListener("click", async e=>{
