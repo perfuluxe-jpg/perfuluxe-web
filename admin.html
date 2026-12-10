@@ -41,6 +41,7 @@
   .fields .wide{grid-column:1/-1}
   .actions{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:10px;justify-content:space-between}
   .fields label.stock{flex-direction:row;font-size:.9rem;color:var(--text)}
+  .stock.oferta{color:#ff6b6b}.stock.oferta small{color:var(--muted);font-size:.78rem}
   .stock.nuevo{color:#ffb36b}.stock.nuevo small{color:var(--muted);font-size:.78rem}
   .stock{display:flex;align-items:center;gap:8px;font-size:.9rem;cursor:pointer;min-height:44px}
   .stock input{width:22px;height:22px;accent-color:var(--gold)}
@@ -476,7 +477,8 @@
       <label>Marca<input name="marca" list="marcas" required></label>
       <label>ml<input name="ml" inputmode="numeric"></label>
       <label>Precio ($)<input name="precio" inputmode="numeric" placeholder="0 = consultar"></label>
-      <label>Precio antes (oferta)<input name="precio_antes" inputmode="numeric" placeholder="Vacío = sin oferta"></label>
+      <label class="stock oferta wide"><input type="checkbox" name="oferta" id="newOferta"> 🔥 En ofertas</label>
+      <label id="newAntes" hidden>Precio sin oferta (tachado)<input name="precio_antes" inputmode="numeric" placeholder="Ej: 62800"></label>
       <label>Sección<select name="categoria"><option>Perfumes</option><option>Cuidado personal</option><option>Decants</option></select></label>
       <label class="wide">Descripción / notas<input name="descripcion"></label>
       <label class="wide">Foto<input name="foto" type="file" accept="image/*"></label>
@@ -600,6 +602,7 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
             <button type="button" class="btn ghost copyAro" data-copy="${i.id}">Copiar esta lista a los demás decants ${/alta gama|caro/i.test(i.nombre)?"de perfume caro":"de perfume económico"}</button></label>` : ""}
           <div class="actions">
             <label class="stock"><input type="checkbox" data-f="stock" ${i.stock?"checked":""}> Hay stock</label>
+            <label class="stock oferta"><input type="checkbox" data-f="oferta" ${Number(i.precio_antes)>Number(i.precio)&&Number(i.precio)>0?"checked":""}> 🔥 En ofertas${Number(i.precio_antes)>Number(i.precio)&&Number(i.precio)>0?` <small>-${Math.round((1-Number(i.precio)/Number(i.precio_antes))*100)}%</small>`:Number(i.precio_antes)>0?` <small>⚠ "Precio antes" tiene que ser mayor que "Precio"</small>`:""}</label>
             ${hasNuevoCol ? `<label class="stock nuevo"><input type="checkbox" data-f="nuevo" ${nuevoHasta(i)?"checked":""}> ✨ Nuevo ingreso${nuevoHasta(i)?` <small>hasta el ${nuevoHasta(i).toLocaleDateString("es-AR",{day:"numeric",month:"numeric"})}</small>`:""}</label>` : ""}
             <span class="saved" data-saved="${i.id}"></span>
             <button class="btn danger" data-del="${i.id}">Borrar</button>
@@ -704,6 +707,15 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
   $("#list").addEventListener("change", e=>{
     const f = e.target.dataset.f; if(!f) return;
     const id = e.target.closest(".row").dataset.id;
+    if(f==="oferta"){ /* 🔥 Ofertas manual: tilde -> pide el precio con oferta; sin tilde -> vuelve al precio normal */
+      const it = items.find(i=>i.id==id); const reg = Math.max(Number(it.precio)||0, Number(it.precio_antes)||0);
+      if(e.target.checked){
+        const r = prompt(`${it.nombre}\nPrecio normal: ${fmt(reg)}\n\n¿Precio CON oferta?`, "");
+        const of = toNum(r||"");
+        if(!of || !reg || of >= reg){ e.target.checked = false; if(r!==null && r!=="") alert("El precio con oferta tiene que ser menor que " + fmt(reg)); return }
+        save(id, {precio:of, precio_antes:reg}).then(()=>{ render(); const tag = document.querySelector(`[data-saved="${id}"]`); if(tag) tag.textContent = "En ofertas ✓" });
+      } else save(id, {precio:reg, precio_antes:0}).then(()=>render());
+      return }
     if(f==="nuevo"){ const on = e.target.checked; save(id, {nuevo_desde: on ? new Date().toISOString() : null}).then(async err=>{
       const M = all.find(i=>i.id==id);
       if(!err && M && !esCombo(M)){
@@ -775,14 +787,16 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
   $("#fMarca").addEventListener("change", render);
   $("#fEstado").addEventListener("change", render);
 
-  $("#addBtn").onclick = ()=>{ $("#newTitle").textContent = "Nuevo perfume · " + CAT + (CAT==="mayorista" ? ` (se copia al Minorista con +${fmt(RECARGO)})` : ""); $("#newForm").reset(); $("#newMsg").textContent=""; $("#newDlg").showModal() };
+  $("#addBtn").onclick = ()=>{ $("#newTitle").textContent = "Nuevo perfume · " + CAT + (CAT==="mayorista" ? ` (se copia al Minorista con +${fmt(RECARGO)})` : ""); $("#newForm").reset(); $("#newAntes").hidden = true; $("#newMsg").textContent=""; $("#newDlg").showModal() };
   $("#cancelNew").onclick = ()=> $("#newDlg").close();
+  $("#newOferta").onchange = e=>{ $("#newAntes").hidden = !e.target.checked; if(e.target.checked) $("#newAntes input").focus() };
   $("#newForm").addEventListener("submit", async e=>{
     e.preventDefault();
     const fd = new FormData(e.target);
     const row = { nombre:fd.get("nombre").trim(), marca:fd.get("marca").trim(), ml:fd.get("ml").trim(),
-      precio:toNum(fd.get("precio")), precio_antes:toNum(fd.get("precio_antes")), categoria:fd.get("categoria"), descripcion:fd.get("descripcion").trim(), stock:true, imagen:"", catalogo:CAT, ...(hasNuevoCol ? {nuevo_desde:new Date().toISOString()} : {}) };
+      precio:toNum(fd.get("precio")), precio_antes:fd.get("oferta") ? toNum(fd.get("precio_antes")) : 0, categoria:fd.get("categoria"), descripcion:fd.get("descripcion").trim(), stock:true, imagen:"", catalogo:CAT, ...(hasNuevoCol ? {nuevo_desde:new Date().toISOString()} : {}) };
     if(!row.nombre || !row.marca) return;
+    if(fd.get("oferta") && !(row.precio_antes > row.precio && row.precio > 0)){ $("#newMsg").textContent = "Para la oferta: el precio sin oferta (tachado) tiene que ser mayor que el Precio."; return }
     $("#saveNew").disabled = true; $("#newMsg").textContent = "Guardando…";
     try{
       const file = fd.get("foto");
