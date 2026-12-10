@@ -168,8 +168,6 @@
   .est.enviado{background:#5a6f8a33;color:#a9c2e6;border:1px solid #5a6f8a}
   .est.entregado{background:#6fcf8a22;color:var(--ok);border:1px solid #4f9a66}
   .est.cancelado{background:#55555533;color:#999;border:1px solid #555}
-  .choice.carr{border-color:#c98a3a;background:linear-gradient(135deg,#2a1d0e,#15100a)}
-  .choice.carr b{font-size:1.7rem}
   .citem{background:#120f0c;border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px}
   .citem.hablado{opacity:.6}
   .citem .top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
@@ -304,8 +302,7 @@
   <section id="pick" hidden>
     <button class="choice may" data-cat="mayorista"><b>MAYORISTA</b><span id="cntMay" hidden></span></button>
     <button class="choice min" data-cat="minorista"><b>MINORISTA</b><span id="cntMin" hidden></span></button>
-    <button class="choice ped" data-cat="pedidos"><b>PEDIDOS DE LA WEB<span class="nuevos" id="cntPed" hidden></span></b></button>
-    <button class="choice carr" data-cat="carritos"><b>CARRITOS SIN ENVIAR<span class="nuevos" id="cntCarr" hidden></span></b></button>
+    <button class="choice ped" data-cat="pedidos"><b>PEDIDOS DE LA WEB<span class="nuevos" id="cntPed" hidden></span><span class="nuevos" id="cntCarr" hidden></span></b></button>
     <button class="choice seg" data-cat="seguimiento"><b>SEGUIMIENTO<span class="nuevos" id="cntSeg" hidden></span></b></button>
     <button class="choice rem" data-cat="remito"><b>REMITO / PEDIDO</b></button>
     <button class="choice moto" data-cat="moto"><b>REMITO MOTOMENSAJERÍA</b></button>
@@ -447,13 +444,6 @@
       </div>
     </div>
   </section>
-  <section id="carritos" hidden>
-    <div class="cathead"><h1>Carritos sin enviar</h1><button class="btn ghost" id="backPick6">← Volver</button></div>
-    <div class="sync" id="cSql" hidden></div>
-    <div class="rchips" id="cChips"><button type="button" data-cf="pend" class="on">Para escribir</button><button type="button" data-cf="hab">Ya les hablé</button></div>
-    <div class="msg" id="cMsg"></div>
-    <div class="slist" id="cList"><span class="rhint">Cargando…</span></div>
-  </section>
   <section id="seguimiento" hidden>
     <div class="cathead"><h1>Seguimiento</h1><button class="btn ghost" id="backPick5">← Volver</button></div>
     <div class="sync" id="sSql" hidden></div>
@@ -537,7 +527,7 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
     const { data:{ session } } = await sb.auth.getSession();
     try{ if(session) localStorage.setItem("pl_admin","1") }catch(e){}
     $("#login").hidden = !!session; $("#logout").hidden = !session;
-    if(session) route(); else { $("#app").hidden = true; $("#pick").hidden = true; $("#remito").hidden = true; $("#moto").hidden = true; $("#pedidos").hidden = true; $("#seguimiento").hidden = true; $("#carritos").hidden = true }
+    if(session) route(); else { $("#app").hidden = true; $("#pick").hidden = true; $("#remito").hidden = true; $("#moto").hidden = true; $("#pedidos").hidden = true; $("#seguimiento").hidden = true }
   }
 
   $("#login").addEventListener("submit", async e=>{
@@ -567,8 +557,8 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
   /* Pantalla de entrada: elegir catálogo (#mayorista / #minorista en la dirección) */
   async function route(){
     const h = location.hash.replace("#","");
-    $("#remito").hidden = true; $("#moto").hidden = true; $("#pedidos").hidden = true; $("#seguimiento").hidden = true; $("#carritos").hidden = true;
-    if(h==="carritos"){ $("#pick").hidden = true; $("#app").hidden = true; $("#carritos").hidden = false; carrInit(); window.scrollTo(0,0); return }
+    $("#remito").hidden = true; $("#moto").hidden = true; $("#pedidos").hidden = true; $("#seguimiento").hidden = true;
+    if(h==="carritos"){ P.filtro = "carritos"; location.replace("#pedidos"); return }
     if(h==="seguimiento"){ $("#pick").hidden = true; $("#app").hidden = true; $("#seguimiento").hidden = false; segInit(); window.scrollTo(0,0); return }
     if(h==="pedidos" || h.startsWith("pedido-")){ $("#pick").hidden = true; $("#app").hidden = true; $("#pedidos").hidden = false; pedidosInit(h.startsWith("pedido-") ? +h.slice(7) : null); window.scrollTo(0,0); return }
     if(h==="moto"){ $("#pick").hidden = true; $("#app").hidden = true; $("#moto").hidden = false; motoInit(); window.scrollTo(0,0); return }
@@ -1244,20 +1234,10 @@ grant usage, select on sequence public.carritos_id_seq to anon, authenticated;
   async function contarCarritos(){
     const { list, error, conTel } = await carrCargar();
     const b = $("#cntCarr"); const n = error ? 0 : list.filter(r=>!r.hablado && !r.vivo).length;
-    b.hidden = !n; if(n) b.textContent = n + " para escribir";
+    b.hidden = !n; if(n) b.textContent = "🛒 " + n + " sin enviar";
     const vb = $("#ventas"); if(error || vb.hidden) return;
     let ln = $("#vCarr"); if(!ln){ ln = document.createElement("div"); ln.className = "split"; ln.id = "vCarr"; vb.appendChild(ln) }
     ln.innerHTML = `<span>📱 Dejaron su WhatsApp en el carrito hoy: <b>${conTel}</b> · sin enviar para escribir: <b>${n}</b></span>`;
-  }
-  let cReady = false;
-  async function carrInit(){
-    if(!cReady){ cReady = true; cBind() }
-    $("#cMsg").textContent = ""; $("#cList").innerHTML = `<span class="rhint">Cargando…</span>`;
-    const { list, error } = await carrCargar();
-    $("#cSql").hidden = !error;
-    if(error){ $("#cSql").innerHTML = `<div><b>Falta un paso en Supabase para ver los carritos.</b><br><small>Abrí el SQL Editor, pegá esto y tocá Run.</small></div><textarea readonly rows="8" style="font-size:.75rem;color:var(--gold2)" onclick="this.select()">${esc(SQL_CARR)}</textarea>`; CR.list = [] }
-    else CR.list = list;
-    cPintar();
   }
   function cLink(c){
     const lineas = (c.items||[]).map(i=>`• ${i.cant} x ${i.nombre}${i.aroma?" — "+i.aroma:""} (${i.marca})`).join("\n");
@@ -1265,31 +1245,31 @@ grant usage, select on sequence public.carritos_id_seq to anon, authenticated;
   }
   function cPintar(){
     const L = CR.list.filter(c=> CR.filtro==="hab" ? c.hablado : !c.hablado);
-    $("#cList").innerHTML = L.map(c=>`<div class="citem ${c.hablado?"hablado":""}" data-ck="${esc(c.clave)}">
+    $("#pList").innerHTML = (CR.error ? `<div class="sync"><div><b>Falta un paso en Supabase para ver los carritos.</b><br><small>Abrí el SQL Editor, pegá esto y tocá Run.</small></div><textarea readonly rows="8" style="font-size:.75rem;color:var(--gold2)" onclick="this.select()">${esc(SQL_CARR)}</textarea></div>` : "")
+      + `<div class="rchips" id="cChips" style="padding-top:0"><button type="button" data-cf="pend" class="${CR.filtro==="pend"?"on":""}">Para escribir</button><button type="button" data-cf="hab" class="${CR.filtro==="hab"?"on":""}">Ya les hablé</button></div>`
+      + (L.map(c=>`<div class="citem ${c.hablado?"hablado":""}" data-ck="${esc(c.clave)}">
         <div class="top"><span><b>📱 ${esc(telVer(c.tel))}</b><small>${c.catalogo==="minorista"?"Minorista":"Mayorista"} · ${hace(c.creado)} · ${pFecha(c.creado)}</small>${c.vivo?`<span class="vivo">🟢 Todavía está mirando la web</span>`:""}</span><span class="tot">${fmt(c.total)}</span></div>
         <ul>${(c.items||[]).map(i=>`<li>${i.cant} x ${esc(i.nombre)}${i.aroma?" — "+esc(i.aroma):""} <small style="color:var(--muted)">${esc(i.marca)}</small></li>`).join("")}</ul>
         <div class="acc"><a class="btn" href="${cLink(c)}" target="_blank" rel="noopener">💬 Escribirle</a><button type="button" class="btn ghost" data-chab>${c.hablado?"↩ Volver a pendientes":"✓ Ya le hablé"}</button><button type="button" class="btn danger" data-cdel>🗑️</button></div></div>`).join("")
-      || `<span class="rhint">${CR.filtro==="hab" ? "Todavía no marcaste ninguno." : "No hay carritos sin enviar 🎉"}</span>`;
+      || `<span class="rhint">${CR.filtro==="hab" ? "Todavía no marcaste ninguno." : "No hay carritos sin enviar 🎉"}</span>`);
   }
   function cBind(){
-    $("#backPick6").onclick = ()=>{ location.hash = "" };
-    $("#cChips").addEventListener("click", e=>{ const b = e.target.closest("[data-cf]"); if(!b) return; CR.filtro = b.dataset.cf;
-      $("#cChips").querySelectorAll("button").forEach(x=>x.classList.toggle("on", x===b)); cPintar() });
-    $("#cList").addEventListener("click", async e=>{
+    $("#pList").addEventListener("click", async e=>{
+      const f = e.target.closest("[data-cf]"); if(f){ CR.filtro = f.dataset.cf; cPintar(); return }
       const card = e.target.closest("[data-ck]"); if(!card) return;
       const c = CR.list.find(x=>x.clave===card.dataset.ck); if(!c) return;
       if(e.target.closest("[data-chab]")){
         const v = !c.hablado;
         const { error } = await sb.from("carritos").update({ hablado:v }).eq("clave", c.clave);
-        if(error){ $("#cMsg").textContent = "No se pudo guardar: " + error.message; return }
-        c.hablado = v; cPintar(); contarCarritos(); return;
+        if(error){ $("#pMsg").textContent = "No se pudo guardar: " + error.message; return }
+        c.hablado = v; pPintarLista(); contarCarritos(); return;
       }
       const d = e.target.closest("[data-cdel]");
       if(d){
         if(!d.classList.contains("sure")){ d.classList.add("sure"); d.textContent = "¿Borrar? Tocá de nuevo"; setTimeout(()=>{ d.classList.remove("sure"); d.textContent = "🗑️" }, 3000); return }
         const { error } = await sb.from("carritos").delete().eq("clave", c.clave);
-        if(error){ $("#cMsg").textContent = "No se pudo borrar: " + error.message; return }
-        CR.list = CR.list.filter(x=>x!==c); cPintar(); contarCarritos();
+        if(error){ $("#pMsg").textContent = "No se pudo borrar: " + error.message; return }
+        CR.list = CR.list.filter(x=>x!==c); pPintarLista(); contarCarritos();
       }
     });
   }
@@ -1399,12 +1379,15 @@ grant usage, select on sequence public.pedidos_id_seq to anon, authenticated;`;
       $("#pSql").innerHTML = `<div><b>Falta un paso en Supabase para que se guarden los pedidos.</b><br><small>Abrí el SQL Editor, pegá esto y tocá Run. Desde ese momento cada pedido que manden por WhatsApp va a aparecer acá.</small></div><textarea readonly rows="8" style="font-size:.75rem;color:var(--gold2)" onclick="this.select()">${esc(SQL_PEDIDOS)}</textarea>`;
       P.list = [];
     } else P.list = data || [];
+    const cr = await carrCargar(); CR.list = cr.error ? [] : cr.list; CR.error = cr.error;
     pPintarLista();
   }
   function pPintarLista(){
     const n = e => P.list.filter(r=>r.estado===e).length;
-    $("#pFiltro").innerHTML = [["nuevo",`Nuevos (${n("nuevo")})`],["confirmado",`Confirmados (${n("confirmado")})`],["enviado",`Enviados (${n("enviado")})`],["entregado",`Entregados (${n("entregado")})`],["cancelado",`Cancelados (${n("cancelado")})`],["",`Todos (${P.list.length})`]]
+    const nc = CR.list.filter(c=>!c.hablado).length;
+    $("#pFiltro").innerHTML = [["nuevo",`Nuevos (${n("nuevo")})`],["carritos",`🛒 Carritos sin enviar (${nc})`],["confirmado",`Confirmados (${n("confirmado")})`],["enviado",`Enviados (${n("enviado")})`],["entregado",`Entregados (${n("entregado")})`],["cancelado",`Cancelados (${n("cancelado")})`],["",`Todos (${P.list.length})`]]
       .map(([v,t])=>`<button type="button" data-pf="${v}" class="${v===P.filtro?"on":""}">${t}</button>`).join("");
+    if(P.filtro==="carritos") return cPintar();
     const L = P.list.filter(r=>!P.filtro || r.estado===P.filtro);
     $("#pList").innerHTML = L.map(r=>{ const d = r.datos||{}, c = d.cliente||{};
       return `<div role="button" tabindex="0" class="pitem" data-pid="${r.id}">
@@ -1542,6 +1525,7 @@ grant usage, select on sequence public.pedidos_id_seq to anon, authenticated;`;
     $("#pPegarNo").onclick = ()=>{ $("#pPegar").hidden = true };
     $("#pPegarOk").onclick = pPegarCargar;
     $("#backPick4").onclick = ()=>{ location.hash = "" };
+    cBind();
     $("#pFiltro").addEventListener("click", e=>{ const b = e.target.closest("[data-pf]"); if(!b) return; P.filtro = b.dataset.pf; pPintarLista() });
     $("#pList").addEventListener("click", async e=>{
       const d = e.target.closest("[data-pdel]");
