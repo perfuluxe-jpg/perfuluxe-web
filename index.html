@@ -1086,7 +1086,7 @@ function buildMessage(){
   const msg = [
     `¡Hola! Quiero hacer este *pedido ${MODE.toUpperCase()}* 🛍️`, ``,
     ...lines, ``,
-    `🧴 *Cantidad de perfumes: ${unidadesCarrito()}*`,
+    `🧴 *Cantidad de unidades: ${unidadesCarrito()}*`,
     `Subtotal: ${fmt(total)}`,
     `Entrega: ${v?ENVIOS[v].txt:"-"}${envio?" — "+fmt(envio):""}`,
     `*Total: ${fmt(total+envio)}*${consult?" + productos a consultar":""}${v==="moto"||v==="menvio"?" + envío a coordinar":""}`, ``,
