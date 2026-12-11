@@ -1423,7 +1423,7 @@ grant usage, select on sequence public.pedidos_id_seq to anon, authenticated;`;
     const L = P.list.filter(r=>!P.filtro || r.estado===P.filtro);
     $("#pList").innerHTML = L.map(r=>{ const d = r.datos||{}, c = d.cliente||{};
       return `<div role="button" tabindex="0" class="pitem" data-pid="${r.id}">
-        <span class="who"><b>${pNro(r.id)} · ${esc(r.cliente || c.nombre || "Sin nombre")}</b><small>${pFecha(r.creado)} · ${String(r.catalogo||d.catalogo||"").toUpperCase()} · ${esc(ENT_TXT[d.entrega]||d.entrega_txt||"")} · ${d.unidades||0} u.</small></span>
+        <span class="who"><b>${pNro(r.id)} · ${esc(r.cliente || c.nombre || "Sin nombre")}</b><small>${pFecha(r.creado)} · ${String(r.catalogo||d.catalogo||"").toUpperCase()} · ${esc(ENT_TXT[d.entrega]||d.entrega_txt||"")} · ${pPerfTxt(pPerf(d.items))}</small></span>
         <span style="display:flex;gap:10px;align-items:center"><span class="est ${esc(r.estado)}">${EST[r.estado]||esc(r.estado)}</span><span class="tot">${fmt(r.total)}</span><button type="button" class="btn danger pdel" data-pdel="${r.id}" title="Borrar pedido">🗑️</button></span></div>` }).join("")
       || `<span class="rhint">${P.list.length ? "No hay pedidos en este estado." : "Todavía no llegó ningún pedido desde la tienda."}</span>`;
   }
@@ -1445,8 +1445,12 @@ grant usage, select on sequence public.pedidos_id_seq to anon, authenticated;`;
     pRender(); window.scrollTo(0,0);
     if(P.aviso){ $("#pMsg").style.color = "var(--gold2)"; $("#pMsg").textContent = P.aviso; P.aviso = null }
   }
+  // cantidad de perfumes: un combo cuenta como sus N perfumes ("3 perfumes" en el nombre o la descripción; si no dice, 3)
+  const pPeso = l => { if(!/combo/i.test(l.marca||"")) return 1; const p = P.prods.find(x=>x.id==(l.pid||l.id)); const m = ((l.nombre||"")+" "+(p&&p.descripcion||"")).match(/(\d+)\s*perfumes?/i); return m ? +m[1] : 3 };
+  const pPerf = L => (L||[]).reduce((a,l)=>a+(Number(l.cant)||0)*pPeso(l),0);
+  const pPerfTxt = n => `${n} unidad${n===1?"":"es"}`;
   const pCalc = () => { const sub = P.lines.reduce((a,l)=>a+l.precio*l.cant,0), env = toNum($("#pEnvio").value), des = toNum($("#pDesc").value);
-    return { sub, env, des, total: Math.max(0, sub+env-des), uni: P.lines.reduce((a,l)=>a+l.cant,0) } };
+    return { sub, env, des, total: Math.max(0, sub+env-des), uni: P.lines.reduce((a,l)=>a+l.cant,0), perf: pPerf(P.lines) } };
   function pRender(){
     $("#pLines").innerHTML = P.lines.map((l,i)=>`<div class="rline" data-i="${i}">
       <div class="nm"><b>${esc(l.nombre)}</b><small>${esc(l.marca)}${l.ml?" · "+esc(l.ml)+" ml":""}${l.oferta?" · OFERTA":""}</small>
@@ -1457,7 +1461,7 @@ grant usage, select on sequence public.pedidos_id_seq to anon, authenticated;`;
       <button type="button" class="x" data-p="x" title="Sacar del pedido">✕</button></div>`).join("")
       || `<span class="rhint">El pedido quedó sin perfumes. Sumá alguno abajo o borrá el pedido.</span>`;
     const c = pCalc();
-    $("#pTot").innerHTML = `<div>${c.uni} unidad${c.uni===1?"":"es"} · Productos ${fmt(c.sub)}</div>${c.env?`<div>Envío ${fmt(c.env)}</div>`:""}${c.des?`<div>Descuento −${fmt(c.des)}</div>`:""}<div class="big">Total ${fmt(c.total)}</div>`;
+    $("#pTot").innerHTML = `<div class="big" style="font-size:1.05rem">🧴 Cantidad de unidades: ${c.perf}</div><div>Productos ${fmt(c.sub)}</div>${c.env?`<div>Envío ${fmt(c.env)}</div>`:""}${c.des?`<div>Descuento −${fmt(c.des)}</div>`:""}<div class="big">Total ${fmt(c.total)}</div>`;
     const ent = $("#pEnt").value;
     $("#pDirLbl").textContent = ent==="sucursal" ? "Sucursal de Correo Argentino" : ent==="retiro"||ent==="mretiro" ? "Dirección (si hace falta)" : "Dirección";
     pSearch();
@@ -1490,7 +1494,7 @@ grant usage, select on sequence public.pedidos_id_seq to anon, authenticated;`;
     return { ...d, entrega:ent, entrega_txt:ENT_TXT[ent]||ent, envio:c.env, descuento:c.des, notas:$("#pNotas").value.trim(), obs:$("#pObs").value.trim(),
       cliente:{ ...d.cliente, nombre:$("#pNombre").value.trim(), tel:$("#pTel").value.trim(), email:$("#pEmail").value.trim(), loc:$("#pLoc").value.trim(), cp:$("#pCP").value.trim(), dir:$("#pDir").value.trim() },
       items:P.lines.map(l=>({ id:l.id, nombre:l.nombre, marca:l.marca, ml:l.ml, aroma:l.aroma||"", cant:l.cant, precio:l.precio, oferta:!!l.oferta })),
-      subtotal:c.sub, total:c.total, unidades:c.uni, editado:new Date().toISOString() };
+      subtotal:c.sub, total:c.total, unidades:c.uni, perfumes:c.perf, editado:new Date().toISOString() };
   }
   async function pGuardar(){
     const d = pDatos(); if(!d) return false;
@@ -1507,7 +1511,7 @@ grant usage, select on sequence public.pedidos_id_seq to anon, authenticated;`;
   function pTexto(d, id){
     const L = [`*PERFU LUXE* 🛍️`, `¡Hola${d.cliente.nombre?" "+d.cliente.nombre:""}! Este es el detalle de tu *pedido ${String(d.catalogo||"").toUpperCase()}* (${pNro(id)}):`, ""];
     d.items.forEach(it=>L.push(`• ${it.cant} x ${it.nombre}${it.aroma?" — Aroma: "+it.aroma:""} (${it.marca}${it.ml?" "+it.ml+"ml":""}) — ${fmt(it.precio*it.cant)}`));
-    L.push("", `Subtotal: ${fmt(d.subtotal)} (${d.unidades} unidad${d.unidades===1?"":"es"})`, `Entrega: ${d.entrega_txt}${d.envio?" — "+fmt(d.envio):""}`);
+    L.push("", `🧴 Cantidad de unidades: ${pPerf(d.items)}`, `Subtotal: ${fmt(d.subtotal)}`, `Entrega: ${d.entrega_txt}${d.envio?" — "+fmt(d.envio):""}`);
     if(d.descuento) L.push(`Descuento: −${fmt(d.descuento)}`);
     L.push(`*Total: ${fmt(d.total)}*`, "", "¡Gracias por tu compra! ✨");
     return L.join("\n");
