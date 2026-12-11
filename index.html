@@ -1086,6 +1086,7 @@ function buildMessage(){
   const msg = [
     `¡Hola! Quiero hacer este *pedido ${MODE.toUpperCase()}* 🛍️`, ``,
     ...lines, ``,
+    `🧴 *Cantidad de perfumes: ${unidadesCarrito()}*`,
     `Subtotal: ${fmt(total)}`,
     `Entrega: ${v?ENVIOS[v].txt:"-"}${envio?" — "+fmt(envio):""}`,
     `*Total: ${fmt(total+envio)}*${consult?" + productos a consultar":""}${v==="moto"||v==="menvio"?" + envío a coordinar":""}`, ``,
@@ -1162,7 +1163,7 @@ function datosPedido(){
     : v==="moto" ? { nombre:"", dir:val("#mAddr") }
     : { nombre:val("#cName"), dir: v==="menvio" ? val("#cAddress") : "" };
   return { catalogo:MODE, entrega:v, entrega_txt:v?ENVIOS[v].txt:"", envio, cliente, notas: $("#cNotes").hidden ? "" : val("#cNotes"),
-    items, subtotal:sub, total:sub+envio, unidades:items.reduce((a,i)=>a+i.cant,0) };
+    items, subtotal:sub, total:sub+envio, unidades:items.reduce((a,i)=>a+i.cant,0), perfumes:unidadesCarrito() };
 }
 function guardarPedido(){
   try{
