@@ -109,6 +109,11 @@
   .item .info span{font-size:.85rem;color:var(--muted)}
   .qty{display:flex;align-items:center;gap:6px}
   .qty button{width:28px;height:28px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--text)}
+  .dec-ask{margin:2px 20px 14px;padding:12px 14px;border:1px dashed var(--gold);border-radius:14px;display:flex;align-items:center;gap:10px}
+  .dec-ask .q{flex:none;width:22px;height:22px;border-radius:50%;border:1.5px solid var(--gold);color:var(--gold2);font-size:.8rem;font-weight:700;display:grid;place-items:center}
+  .dec-ask span{flex:1;font-size:.92rem;white-space:nowrap}
+  #secs{scroll-margin-top:90px}
+  .dec-ask button{flex:none;background:var(--gold);color:#1a1209;border:0;border-radius:10px;padding:9px 12px;font-weight:700;font-size:.85rem}
   .a-foot{padding:16px 20px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
   .a-foot input,.a-foot select,.a-foot textarea{background:var(--card);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:10px 12px;font:inherit;width:100%}
   .total{display:flex;justify-content:space-between;font-size:1.2rem;font-weight:600}
@@ -329,6 +334,7 @@
 <aside id="cart" aria-label="Carrito">
   <div class="a-head"><h2>Tu pedido</h2><button class="x" id="closeCart" aria-label="Cerrar">×</button></div>
   <div class="items" id="items"></div>
+  <div class="dec-ask" id="decAsk" hidden><i class="q">?</i><span>¿Necesitás decant?</span><button type="button" id="irDecants">Agregar decant</button></div>
   <div class="a-foot">
     <div class="telbox" id="telBox" hidden>
       <div id="telAsk">
@@ -1011,6 +1017,9 @@ function renderCart(){
     </div>`}).join("") : `<p class="empty">Tu carrito está vacío.</p>`;
   $("#count").textContent = count;
   pintarTel(count);
+  const hayDec = products.some(p=>secOf(p)==="decants");   // solo si el catálogo tiene decants (hoy: mayorista)
+  const yaDec = ids.some(id=>{ const p = products.find(x=>x.id===pid(id)); return p && secOf(p)==="decants" });
+  $("#decAsk").hidden = !count || !hayDec || yaDec;
   const falta = Math.max(0, MINIMO[MODE] - count);
   const bloquear = count > 0 && falta > 0;   // con menos del mínimo no se puede llegar al final del pedido
   $("#checkout").hidden = bloquear;
@@ -1140,6 +1149,7 @@ $("#search").addEventListener("input", e=>{ query=e.target.value; render() });
 $("#openCart").onclick = ()=>openCart(true);
 $("#closeCart").onclick = $("#overlay").onclick = ()=>openCart(false);
 document.addEventListener("click", e=>{ if(e.target.id==="keepShopping") openCart(false) });
+$("#irDecants").onclick = ()=>{ openCart(false); seccion="decants"; filter="Todos"; query=""; $("#search").value=""; renderChips(); render(); $("#secs").scrollIntoView({behavior:"smooth",block:"start"}) };
 $("#sendWa").addEventListener("click", onSend);
 ["#cName","#cAddress","#mAddr","#cNotes",...SHIP_FIELDS].forEach(sel=>$(sel).addEventListener("input", e=>{ e.target.classList.remove("bad"); if(!document.querySelector(".a-foot .bad") && /Completá|Poné/.test($("#minWarn").textContent)) $("#minWarn").hidden = true; updateWaLink() }));
 $("#cDelivery").addEventListener("change", updateShip);
