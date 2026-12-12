@@ -491,6 +491,7 @@
       <label>Marca<input name="marca" list="marcas" required></label>
       <label>ml<input name="ml" inputmode="numeric"></label>
       <label>Precio ($)<input name="precio" inputmode="numeric" placeholder="0 = consultar"></label>
+      <label class="stock nuevo wide" id="newNuevoL"><input type="checkbox" name="nuevo" id="newNuevo" checked> ✨ Nuevo ingreso</label>
       <label class="stock oferta wide"><input type="checkbox" name="oferta" id="newOferta"> 🔥 En ofertas</label>
       <label id="newAntes" hidden>Precio sin oferta (tachado)<input name="precio_antes" inputmode="numeric" placeholder="Ej: 62800"></label>
       <label>Sección<select name="categoria"><option>Perfumes</option><option>Cuidado personal</option><option>Decants</option></select></label>
@@ -670,7 +671,7 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
   const esCombo = i => /combo/i.test(String(i.marca)+" "+String(i.categoria));
   const precioMin = M => { const b = Math.max(Number(M.precio)||0, Number(M.precio_antes)||0); return b ? b + RECARGO : 0 };
   const copiaMin = M => ({ nombre:M.nombre, marca:M.marca, ml:M.ml||"", categoria:M.categoria||"", descripcion:M.descripcion||"", imagen:M.imagen||"", stock:!!M.stock,
-    precio:precioMin(M), precio_antes:0, catalogo:"minorista", ...(hasNuevoCol ? {nuevo_desde:M.nuevo_desde||new Date().toISOString()} : {}) });
+    precio:precioMin(M), precio_antes:0, catalogo:"minorista", ...(hasNuevoCol ? {nuevo_desde:M.nuevo_desde===undefined ? new Date().toISOString() : M.nuevo_desde} : {}) });
   const vaAlMin = M => hasCatCol && catOf(M)==="mayorista" && !esCombo(M) && SEC_MIN.includes(secName(M));
   /* crea la copia si falta, o le pone precio si la copia quedó sin precio */
   async function pasarAlMin(M){
@@ -802,14 +803,14 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
   $("#fMarca").addEventListener("change", render);
   $("#fEstado").addEventListener("change", render);
 
-  $("#addBtn").onclick = ()=>{ $("#newTitle").textContent = "Nuevo perfume · " + CAT + (CAT==="mayorista" ? ` (se copia al Minorista con +${fmt(RECARGO)})` : ""); $("#newForm").reset(); $("#newAntes").hidden = true; $("#newMsg").textContent=""; $("#newDlg").showModal() };
+  $("#addBtn").onclick = ()=>{ $("#newTitle").textContent = "Nuevo perfume · " + CAT + (CAT==="mayorista" ? ` (se copia al Minorista con +${fmt(RECARGO)})` : ""); $("#newForm").reset(); $("#newNuevo").checked = true; $("#newNuevoL").hidden = !hasNuevoCol; $("#newAntes").hidden = true; $("#newMsg").textContent=""; $("#newDlg").showModal() };
   $("#cancelNew").onclick = ()=> $("#newDlg").close();
   $("#newOferta").onchange = e=>{ $("#newAntes").hidden = !e.target.checked; if(e.target.checked) $("#newAntes input").focus() };
   $("#newForm").addEventListener("submit", async e=>{
     e.preventDefault();
     const fd = new FormData(e.target);
     const row = { nombre:fd.get("nombre").trim(), marca:fd.get("marca").trim(), ml:fd.get("ml").trim(),
-      precio:toNum(fd.get("precio")), precio_antes:fd.get("oferta") ? toNum(fd.get("precio_antes")) : 0, categoria:fd.get("categoria"), descripcion:fd.get("descripcion").trim(), stock:true, imagen:"", catalogo:CAT, ...(hasNuevoCol ? {nuevo_desde:new Date().toISOString()} : {}) };
+      precio:toNum(fd.get("precio")), precio_antes:fd.get("oferta") ? toNum(fd.get("precio_antes")) : 0, categoria:fd.get("categoria"), descripcion:fd.get("descripcion").trim(), stock:true, imagen:"", catalogo:CAT, ...(hasNuevoCol ? {nuevo_desde:fd.get("nuevo") ? new Date().toISOString() : null} : {}) };
     if(!row.nombre || !row.marca) return;
     if(fd.get("oferta") && !(row.precio_antes > row.precio && row.precio > 0)){ $("#newMsg").textContent = "Para la oferta: el precio sin oferta (tachado) tiene que ser mayor que el Precio."; return }
     $("#saveNew").disabled = true; $("#newMsg").textContent = "Guardando…";
@@ -821,7 +822,7 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
       /* Mayorista -> también al Minorista: precio (sin oferta) + RECARGO, misma foto/stock/descripción, también como nuevo ingreso */
       let aviso = "";
       if(CAT==="mayorista" && vaAlMin(row)){
-        const r = await pasarAlMin({ ...row, nuevo_desde:new Date().toISOString() });
+        const r = await pasarAlMin(row);
         aviso = r && typeof r==="object" ? "Se guardó en Mayorista, pero no se pudo copiar al Minorista: " + r.message : "";
       }
       if(aviso){ $("#newMsg").textContent = aviso; loadItems(); $("#saveNew").disabled = false; return }
