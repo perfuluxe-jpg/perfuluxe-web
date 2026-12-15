@@ -235,6 +235,11 @@
   .mhoja .mr-f{margin:.8mm 0}
   .mhoja .mr-top{margin-bottom:1.5mm}
   .mhoja .mr-tot{margin-top:1.5mm;padding-top:1.5mm}
+  .choice.vc{border-color:#b5832a;background:linear-gradient(135deg,#241a0c,#150f08)}
+  .choice.vc b{font-size:1.7rem}
+  #vTxt{font-size:1.05rem;line-height:1.45;min-height:220px}
+  .vhoja{font-family:Inter,Arial,sans-serif;color:#111;white-space:pre-wrap;word-break:break-word;font-size:18pt;line-height:1.5}
+  .mprev .vhoja{font-size:1rem;min-height:120px}
   .mtot{font-size:1.3rem!important;font-weight:700;color:var(--gold2)}
   .mprev{background:#fff;color:#111;border-radius:6px;padding:14px;max-width:380px;margin:auto}
   @media(max-width:700px){.mgrid{grid-template-columns:1fr}}
@@ -322,6 +327,7 @@
     <button class="choice seg" data-cat="seguimiento"><b>SEGUIMIENTO<span class="nuevos" id="cntSeg" hidden></span></b></button>
     <button class="choice rem" data-cat="remito"><b>REMITO / PEDIDO</b></button>
     <button class="choice moto" data-cat="moto"><b>REMITO MOTOMENSAJERÍA</b></button>
+    <button class="choice vc" data-cat="viacargo"><b>DATOS PARA VÍA CARGO</b></button>
     <div style="height:18px"></div>
     <div class="visits" id="visits" hidden></div>
     <div class="visits ventas" id="ventas" hidden></div>
@@ -494,6 +500,24 @@
       </div>
     </div>
   </section>
+  <section id="viacargo" hidden>
+    <div class="cathead"><h1>Datos para Vía Cargo</h1><button class="btn ghost" id="backPick5">← Volver</button></div>
+    <div class="mgrid">
+      <div class="rcard mform">
+        <textarea id="vTxt" rows="10" placeholder="Pegá acá los datos que te mandó el cliente"></textarea>
+        <div class="mbtns">
+          <button class="btn ghost" id="vPaste">📋 Pegar</button>
+          <button class="btn" id="vPrint">🖨️ Imprimir</button>
+        </div>
+        <div class="msg" id="vMsg"></div>
+        <button class="btn danger" id="vClear" style="align-self:flex-start;min-height:38px;padding:6px 14px">Borrar</button>
+      </div>
+      <div class="rcard">
+        <h3>Así queda</h3>
+        <div class="mprev"><div class="vhoja" id="vPrev"></div></div>
+      </div>
+    </div>
+  </section>
 
 </main>
 <div id="printArea"></div>
@@ -546,7 +570,7 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
     const { data:{ session } } = await sb.auth.getSession();
     try{ if(session) localStorage.setItem("pl_admin","1") }catch(e){}
     $("#login").hidden = !!session; $("#logout").hidden = !session;
-    if(session) route(); else { $("#app").hidden = true; $("#pick").hidden = true; $("#remito").hidden = true; $("#moto").hidden = true; $("#pedidos").hidden = true; $("#seguimiento").hidden = true }
+    if(session) route(); else { $("#app").hidden = true; $("#pick").hidden = true; $("#remito").hidden = true; $("#moto").hidden = true; $("#viacargo").hidden = true; $("#pedidos").hidden = true; $("#seguimiento").hidden = true }
   }
 
   $("#login").addEventListener("submit", async e=>{
@@ -576,10 +600,11 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
   /* Pantalla de entrada: elegir catálogo (#mayorista / #minorista en la dirección) */
   async function route(){
     const h = location.hash.replace("#","");
-    $("#remito").hidden = true; $("#moto").hidden = true; $("#pedidos").hidden = true; $("#seguimiento").hidden = true;
+    $("#remito").hidden = true; $("#moto").hidden = true; $("#viacargo").hidden = true; $("#pedidos").hidden = true; $("#seguimiento").hidden = true;
     if(h==="carritos"){ P.filtro = "carritos"; location.replace("#pedidos"); return }
     if(h==="seguimiento"){ $("#pick").hidden = true; $("#app").hidden = true; $("#seguimiento").hidden = false; segInit(); window.scrollTo(0,0); return }
     if(h==="pedidos" || h.startsWith("pedido-")){ $("#pick").hidden = true; $("#app").hidden = true; $("#pedidos").hidden = false; pedidosInit(h.startsWith("pedido-") ? +h.slice(7) : null); window.scrollTo(0,0); return }
+    if(h==="viacargo"){ $("#pick").hidden = true; $("#app").hidden = true; $("#viacargo").hidden = false; vcInit(); window.scrollTo(0,0); return }
     if(h==="moto"){ $("#pick").hidden = true; $("#app").hidden = true; $("#moto").hidden = false; motoInit(); window.scrollTo(0,0); return }
     if(h==="remito"){ $("#pick").hidden = true; $("#app").hidden = true; $("#remito").hidden = false; remitoInit(); window.scrollTo(0,0); return }
     if(h==="mayorista" || h==="minorista"){
@@ -1669,6 +1694,36 @@ grant usage, select on sequence public.pedidos_id_seq to anon, authenticated;`;
     };
   }
 
+  /* ================= DATOS PARA VÍA CARGO: hoja en blanco con lo que pega ================= */
+  const VK = "pl_viacargo";
+  let vcListo = false;
+  function vRender(){
+    const t = $("#vTxt").value;
+    $("#vPrev").textContent = t;
+    try{ localStorage.setItem(VK, t) }catch(e){}
+  }
+  function vcInit(){
+    if(!vcListo){
+      vcListo = true;
+      try{ $("#vTxt").value = localStorage.getItem(VK) || "" }catch(e){}
+      $("#vTxt").addEventListener("input", vRender);
+      $("#backPick5").onclick = ()=>{ location.hash = "" };
+      $("#vPaste").onclick = async ()=>{
+        try{
+          const t = await navigator.clipboard.readText();
+          if(t){ const v = $("#vTxt").value; $("#vTxt").value = v.trim() ? v.replace(/\s*$/,"") + "\n" + t : t; vRender(); $("#vMsg").textContent = "" }
+        }catch(e){ $("#vMsg").style.color = "var(--gold2)"; $("#vMsg").textContent = "Mantené apretado el cuadro y tocá Pegar."; $("#vTxt").focus() }
+      };
+      $("#vClear").onclick = ()=>{ $("#vTxt").value = ""; $("#vMsg").textContent = ""; vRender(); $("#vTxt").focus() };
+      $("#vPrint").onclick = ()=>{
+        const t = $("#vTxt").value.trim();
+        if(!t){ $("#vMsg").style.color = "var(--red)"; $("#vMsg").textContent = "Pegá los datos primero."; return }
+        $("#printArea").innerHTML = `<div class="vhoja">${esc(t)}</div>`;
+        setTimeout(()=>window.print(), 100);
+      };
+    }
+    vRender();
+  }
   /* ================= REMITO MOTOMENSAJERÍA (mini) ================= */
   const MK = "pl_moto_borrador";
   const mNum = v => Number(String(v||"").replace(/[^\d]/g,"")) || 0;
