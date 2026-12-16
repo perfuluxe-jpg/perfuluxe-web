@@ -579,7 +579,8 @@
         <div class="rcard mform">
           <div class="pvdol"><label>Dólar del día<input id="pvDolar" inputmode="decimal" placeholder="Ej: 1450"></label>
             <label>Fecha<input id="pvFecha" type="date"></label></div>
-          <label class="btn ghost pvsubir">📷 Subir foto de la lista<input type="file" id="pvFoto" accept="image/*" hidden></label>
+          <label class="btn ghost pvsubir"><span id="pvSubirT">📷 Subir foto de la lista</span><input type="file" id="pvFoto" accept="image/*,application/pdf,.pdf" hidden></label>
+          <div class="msg" id="pvRecAviso" hidden style="color:var(--gold2)"></div>
           <div class="msg" id="pvMsg"></div>
           <img id="pvImg" alt="Lista del proveedor" hidden>
         </div>
@@ -1839,7 +1840,12 @@ grant usage, select on sequence public.pedidos_id_seq to anon, authenticated;`;
 
   /* ================= STOCK PROVEEDORES: lista en dólares (foto) -> pesos con el dólar del día ================= */
   const PV_NOMBRES = { drako:"Drako", facundo:"Facundo", gonzalo:"Gonzalo" };
-  const PV_ACTIVOS = ["gonzalo"];
+  const PV_ACTIVOS = ["gonzalo","facundo"];
+  /* recargo en % que se suma al precio en dólares ANTES de pasarlo a pesos */
+  const PV_RECARGO = { facundo: 20.7 };
+  const pvRec = () => PV_RECARGO[PV.prov] || 0;
+  const pvC = (usd, dol) => Math.round((+usd||0) * (1 + pvRec()/100) * dol);
+  const pvRecTxt = () => pvRec() ? String(pvRec()).replace(".",",") + "%" : "";
   const TESS_URL = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
   const PV = { prov:null, d:null, listo:false };
   const pvKey = p => "pl_prov_" + p, pvHKey = p => "pl_prov_hist_" + p;
@@ -1868,10 +1874,13 @@ grant usage, select on sequence public.pedidos_id_seq to anon, authenticated;`;
   function pvLeer(texto){
     const filas = []; let total = 0;
     texto.split("\n").forEach(l=>{
-      l = l.replace(/[|\[\]{}—–_~“”"'`]/g," ").replace(/[»«©®]/g," ? ").replace(/\s+/g," ").trim();
+      l = l.replace(/\b(u\$s|us\$|usd|u\$d)\b|\$/gi," ").replace(/[|\[\]{}—–_~“”"'`]/g," ").replace(/[»«©®]/g," ? ").replace(/\s+/g," ").trim();
       if(!l || /^(item|cantidad|precio|subtotal)/i.test(l)) return;
       const t = l.split(" "); const fin = [];
-      while(t.length && fin.length < 3){ const w = t[t.length-1];
+      while(t.length && fin.length < 3){ let w = t[t.length-1];
+        /* números mal leídos: "S57" (era $57), "2O" (era 20) */
+        if(/^S\d[\d.,]*$/.test(w)) w = w.slice(1);
+        else if(/\d/.test(w) && /^[\dOoIl.,]+$/.test(w)) w = w.replace(/[Oo]/g,"0").replace(/[Il]/g,"1");
         if(/^\d+([.,]\d+)?$/.test(w)) fin.unshift(pvNum(w));
         else if(w.length <= 2 && !/[aeiou]/i.test(w)) fin.unshift(NaN); /* número mal leído */
         else break;
@@ -1879,7 +1888,7 @@ grant usage, select on sequence public.pedidos_id_seq to anon, authenticated;`;
       const nombre = t.join(" ").replace(/^[^A-Za-z0-9ÁÉÍÓÚÑáéíóúñ]+/,"").trim();
       if(!/[A-Za-zÁÉÍÓÚÑ]{2}/.test(nombre)){ const n = fin.filter(isFinite); if(n.length===1 && !nombre) total = n[0]; return }
       if(!fin.length) return;
-      let [q,p,s] = fin.length===3 ? fin : fin.length===2 ? [fin[0],fin[1],NaN] : [fin[0],NaN,NaN];
+      let [q,p,s] = fin.length===3 ? fin : fin.length===2 ? [fin[0],fin[1],NaN] : [1,fin[0],NaN]; /* un solo número = precio */
       let rev = false;
       if(isFinite(q) && isFinite(p) && isFinite(s) && Math.abs(q*p-s) < .02){}
       else if(isFinite(q) && q>0 && isFinite(s) && Math.abs(Math.round(s/q*100)-s/q*100) < .001){ p = Math.round(s/q*100)/100; rev = true }
@@ -1889,15 +1898,58 @@ grant usage, select on sequence public.pedidos_id_seq to anon, authenticated;`;
     });
     return { filas, total };
   }
-  async function pvOCR(file){
+  /* PDF: si trae texto lo leo directo; si es escaneado, lo paso a imagen y lo leo como foto */
+  async function pvPDF2(file){
     const msg = t => { $("#pvMsg").style.color = "var(--muted)"; $("#pvMsg").textContent = t };
+    msg("Abriendo el PDF…");
+    if(!window.pdfjsLib) await cargarJs("https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js");
+    pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
+    const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+    const n = Math.min(pdf.numPages, 15), lineas = [], hojas = [];
+    for(let i=1;i<=n;i++){
+      const pg = await pdf.getPage(i);
+      const tc = await pg.getTextContent(), filas = [];
+      tc.items.filter(it=>String(it.str).trim()).forEach(it=>{
+        const y = it.transform[5], x = it.transform[4], h = Math.abs(it.transform[3]) || 8;
+        let f = filas.find(r=>Math.abs(r.y - y) < h*.5); if(!f){ f = { y, it:[] }; filas.push(f) } f.it.push({ x, s:String(it.str).trim() });
+      });
+      filas.sort((a,b)=>b.y-a.y).forEach(r=>lineas.push(r.it.sort((a,b)=>a.x-b.x).map(o=>o.s).join(" ")));
+      const vp = pg.getViewport({ scale: 2 }), c = document.createElement("canvas"); c.width = vp.width; c.height = vp.height;
+      const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0,0,c.width,c.height);
+      await pg.render({ canvasContext: x, viewport: vp }).promise; hojas.push(c);
+    }
+    /* vista al lado: las hojas una abajo de la otra */
+    const W = 1100, alto = hojas.reduce((a,c)=>a + Math.round(c.height*W/c.width), 0), cv = document.createElement("canvas");
+    cv.width = W; cv.height = Math.min(alto, 16000); let yy = 0; const cx = cv.getContext("2d");
+    hojas.forEach(c=>{ const h = Math.round(c.height*W/c.width); cx.drawImage(c, 0, yy, W, h); yy += h });
+    PV.d.foto = cv.toDataURL("image/jpeg", .7); $("#pvImg").src = PV.d.foto; $("#pvImg").hidden = false; pvGuardar();
+    const r = pvLeer(lineas.join("\n"));
+    if(r.filas.length >= 2) return r;
+    /* sin texto (escaneado): leo cada hoja como foto */
+    let todas = { filas:[], total:0 };
+    for(let i=0;i<hojas.length;i++){
+      const img = new Image(); await new Promise(ok=>{ img.onload = ok; img.src = hojas[i].toDataURL("image/png") });
+      msg(`Leyendo la hoja ${i+1} de ${hojas.length}…`);
+      const q = await pvOCR(null, img, true);
+      if(q){ todas.filas.push(...q.filas); todas.total = q.total || todas.total }
+    }
+    return todas;
+  }
+  async function pvOCR(file, img0, sinFoto){
+    if(file && (file.type === "application/pdf" || /\.pdf$/i.test(file.name))) return pvPDF2(file);
+    const msg = t => { $("#pvMsg").style.color = "var(--muted)"; $("#pvMsg").textContent = t };
+    let img = img0;
+    if(!img){
     msg("Preparando la foto…");
     const url = await new Promise(ok=>{ const r = new FileReader(); r.onload = ()=>ok(r.result); r.readAsDataURL(file) });
-    const img = new Image(); await new Promise((ok,mal)=>{ img.onload = ok; img.onerror = mal; img.src = url });
+    img = new Image(); await new Promise((ok,mal)=>{ img.onload = ok; img.onerror = mal; img.src = url });
+    }
     /* guardo una copia liviana de la foto para verla al lado */
+    if(!sinFoto){
     const kk = Math.min(1, 1300/img.naturalWidth), cv = document.createElement("canvas");
     cv.width = Math.round(img.naturalWidth*kk); cv.height = Math.round(img.naturalHeight*kk); cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);
     PV.d.foto = cv.toDataURL("image/jpeg", .72); $("#pvImg").src = PV.d.foto; $("#pvImg").hidden = false; pvGuardar();
+    }
     msg("Leyendo la lista… (la primera vez tarda unos segundos)");
     await cargarTess();
     const w = await Tesseract.createWorker("eng", 1, { logger: m => { if(m.status==="recognizing text") msg(`Leyendo la lista… ${Math.round(m.progress*100)}%`) } });
@@ -1958,29 +2010,30 @@ function pvMatch(nombre, prods){
   }
   const pvGan = (may, costo) => may && costo ? { g: may-costo, pc: Math.round((may-costo)/costo*100) } : null;
   function pvCatHtml(f, dol){
-    const p = pvProd(f), costo = Math.round((+f.usd||0)*dol), g = p && pvGan(+p.precio, costo);
+    const p = pvProd(f), costo = pvC(f.usd,dol), g = p && pvGan(+p.precio, costo);
     return `<input data-k="cat" list="pvProdList" value="${p ? esc(pvLabel(p)) : ""}" placeholder="No está en el catálogo (tocá para buscar)">
       <span class="pvg">${p ? `Mayorista <b>${fmt(+p.precio)}</b>${g ? ` · <b class="${g.g>=0?"ok":"mal"}">${g.g>=0?"+":""}${fmt(g.g)} (${g.pc}%)</b>` : ""}` : ""}</span>`;
   }
   function pvRender(){
     const d = PV.d, dol = pvNum(d.dolar);
-    $("#pvTabla").innerHTML = `<div class="pvr h"><span>Perfume</span><span>Cant.</span><span>USD c/u</span><span>$ c/u</span><span></span></div>` +
+    $("#pvTabla").innerHTML = `<div class="pvr h"><span>Perfume</span><span>Cant.</span><span>USD c/u</span><span>$ c/u${pvRec() ? " (+"+pvRecTxt()+")" : ""}</span><span></span></div>` +
       (d.filas.length ? d.filas.map((f,i)=>`<div class="pvr${f.rev?" rev":""}" data-i="${i}">
         <input data-k="nombre" value="${esc(f.nombre)}"><input data-k="cant" inputmode="numeric" value="${f.cant||""}"><input data-k="usd" inputmode="decimal" value="${f.usd ? String(f.usd).replace(".",",") : ""}">
-        <span class="n">${dol && f.usd ? fmt(Math.round(f.usd*dol)) : "—"}</span><button data-del="${i}" title="Quitar">✕</button>
+        <span class="n">${dol && f.usd ? fmt(pvC(f.usd,dol)) : "—"}</span><button data-del="${i}" title="Quitar">✕</button>
         <div class="pvcat">${pvCatHtml(f, dol)}</div>
-        ${f.cant>1 && dol && f.usd ? `<small>${f.cant} × = ${fmt(Math.round(f.usd*dol)*f.cant)}</small>` : ""}</div>`).join("")
+        ${f.cant>1 && dol && f.usd ? `<small>${f.cant} × = ${fmt(pvC(f.usd,dol)*f.cant)}</small>` : ""}</div>`).join("")
       : `<div class="empty" style="padding:18px">Subí la foto de la lista y se completa sola.</div>`);
     pvTotales();
   }
   function pvTotales(){
     const d = PV.d, dol = pvNum(d.dolar);
     const u = d.filas.reduce((a,f)=>a+(+f.cant||0),0), usd = d.filas.reduce((a,f)=>a+(+f.cant||0)*(+f.usd||0),0);
-    const pes = d.filas.reduce((a,f)=>a+(+f.cant||0)*Math.round((+f.usd||0)*dol),0);
+    const pes = d.filas.reduce((a,f)=>a+(+f.cant||0)*pvC(f.usd,dol),0);
     const rev = d.filas.filter(f=>f.rev).length;
-    let gt = 0, nc = 0; d.filas.forEach(f=>{ const p = pvProd(f); if(p && f.usd){ nc++; gt += (+f.cant||0)*(+p.precio - Math.round(f.usd*dol)) } });
+    let gt = 0, nc = 0; d.filas.forEach(f=>{ const p = pvProd(f); if(p && f.usd){ nc++; gt += (+f.cant||0)*(+p.precio - pvC(f.usd,dol)) } });
     $("#pvTot").innerHTML = `<div><span>Perfumes distintos</span><b>${d.filas.length}</b></div><div><span>Unidades</span><b>${u}</b></div>
       <div><span>Total en dólares</span><b>USD ${pvUsd(usd)}${d.total ? (Math.abs(d.total-usd)<.02 ? " ✓" : ` <span style="color:var(--red)">(la lista dice ${pvUsd(d.total)})</span>`) : ""}</b></div>
+      ${pvRec() ? `<div><span>Total en dólares + ${pvRecTxt()}</span><b>USD ${pvUsd(usd*(1+pvRec()/100))}</b></div>` : ""}
       <div class="t"><span>Total en pesos</span><span>${dol ? fmt(pes) : "Poné el dólar"}</span></div>
       ${dol && nc ? `<div><span>Ganancia si vendés todo a precio mayorista (${nc} de ${d.filas.length} están en el catálogo)</span><b style="color:${gt>=0?"var(--ok)":"var(--red)"}">${fmt(gt)}</b></div>` : ""}
       ${rev ? `<div style="color:#e0b060;font-size:.8rem">⚠️ ${rev} fila${rev>1?"s":""} en amarillo: revisalas con la foto.</div>` : ""}`;
@@ -1989,11 +2042,11 @@ function pvMatch(nombre, prods){
     const d = PV.d, dol = pvNum(d.dolar);
     const filas = d.filas.filter(f=>f.nombre || f.usd);
     const u = filas.reduce((a,f)=>a+(+f.cant||0),0), usd = filas.reduce((a,f)=>a+(+f.cant||0)*(+f.usd||0),0);
-    const pes = filas.reduce((a,f)=>a+(+f.cant||0)*Math.round((+f.usd||0)*dol),0);
+    const pes = filas.reduce((a,f)=>a+(+f.cant||0)*pvC(f.usd,dol),0);
     return `<div class="pv-hoja"><h1>PERFU LUXE</h1>
-      <div class="sub"><b>Ingreso de mercadería · Proveedor ${esc(PV_NOMBRES[PV.prov])}</b><span>${pvFecha(d.fecha)} · Dólar: $ ${fmtN(dol)}</span></div>
+      <div class="sub"><b>Ingreso de mercadería · Proveedor ${esc(PV_NOMBRES[PV.prov])}</b><span>${pvFecha(d.fecha)} · Dólar: $ ${fmtN(dol)}${pvRec() ? " · +"+pvRecTxt()+" sobre USD" : ""}</span></div>
       <table><thead><tr><th class="c">#</th><th>Perfume</th><th class="c">Cant.</th><th class="n">USD c/u</th><th class="n">Costo $ c/u</th><th class="n">Mayorista $</th><th class="n">Ganancia c/u</th><th class="n">Subtotal $</th><th class="c">Llegó</th></tr></thead>
-      <tbody>${filas.map((f,i)=>`<tr><td class="c">${i+1}</td><td>${esc(f.nombre)}</td><td class="c">${f.cant||""}</td><td class="n">${pvUsd(f.usd)}</td><td class="n"><b>$ ${fmtN(Math.round(f.usd*dol))}</b></td>${(()=>{ const p = pvProd(f), g = p && pvGan(+p.precio, Math.round(f.usd*dol)); return `<td class="n">${p ? "$ "+fmtN(+p.precio) : ""}</td><td class="n">${g ? "$ "+fmtN(g.g)+" ("+g.pc+"%)" : ""}</td>` })()}<td class="n">$ ${fmtN(Math.round(f.usd*dol)*(+f.cant||0))}</td><td class="c">☐</td></tr>`).join("")}
+      <tbody>${filas.map((f,i)=>`<tr><td class="c">${i+1}</td><td>${esc(f.nombre)}</td><td class="c">${f.cant||""}</td><td class="n">${pvUsd(f.usd)}</td><td class="n"><b>$ ${fmtN(pvC(f.usd,dol))}</b></td>${(()=>{ const p = pvProd(f), g = p && pvGan(+p.precio, pvC(f.usd,dol)); return `<td class="n">${p ? "$ "+fmtN(+p.precio) : ""}</td><td class="n">${g ? "$ "+fmtN(g.g)+" ("+g.pc+"%)" : ""}</td>` })()}<td class="n">$ ${fmtN(pvC(f.usd,dol)*(+f.cant||0))}</td><td class="c">☐</td></tr>`).join("")}
       <tr class="tot"><td></td><td>TOTAL</td><td class="c">${u}</td><td class="n">${pvUsd(usd)}</td><td></td><td></td><td></td><td class="n">$ ${fmtN(pes)}</td><td></td></tr></tbody></table></div>`;
   }
   const cargarJs = src => new Promise((ok,mal)=>{ const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = ()=>mal(new Error("sin conexión")); document.head.appendChild(s) });
@@ -2003,15 +2056,15 @@ function pvMatch(nombre, prods){
     if(!(window.jspdf.jsPDF.API||{}).autoTable) await cargarJs("https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js");
     const d = PV.d, dol = pvNum(d.dolar), filas = d.filas.filter(f=>f.nombre || f.usd);
     const u = filas.reduce((a,f)=>a+(+f.cant||0),0), usd = filas.reduce((a,f)=>a+(+f.cant||0)*(+f.usd||0),0);
-    const pes = filas.reduce((a,f)=>a+(+f.cant||0)*Math.round((+f.usd||0)*dol),0);
+    const pes = filas.reduce((a,f)=>a+(+f.cant||0)*pvC(f.usd,dol),0);
     const doc = new window.jspdf.jsPDF({ unit:"mm", format:"a4" });
     doc.setFont("helvetica","bold"); doc.setFontSize(18); doc.text("PERFU LUXE", 14, 16);
     doc.setFontSize(11); doc.text("Ingreso de mercadería · Proveedor " + PV_NOMBRES[PV.prov], 14, 23);
-    doc.setFont("helvetica","normal"); doc.text(`${pvFecha(d.fecha)}  ·  Dólar: $ ${fmtN(dol)}`, 196, 23, { align:"right" });
+    doc.setFont("helvetica","normal"); doc.text(`${pvFecha(d.fecha)}  ·  Dólar: $ ${fmtN(dol)}${pvRec() ? "  ·  +"+pvRecTxt()+" sobre USD" : ""}`, 196, 23, { align:"right" });
     doc.autoTable({
       startY: 27, margin:{ left:14, right:14 }, theme:"grid",
       head: [["#","Perfume","Cant.","USD c/u","Costo $ c/u","Mayorista $","Ganancia c/u","Subtotal $","Llegó"]],
-      body: filas.map((f,i)=>{ const c = Math.round(f.usd*dol), p = pvProd(f), g = p && pvGan(+p.precio, c);
+      body: filas.map((f,i)=>{ const c = pvC(f.usd,dol), p = pvProd(f), g = p && pvGan(+p.precio, c);
         return [i+1, f.nombre, f.cant||"", pvUsd(f.usd), "$ "+fmtN(c), p ? "$ "+fmtN(+p.precio) : "", g ? "$ "+fmtN(g.g)+" ("+g.pc+"%)" : "", "$ "+fmtN(c*(+f.cant||0)), ""] }),
       foot: [["","TOTAL", {content:u,styles:{halign:"center"}}, {content:pvUsd(usd),styles:{halign:"right"}}, "", "", "", {content:"$ "+fmtN(pes),styles:{halign:"right"}}, ""]], showFoot:"lastPage",
       styles:{ fontSize:8.5, cellPadding:{top:1.05,bottom:1.05,left:1.6,right:1.6}, textColor:20, lineColor:150, lineWidth:.2 },
@@ -2055,6 +2108,8 @@ function pvMatch(nombre, prods){
     $("#backPick7").onclick = ()=>{ location.hash = p ? "proveedores" : "" };
     if(!PV_ACTIVOS.includes(p)) return;
     PV.prov = p;
+    $("#pvSubirT").textContent = p==="facundo" ? "📄 Subir el PDF (o foto) de la lista" : "📷 Subir foto de la lista";
+    $("#pvRecAviso").hidden = !pvRec(); $("#pvRecAviso").textContent = pvRec() ? `A cada precio en dólares se le suma ${pvRecTxt()} antes de pasarlo a pesos.` : "";
     try{ PV.d = JSON.parse(localStorage.getItem(pvKey(p))||"null") }catch(e){}
     if(!PV.d) PV.d = { fecha:"", dolar:"", filas:[], total:0, foto:"" };
     if(!PV.d.dolar){ try{ PV.d.dolar = localStorage.getItem("pl_prov_dolar")||"" }catch(e){} }
@@ -2082,7 +2137,7 @@ function pvMatch(nombre, prods){
         f[k] = k==="nombre" ? e.target.value : pvNum(e.target.value);
         if(k==="nombre") delete f.pk;
         if(f.rev){ f.rev = false; r.classList.remove("rev") }
-        r.querySelector(".n").textContent = pvNum(PV.d.dolar) && f.usd ? fmt(Math.round(f.usd*pvNum(PV.d.dolar))) : "—";
+        r.querySelector(".n").textContent = pvNum(PV.d.dolar) && f.usd ? fmt(pvC(f.usd,pvNum(PV.d.dolar))) : "—";
         if(k!=="nombre") r.querySelector(".pvcat").innerHTML = pvCatHtml(f, pvNum(PV.d.dolar));
         pvGuardar(); pvTotales();
       });
@@ -2111,7 +2166,7 @@ function pvMatch(nombre, prods){
       $("#pvCopy").onclick = async ()=>{
         const dol = pvNum(PV.d.dolar);
         if(!PV.d.filas.length || !dol){ $("#pvMsg2").style.color = "var(--red)"; $("#pvMsg2").textContent = !dol ? "Poné el dólar del día." : "Subí la lista primero."; return }
-        const t = ["Perfume\tCantidad\tUSD c/u\tCosto $ c/u\tSubtotal $"].concat(PV.d.filas.map(f=>[f.nombre, f.cant, String(f.usd).replace(".",","), Math.round(f.usd*dol), Math.round(f.usd*dol)*(+f.cant||0)].join("\t"))).join("\n");
+        const t = ["Perfume\tCantidad\tUSD c/u\tCosto $ c/u\tSubtotal $"].concat(PV.d.filas.map(f=>[f.nombre, f.cant, String(f.usd).replace(".",","), pvC(f.usd,dol), pvC(f.usd,dol)*(+f.cant||0)].join("\t"))).join("\n");
         try{ await navigator.clipboard.writeText(t); $("#pvMsg2").style.color = "var(--ok)"; $("#pvMsg2").textContent = "Copiado. Pegalo en el Excel (una columna por dato)." }
         catch(e){ $("#pvMsg2").style.color = "var(--red)"; $("#pvMsg2").textContent = "No se pudo copiar en este navegador." }
       };
