@@ -260,6 +260,11 @@
   .pvr.rev input{border-color:#b5832a;background:#2a1f0c}
   .pvr button{background:none;border:0;color:var(--red);font-size:1rem}
   .pvr small{grid-column:1/-1;color:var(--muted);font-size:.72rem;text-align:right;margin-top:-2px}
+  .pvr:not(.h){padding-bottom:6px;border-bottom:1px solid var(--line)}
+  .pvcat{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:center}
+  .pvcat input{font-size:.78rem;padding:4px 7px;color:var(--muted);border-style:dashed}
+  .pvg{font-size:.78rem;color:var(--muted);white-space:nowrap;text-align:right}
+  .pvg b{color:var(--text)}.pvg b.ok{color:var(--ok)}.pvg b.mal{color:var(--red)}
   .pvtot{margin-top:10px;border-top:1px solid var(--line);padding-top:8px;display:flex;flex-direction:column;gap:2px;font-size:.9rem}
   .pvtot div{display:flex;justify-content:space-between}
   .pvtot .t{font-size:1.25rem;font-weight:700;color:var(--gold2)}
@@ -268,6 +273,7 @@
   .pvhist .btn{min-height:36px;padding:6px 12px;font-size:.85rem}
   #pvTool .mbtns .btn{white-space:normal;line-height:1.15}
   @media(max-width:700px){
+    .pvcat{grid-template-columns:1fr}.pvg{text-align:left}
     .pvr{grid-template-columns:52px 64px minmax(0,1fr) 26px;row-gap:3px;padding:6px 0;border-bottom:1px solid var(--line)}
     .pvr input[data-k=nombre]{grid-column:1/-1;font-weight:600}
     .pvr.h{border:0;padding:0}.pvr.h span:first-child{display:none}.pvr.h span:nth-child(2),.pvr.h span:nth-child(3){text-align:left}
@@ -620,6 +626,7 @@
   </form>
 </dialog>
 <datalist id="marcas"></datalist>
+<datalist id="pvProdList"></datalist>
 <input type="file" id="photoPick" accept="image/*" hidden>
 
 <script src="config.js"></script>
@@ -1846,12 +1853,62 @@ grant usage, select on sequence public.pedidos_id_seq to anon, authenticated;`;
     await w.terminate();
     return mejor;
   }
+const PV_IGN = new Set(["men","man","woman","women","hombre","mujer","edicion","edition","limitada","limited","the","al","de","el","la","in","for","him","her","badee","bade","oud"]);
+const pvNorm = s => " " + String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"")
+  .replace(/[^a-z0-9 ]/g," ").replace(/\b(edp|edt|eau|parfum|extrait|dp|toilette|pour|ml|\d+ ?ml)\b/g," ")
+  .replace(/\bcdn\b/g,"club de nuit").replace(/\s+/g," ") + " ";
+const pvBig = s => { s = s.replace(/ /g,""); const m = new Map(); for(let i=0;i<s.length-1;i++){ const b = s.slice(i,i+2); m.set(b,(m.get(b)||0)+1) } return [m, Math.max(1,s.length-1)] };
+function pvDice(a,b){ if(a===b) return 1; const [ma,na]=pvBig(a),[mb,nb]=pvBig(b); let k=0; for(const [x,c] of ma) k+=Math.min(c, mb.get(x)||0); return 2*k/(na+nb) }
+const pvToks = s => s.trim().split(" ").filter(Boolean);
+const pvCubre = (a, b) => a.every(t => PV_IGN.has(t) || b.some(u => pvDice(t,u) >= .6));
+/* busca el perfume del catálogo: parecido general + que no sobre ni falte ninguna palabra importante */
+function pvMatch(nombre, prods){
+  const o = pvNorm(nombre).trim(); if(!o) return null; const ot = pvToks(o);
+  let best = null;
+  for(const p of prods){
+    const n = pvNorm(p.nombre).trim(), m = pvNorm(p.marca).trim();
+    const sin = t => pvToks(t).filter(x=>!PV_IGN.has(x)).join(" ");
+    const s = Math.max(pvDice(o,n), pvDice(o,(m+" "+n)), pvDice(sin(o),sin(n)));
+    if(best && s <= best.s) continue;
+    const nt = pvToks(n), mt = pvToks(m);
+    const okTok = (pvCubre(ot, nt.concat(mt)) && pvCubre(nt, ot)) || pvDice(o.replace(/ /g,""), n.replace(/ /g,"")) >= .85 || pvDice(o.replace(/ /g,""), (m+n).replace(/ /g,"")) >= .85;
+    if(okTok) best = { p, s };
+  }
+  return best && best.s >= .5 ? best : null;
+}
+  /* precio mayorista de nuestro catálogo para cada perfume de la lista */
+  PV.prods = []; PV.byKey = new Map();
+  const pvPk = p => p.marca + "|" + p.nombre, pvLabel = p => p.marca + " · " + p.nombre;
+  const pvAliasK = "pl_prov_alias";
+  function pvAlias(){ try{ return JSON.parse(localStorage.getItem(pvAliasK)||"{}") }catch(e){ return {} } }
+  async function pvCargarCatalogo(){
+    const { data } = await sb.from("productos").select("marca,nombre,precio,catalogo");
+    PV.prods = (data||[]).filter(p=>catOf(p)==="mayorista" && !/^(combos|decants)$/i.test(String(p.marca||"").trim()) && +p.precio>0)
+      .sort((a,b)=>byName(a.marca,b.marca)||byName(a.nombre,b.nombre));
+    PV.byKey = new Map(PV.prods.map(p=>[pvPk(p),p]));
+    $("#pvProdList").innerHTML = PV.prods.map(p=>`<option value="${esc(pvLabel(p))}">`).join("");
+  }
+  function pvProd(f){
+    if(f.pk === "-") return null;
+    if(f.pk) return PV.byKey.get(f.pk) || null;
+    if(!PV.prods.length) return null;
+    const a = pvAlias()[pvNorm(f.nombre).trim()];
+    if(a !== undefined){ f.pk = a; return a==="-" ? null : PV.byKey.get(a) || null }
+    const m = pvMatch(f.nombre, PV.prods); f.pk = m ? pvPk(m.p) : "-"; return m ? m.p : null;
+  }
+  const pvGan = (may, costo) => may && costo ? { g: may-costo, pc: Math.round((may-costo)/costo*100) } : null;
+  function pvCatHtml(f, dol){
+    const p = pvProd(f), costo = Math.round((+f.usd||0)*dol), g = p && pvGan(+p.precio, costo);
+    return `<input data-k="cat" list="pvProdList" value="${p ? esc(pvLabel(p)) : ""}" placeholder="No está en el catálogo (tocá para buscar)">
+      <span class="pvg">${p ? `Mayorista <b>${fmt(+p.precio)}</b>${g ? ` · <b class="${g.g>=0?"ok":"mal"}">${g.g>=0?"+":""}${fmt(g.g)} (${g.pc}%)</b>` : ""}` : ""}</span>`;
+  }
   function pvRender(){
     const d = PV.d, dol = pvNum(d.dolar);
     $("#pvTabla").innerHTML = `<div class="pvr h"><span>Perfume</span><span>Cant.</span><span>USD c/u</span><span>$ c/u</span><span></span></div>` +
       (d.filas.length ? d.filas.map((f,i)=>`<div class="pvr${f.rev?" rev":""}" data-i="${i}">
         <input data-k="nombre" value="${esc(f.nombre)}"><input data-k="cant" inputmode="numeric" value="${f.cant||""}"><input data-k="usd" inputmode="decimal" value="${f.usd ? String(f.usd).replace(".",",") : ""}">
         <span class="n">${dol && f.usd ? fmt(Math.round(f.usd*dol)) : "—"}</span><button data-del="${i}" title="Quitar">✕</button>
+        <div class="pvcat">${pvCatHtml(f, dol)}</div>
         ${f.cant>1 && dol && f.usd ? `<small>${f.cant} × = ${fmt(Math.round(f.usd*dol)*f.cant)}</small>` : ""}</div>`).join("")
       : `<div class="empty" style="padding:18px">Subí la foto de la lista y se completa sola.</div>`);
     pvTotales();
@@ -1861,9 +1918,11 @@ grant usage, select on sequence public.pedidos_id_seq to anon, authenticated;`;
     const u = d.filas.reduce((a,f)=>a+(+f.cant||0),0), usd = d.filas.reduce((a,f)=>a+(+f.cant||0)*(+f.usd||0),0);
     const pes = d.filas.reduce((a,f)=>a+(+f.cant||0)*Math.round((+f.usd||0)*dol),0);
     const rev = d.filas.filter(f=>f.rev).length;
+    let gt = 0, nc = 0; d.filas.forEach(f=>{ const p = pvProd(f); if(p && f.usd){ nc++; gt += (+f.cant||0)*(+p.precio - Math.round(f.usd*dol)) } });
     $("#pvTot").innerHTML = `<div><span>Perfumes distintos</span><b>${d.filas.length}</b></div><div><span>Unidades</span><b>${u}</b></div>
       <div><span>Total en dólares</span><b>USD ${pvUsd(usd)}${d.total ? (Math.abs(d.total-usd)<.02 ? " ✓" : ` <span style="color:var(--red)">(la lista dice ${pvUsd(d.total)})</span>`) : ""}</b></div>
       <div class="t"><span>Total en pesos</span><span>${dol ? fmt(pes) : "Poné el dólar"}</span></div>
+      ${dol && nc ? `<div><span>Ganancia si vendés todo a precio mayorista (${nc} de ${d.filas.length} están en el catálogo)</span><b style="color:${gt>=0?"var(--ok)":"var(--red)"}">${fmt(gt)}</b></div>` : ""}
       ${rev ? `<div style="color:#e0b060;font-size:.8rem">⚠️ ${rev} fila${rev>1?"s":""} en amarillo: revisalas con la foto.</div>` : ""}`;
   }
   function pvHoja(){
@@ -1873,9 +1932,9 @@ grant usage, select on sequence public.pedidos_id_seq to anon, authenticated;`;
     const pes = filas.reduce((a,f)=>a+(+f.cant||0)*Math.round((+f.usd||0)*dol),0);
     return `<div class="pv-hoja"><h1>PERFU LUXE</h1>
       <div class="sub"><b>Ingreso de mercadería · Proveedor ${esc(PV_NOMBRES[PV.prov])}</b><span>${pvFecha(d.fecha)} · Dólar: $ ${fmtN(dol)}</span></div>
-      <table><thead><tr><th class="c">#</th><th>Perfume</th><th class="c">Cant.</th><th class="n">USD c/u</th><th class="n">Costo $ c/u</th><th class="n">Subtotal $</th><th class="c">Llegó</th></tr></thead>
-      <tbody>${filas.map((f,i)=>`<tr><td class="c">${i+1}</td><td>${esc(f.nombre)}</td><td class="c">${f.cant||""}</td><td class="n">${pvUsd(f.usd)}</td><td class="n"><b>$ ${fmtN(Math.round(f.usd*dol))}</b></td><td class="n">$ ${fmtN(Math.round(f.usd*dol)*(+f.cant||0))}</td><td class="c">☐</td></tr>`).join("")}
-      <tr class="tot"><td></td><td>TOTAL</td><td class="c">${u}</td><td class="n">${pvUsd(usd)}</td><td></td><td class="n">$ ${fmtN(pes)}</td><td></td></tr></tbody></table></div>`;
+      <table><thead><tr><th class="c">#</th><th>Perfume</th><th class="c">Cant.</th><th class="n">USD c/u</th><th class="n">Costo $ c/u</th><th class="n">Mayorista $</th><th class="n">Ganancia c/u</th><th class="n">Subtotal $</th><th class="c">Llegó</th></tr></thead>
+      <tbody>${filas.map((f,i)=>`<tr><td class="c">${i+1}</td><td>${esc(f.nombre)}</td><td class="c">${f.cant||""}</td><td class="n">${pvUsd(f.usd)}</td><td class="n"><b>$ ${fmtN(Math.round(f.usd*dol))}</b></td>${(()=>{ const p = pvProd(f), g = p && pvGan(+p.precio, Math.round(f.usd*dol)); return `<td class="n">${p ? "$ "+fmtN(+p.precio) : ""}</td><td class="n">${g ? "$ "+fmtN(g.g)+" ("+g.pc+"%)" : ""}</td>` })()}<td class="n">$ ${fmtN(Math.round(f.usd*dol)*(+f.cant||0))}</td><td class="c">☐</td></tr>`).join("")}
+      <tr class="tot"><td></td><td>TOTAL</td><td class="c">${u}</td><td class="n">${pvUsd(usd)}</td><td></td><td></td><td></td><td class="n">$ ${fmtN(pes)}</td><td></td></tr></tbody></table></div>`;
   }
   const cargarJs = src => new Promise((ok,mal)=>{ const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = ()=>mal(new Error("sin conexión")); document.head.appendChild(s) });
   /* lista detallada en PDF para descargar y controlar */
@@ -1891,14 +1950,16 @@ grant usage, select on sequence public.pedidos_id_seq to anon, authenticated;`;
     doc.setFont("helvetica","normal"); doc.text(`${pvFecha(d.fecha)}  ·  Dólar: $ ${fmtN(dol)}`, 196, 23, { align:"right" });
     doc.autoTable({
       startY: 27, margin:{ left:14, right:14 }, theme:"grid",
-      head: [["#","Perfume","Cant.","USD c/u","Costo $ c/u","Subtotal $","Llegó"]],
-      body: filas.map((f,i)=>[i+1, f.nombre, f.cant||"", pvUsd(f.usd), "$ "+fmtN(Math.round(f.usd*dol)), "$ "+fmtN(Math.round(f.usd*dol)*(+f.cant||0)), ""]),
-      foot: [["","TOTAL", {content:u,styles:{halign:"center"}}, {content:pvUsd(usd),styles:{halign:"right"}}, "", {content:"$ "+fmtN(pes),styles:{halign:"right"}}, ""]], showFoot:"lastPage",
-      styles:{ fontSize:9, cellPadding:{top:1.05,bottom:1.05,left:1.6,right:1.6}, textColor:20, lineColor:150, lineWidth:.2 },
+      head: [["#","Perfume","Cant.","USD c/u","Costo $ c/u","Mayorista $","Ganancia c/u","Subtotal $","Llegó"]],
+      body: filas.map((f,i)=>{ const c = Math.round(f.usd*dol), p = pvProd(f), g = p && pvGan(+p.precio, c);
+        return [i+1, f.nombre, f.cant||"", pvUsd(f.usd), "$ "+fmtN(c), p ? "$ "+fmtN(+p.precio) : "", g ? "$ "+fmtN(g.g)+" ("+g.pc+"%)" : "", "$ "+fmtN(c*(+f.cant||0)), ""] }),
+      foot: [["","TOTAL", {content:u,styles:{halign:"center"}}, {content:pvUsd(usd),styles:{halign:"right"}}, "", "", "", {content:"$ "+fmtN(pes),styles:{halign:"right"}}, ""]], showFoot:"lastPage",
+      styles:{ fontSize:8.5, cellPadding:{top:1.05,bottom:1.05,left:1.6,right:1.6}, textColor:20, lineColor:150, lineWidth:.2 },
       headStyles:{ fillColor:[235,235,235], textColor:20, fontStyle:"bold" },
       footStyles:{ fillColor:[235,235,235], textColor:20, fontStyle:"bold", fontSize:10 },
-      columnStyles:{ 0:{halign:"center",cellWidth:9}, 2:{halign:"center",cellWidth:14}, 3:{halign:"right",cellWidth:18}, 4:{halign:"right",cellWidth:26,fontStyle:"bold"}, 5:{halign:"right",cellWidth:28}, 6:{halign:"center",cellWidth:13} },
-      didDrawCell: c => { if(c.section==="body" && c.column.index===6){ const z = 3.2; doc.setDrawColor(60); doc.rect(c.cell.x + c.cell.width/2 - z/2, c.cell.y + c.cell.height/2 - z/2, z, z) } }
+      columnStyles:{ 0:{halign:"center",cellWidth:7}, 2:{halign:"center",cellWidth:11.5}, 3:{halign:"right",cellWidth:14}, 4:{halign:"right",cellWidth:20,fontStyle:"bold"}, 5:{halign:"right",cellWidth:19}, 6:{halign:"right",cellWidth:25}, 7:{halign:"right",cellWidth:21}, 8:{halign:"center",cellWidth:12.5} },
+      didParseCell: c => { if(c.section==="body" && c.column.index===6 && /^\$ -/.test(c.cell.raw)) c.cell.styles.textColor = [190,30,30] },
+      didDrawCell: c => { if(c.section==="body" && c.column.index===8){ const z = 3.2; doc.setDrawColor(60); doc.rect(c.cell.x + c.cell.width/2 - z/2, c.cell.y + c.cell.height/2 - z/2, z, z) } }
     });
     doc.save(`Gonzalo ${pvFecha(d.fecha).replace(/\//g,"-")}.pdf`.replace("Gonzalo", PV_NOMBRES[PV.prov]));
   }
@@ -1939,11 +2000,22 @@ grant usage, select on sequence public.pedidos_id_seq to anon, authenticated;`;
       });
       $("#pvTabla").addEventListener("input", e=>{
         const r = e.target.closest(".pvr"), k = e.target.dataset.k; if(!r || !k) return;
-        const f = PV.d.filas[+r.dataset.i]; f[k] = k==="nombre" ? e.target.value : pvNum(e.target.value);
+        const f = PV.d.filas[+r.dataset.i];
+        if(k==="cat") return;
+        f[k] = k==="nombre" ? e.target.value : pvNum(e.target.value);
+        if(k==="nombre") delete f.pk;
         if(f.rev){ f.rev = false; r.classList.remove("rev") }
         r.querySelector(".n").textContent = pvNum(PV.d.dolar) && f.usd ? fmt(Math.round(f.usd*pvNum(PV.d.dolar))) : "—";
+        if(k!=="nombre") r.querySelector(".pvcat").innerHTML = pvCatHtml(f, pvNum(PV.d.dolar));
         pvGuardar(); pvTotales();
       });
+      $("#pvTabla").addEventListener("change", e=>{ const r = e.target.closest(".pvr"); if(r && e.target.dataset.k==="cat"){
+          const f = PV.d.filas[+r.dataset.i], v = e.target.value.trim(), p = PV.prods.find(x=>pvLabel(x)===v);
+          if(v && !p){ $("#pvMsg2").style.color = "var(--red)"; $("#pvMsg2").textContent = "Elegí el perfume de la lista que aparece al escribir."; return }
+          f.pk = p ? pvPk(p) : "-";
+          const al = pvAlias(); al[pvNorm(f.nombre).trim()] = f.pk; try{ localStorage.setItem(pvAliasK, JSON.stringify(al)) }catch(_){}
+        }
+        if(r && /^(nombre|cat)$/.test(e.target.dataset.k)){ r.querySelector(".pvcat").innerHTML = pvCatHtml(PV.d.filas[+r.dataset.i], pvNum(PV.d.dolar)); pvGuardar(); pvTotales() } });
       $("#pvTabla").addEventListener("click", e=>{ const b = e.target.closest("[data-del]"); if(!b) return; PV.d.filas.splice(+b.dataset.del,1); pvGuardar(); pvRender() });
       $("#pvAdd").onclick = ()=>{ PV.d.filas.push({ nombre:"", cant:1, usd:0 }); pvGuardar(); pvRender(); const l = $("#pvTabla").querySelectorAll(".pvr:not(.h) input[data-k=nombre]"); l[l.length-1]?.focus() };
       $("#pvPrint").onclick = ()=>{
@@ -1990,6 +2062,7 @@ grant usage, select on sequence public.pedidos_id_seq to anon, authenticated;`;
       });
     }
     pvRender(); pvHistRender();
+    pvCargarCatalogo().then(()=>{ if(location.hash==="#prov-"+p) pvRender() }).catch(()=>{});
   }
   /* ================= DATOS PARA VÍA CARGO: hoja en blanco con lo que pega ================= */
   const VK = "pl_viacargo";
