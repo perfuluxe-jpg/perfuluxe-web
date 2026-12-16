@@ -365,6 +365,7 @@
     Falta conectar la base de datos. Completá <b>SUPABASE_URL</b> y <b>SUPABASE_KEY</b> en <b>config.js</b> (ver GUIA.md).
   </div>
 
+  <div class="msg" id="nubeAviso" hidden style="color:#e0b060;margin-bottom:8px">⚠️ Celu y compu todavía no se sincronizan: falta correr el SQL sql/sincronizar-panel.sql en Supabase.</div>
   <section id="pick" hidden>
     <button class="choice may" data-cat="mayorista"><b>MAYORISTA</b><span id="cntMay" hidden></span></button>
     <button class="choice min" data-cat="minorista"><b>MINORISTA</b><span id="cntMin" hidden></span></button>
@@ -596,6 +597,7 @@
           <div class="msg" id="pvMsg2"></div>
         </div>
       </div>
+      <div class="msg" id="pvDbAviso" hidden style="color:#e0b060">⚠️ Los ingresos se guardan solo en este aparato. Para verlos en el celu y en la compu falta correr el SQL sql/sincronizar-panel.sql en Supabase.</div>
       <div class="rcard pvhist" id="pvHist" hidden></div>
     </div>
   </section>
@@ -648,11 +650,69 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
   const RECARGO = Number((C.RECARGO_MINORISTA ?? 15000)) || 0;
   const catOf = i => (i.catalogo||"mayorista").toLowerCase();
 
+  /* ================= SINCRONIZAR CELU Y COMPU =================
+     Todo lo que el panel guarda en el aparato (borradores, hojas, proveedores, Vía Cargo) se copia a Supabase
+     (tabla panel_datos) y se baja en los otros aparatos. Gana el último cambio. */
+  const NUBE = { ok:false, pend:new Map(), ts:{}, listo:false };
+  const nubeKey = k => !/^pl_prov_hist_/.test(k) && /^pl_(prov_|viacargo$|moto_borrador$|moto_hoja$|remito_borrador$|remitos$)/.test(k);
+  try{ NUBE.ts = JSON.parse(localStorage.getItem("pl_sync_ts")||"{}") }catch(e){}
+  const nubeTsGuarda = () => { try{ _lsSet.call(localStorage, "pl_sync_ts", JSON.stringify(NUBE.ts)) }catch(e){} };
+  const _lsSet = Storage.prototype.setItem, _lsDel = Storage.prototype.removeItem;
+  /* solo sube si de verdad cambió (muchas pantallas vuelven a guardar lo mismo al abrirse) */
+  Storage.prototype.setItem = function(k, v){ const ok = this === localStorage && nubeKey(k) && this.getItem(k) !== String(v); _lsSet.call(this, k, v); if(ok) nubeSubir(k) };
+  Storage.prototype.removeItem = function(k){ const ok = this === localStorage && nubeKey(k) && this.getItem(k) !== null; _lsDel.call(this, k); if(ok) nubeSubir(k) };
+  function nubeSubir(k){
+    if(!NUBE.listo) return;
+    clearTimeout(NUBE.pend.get(k));
+    NUBE.pend.set(k, setTimeout(async ()=>{
+      const v = localStorage.getItem(k), t = new Date().toISOString();
+      const { error } = await sb.from("panel_datos").upsert({ clave:k, valor:v, actualizado:t });
+      NUBE.pend.delete(k);
+      if(!error){ NUBE.ts[k] = Date.parse(t); nubeTsGuarda() }
+    }, 700));
+  }
+  /* baja lo que cambió en otro aparato; devuelve true si cambió algo */
+  async function nubeBajar(){
+    const { data, error } = await sb.from("panel_datos").select("clave,valor,actualizado");
+    if(error){ NUBE.ok = false; $("#nubeAviso").hidden = false; NUBE.listo = false; return false }
+    NUBE.ok = true; $("#nubeAviso").hidden = true;
+    let cambio = false; const remotas = new Set();
+    for(const r of data||[]){
+      remotas.add(r.clave);
+      if(!nubeKey(r.clave) || NUBE.pend.has(r.clave)) continue;
+      const rt = Date.parse(r.actualizado) || 0;
+      if(NUBE.ts[r.clave] && rt <= NUBE.ts[r.clave]) continue;
+      const loc = localStorage.getItem(r.clave);
+      if(r.valor === null){ if(loc !== null){ _lsDel.call(localStorage, r.clave); cambio = true } }
+      else if(loc !== r.valor){ _lsSet.call(localStorage, r.clave, r.valor); cambio = true }
+      NUBE.ts[r.clave] = rt;
+    }
+    nubeTsGuarda();
+    const subir = [];
+    if(!NUBE.listo){ /* primera vez en este aparato: lo que tenía guardado y no está en la nube, lo subo */
+      for(let i=0;i<localStorage.length;i++){ const k = localStorage.key(i); if(nubeKey(k) && !remotas.has(k)) subir.push(k) }
+    }
+    NUBE.listo = true;
+    subir.forEach(nubeSubir);
+    return cambio;
+  }
+  const escribiendo = () => { const a = document.activeElement; return a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.type !== "file" };
+  let nubeRecargar = false;
+  async function nubeRevisar(){
+    if(!NUBE.ok || document.hidden) return;
+    try{ if(await nubeBajar()) nubeRecargar = true }catch(e){}
+    if(nubeRecargar && !escribiendo() && !NUBE.pend.size){ nubeRecargar = false; location.reload() }
+  }
+  setInterval(nubeRevisar, 15000);
+  document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) nubeRevisar() });
+  window.addEventListener("focus", nubeRevisar);
+  document.addEventListener("focusout", ()=>{ if(nubeRecargar) setTimeout(nubeRevisar, 300) });
+
   async function boot(){
     const { data:{ session } } = await sb.auth.getSession();
     try{ if(session) localStorage.setItem("pl_admin","1") }catch(e){}
     $("#login").hidden = !!session; $("#logout").hidden = !session;
-    if(session) route(); else { $("#app").hidden = true; $("#pick").hidden = true; $("#remito").hidden = true; $("#moto").hidden = true; $("#viacargo").hidden = true; $("#prov").hidden = true; $("#pedidos").hidden = true; $("#seguimiento").hidden = true }
+    if(session){ try{ await nubeBajar() }catch(e){} route() } else { $("#app").hidden = true; $("#pick").hidden = true; $("#remito").hidden = true; $("#moto").hidden = true; $("#viacargo").hidden = true; $("#prov").hidden = true; $("#pedidos").hidden = true; $("#seguimiento").hidden = true }
   }
 
   $("#login").addEventListener("submit", async e=>{
@@ -1963,8 +2023,25 @@ function pvMatch(nombre, prods){
     });
     doc.save(`Gonzalo ${pvFecha(d.fecha).replace(/\//g,"-")}.pdf`.replace("Gonzalo", PV_NOMBRES[PV.prov]));
   }
+  /* ingresos guardados: en Supabase (tabla ingresos_proveedor) para verlos en el celu y en la compu; si falta la tabla, quedan en este aparato */
+  PV.hist = []; PV.db = false;
+  const PVT = "ingresos_proveedor";
+  async function pvHistCargar(){
+    const prov = PV.prov;
+    const { data, error } = await sb.from(PVT).select("id,fecha,dolar,filas,total").eq("proveedor", prov).order("fecha", { ascending:false });
+    if(prov !== PV.prov) return;
+    if(error){ PV.db = false; PV.hist = pvHist(); $("#pvDbAviso").hidden = false; pvHistRender(); return }
+    PV.db = true; $("#pvDbAviso").hidden = true; PV.hist = data || [];
+    /* lo que se guardó antes solo en este aparato, lo subo */
+    const loc = pvHist().filter(x=>!PV.hist.some(y=>y.fecha===x.fecha));
+    if(loc.length){
+      const { error:e2 } = await sb.from(PVT).upsert(loc.map(x=>({ proveedor:prov, fecha:x.fecha, dolar:pvNum(x.dolar), filas:x.filas, total:x.total||0 })), { onConflict:"proveedor,fecha" });
+      if(!e2){ try{ localStorage.removeItem(pvHKey(prov)) }catch(_){} return pvHistCargar() }
+    }
+    pvHistRender();
+  }
   function pvHistRender(){
-    const h = pvHist();
+    const h = PV.hist;
     $("#pvHist").hidden = !h.length;
     $("#pvHist").innerHTML = `<h3>Ingresos guardados</h3>` + h.map((x,i)=>{
       const u = x.filas.reduce((a,f)=>a+(+f.cant||0),0);
@@ -2038,13 +2115,20 @@ function pvMatch(nombre, prods){
         try{ await navigator.clipboard.writeText(t); $("#pvMsg2").style.color = "var(--ok)"; $("#pvMsg2").textContent = "Copiado. Pegalo en el Excel (una columna por dato)." }
         catch(e){ $("#pvMsg2").style.color = "var(--red)"; $("#pvMsg2").textContent = "No se pudo copiar en este navegador." }
       };
-      $("#pvSave").onclick = ()=>{
+      $("#pvSave").onclick = async ()=>{
         if(!PV.d.filas.length){ $("#pvMsg2").style.color = "var(--red)"; $("#pvMsg2").textContent = "No hay nada para guardar."; return }
-        const h = pvHist(); const x = { fecha:PV.d.fecha, dolar:PV.d.dolar, filas:PV.d.filas, total:PV.d.total };
-        const j = h.findIndex(y=>y.fecha===x.fecha); if(j>=0) h[j] = x; else h.unshift(x);
+        const x = { fecha:PV.d.fecha, dolar:PV.d.dolar, filas:PV.d.filas, total:PV.d.total };
+        if(PV.db){
+          $("#pvMsg2").style.color = "var(--muted)"; $("#pvMsg2").textContent = "Guardando…";
+          const { error } = await sb.from(PVT).upsert({ proveedor:PV.prov, fecha:x.fecha, dolar:pvNum(x.dolar), filas:x.filas, total:x.total||0, foto:PV.d.foto||null }, { onConflict:"proveedor,fecha" });
+          if(error){ $("#pvMsg2").style.color = "var(--red)"; $("#pvMsg2").textContent = "No se pudo guardar: " + error.message; return }
+          $("#pvMsg2").style.color = "var(--ok)"; $("#pvMsg2").textContent = "Ingreso guardado (" + pvFecha(x.fecha) + "). Ya se ve en el celu y en la compu.";
+          return pvHistCargar();
+        }
+        const h = pvHist(); const j = h.findIndex(y=>y.fecha===x.fecha); if(j>=0) h[j] = x; else h.unshift(x);
         h.sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha)));
         try{ localStorage.setItem(pvHKey(PV.prov), JSON.stringify(h.slice(0,40))) }catch(e){}
-        $("#pvMsg2").style.color = "var(--ok)"; $("#pvMsg2").textContent = "Ingreso guardado (" + pvFecha(x.fecha) + ")."; pvHistRender();
+        PV.hist = h; $("#pvMsg2").style.color = "var(--ok)"; $("#pvMsg2").textContent = "Ingreso guardado en este aparato (" + pvFecha(x.fecha) + ")."; pvHistRender();
       };
       $("#pvClear").onclick = e=>{
         const b = e.currentTarget;
@@ -2053,15 +2137,19 @@ function pvMatch(nombre, prods){
         PV.d = { fecha:pvHoyISO(), dolar:PV.d.dolar, filas:[], total:0, foto:"" }; pvGuardar();
         $("#pvFecha").value = PV.d.fecha; $("#pvImg").hidden = true; $("#pvMsg").textContent = ""; $("#pvMsg2").textContent = ""; pvRender();
       };
-      $("#pvHist").addEventListener("click", e=>{
-        const a = e.target.closest("[data-pvabrir]"), d = e.target.closest("[data-pvborrar]"), h = pvHist();
-        if(a){ const x = h[+a.dataset.pvabrir]; PV.d = { ...x, filas: x.filas.map(f=>({...f})), foto:"" }; pvGuardar();
-          $("#pvDolar").value = PV.d.dolar; $("#pvFecha").value = PV.d.fecha; $("#pvImg").hidden = true; pvRender(); window.scrollTo(0,0) }
+      $("#pvHist").addEventListener("click", async e=>{
+        const a = e.target.closest("[data-pvabrir]"), d = e.target.closest("[data-pvborrar]"), h = PV.hist;
+        if(a){ const x = h[+a.dataset.pvabrir]; let foto = "";
+          if(PV.db && x.id){ const { data } = await sb.from(PVT).select("foto").eq("id", x.id).maybeSingle(); foto = data?.foto || "" }
+          PV.d = { fecha:x.fecha, dolar:String(x.dolar ?? ""), filas: (x.filas||[]).map(f=>({...f})), total:+x.total||0, foto }; pvGuardar();
+          $("#pvDolar").value = PV.d.dolar; $("#pvFecha").value = PV.d.fecha; $("#pvImg").hidden = !foto; if(foto) $("#pvImg").src = foto; pvRender(); window.scrollTo(0,0) }
         if(d){ if(!d.classList.contains("sure")){ d.classList.add("sure"); d.textContent = "¿Borrar?"; setTimeout(()=>{ d.classList.remove("sure"); d.textContent = "🗑️" }, 4000); return }
+          const x = h[+d.dataset.pvborrar];
+          if(PV.db && x.id){ const { error } = await sb.from(PVT).delete().eq("id", x.id); if(error){ $("#pvMsg2").style.color = "var(--red)"; $("#pvMsg2").textContent = "No se pudo borrar: " + error.message; return } return pvHistCargar() }
           h.splice(+d.dataset.pvborrar,1); try{ localStorage.setItem(pvHKey(PV.prov), JSON.stringify(h)) }catch(e){} pvHistRender() }
       });
     }
-    pvRender(); pvHistRender();
+    PV.hist = []; pvRender(); pvHistRender(); pvHistCargar().catch(()=>{});
     pvCargarCatalogo().then(()=>{ if(location.hash==="#prov-"+p) pvRender() }).catch(()=>{});
   }
   /* ================= DATOS PARA VÍA CARGO: hoja en blanco con lo que pega ================= */
