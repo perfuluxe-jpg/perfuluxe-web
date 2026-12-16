@@ -243,6 +243,45 @@
   .mtot{font-size:1.3rem!important;font-weight:700;color:var(--gold2)}
   .mprev{background:#fff;color:#111;border-radius:6px;padding:14px;max-width:380px;margin:auto}
   @media(max-width:700px){.mgrid{grid-template-columns:1fr}}
+  .choice.prov{border-color:#3f8a8a;background:linear-gradient(135deg,#102020,#0b1515)}
+  .choice.prov b{font-size:1.7rem}
+  .pvpick{display:grid;gap:12px}
+  .pvdol{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .pvdol label{display:flex;flex-direction:column;gap:3px;font-size:.8rem;color:var(--muted)}
+  #pvDolar{font-size:1.4rem;font-weight:700;color:var(--gold2)}
+  .pvsubir{display:grid;place-items:center;text-align:center}
+  #pvImg{width:100%;border-radius:8px;border:1px solid var(--line);background:#fff}
+  .pvtabla{display:flex;flex-direction:column;gap:4px}
+  .pvr{display:grid;grid-template-columns:minmax(0,1fr) 46px 58px 84px 26px;gap:4px;align-items:center;font-size:.85rem}
+  .pvr input{padding:6px 6px;font-size:.9rem}
+  .pvr .n{text-align:right;white-space:nowrap;font-weight:600;color:var(--gold2)}
+  .pvr.h{color:var(--muted);font-size:.72rem;text-transform:uppercase;letter-spacing:.05em}
+  .pvr.h span:nth-child(n+2){text-align:right}
+  .pvr.rev input{border-color:#b5832a;background:#2a1f0c}
+  .pvr button{background:none;border:0;color:var(--red);font-size:1rem}
+  .pvr small{grid-column:1/-1;color:var(--muted);font-size:.72rem;text-align:right;margin-top:-2px}
+  .pvtot{margin-top:10px;border-top:1px solid var(--line);padding-top:8px;display:flex;flex-direction:column;gap:2px;font-size:.9rem}
+  .pvtot div{display:flex;justify-content:space-between}
+  .pvtot .t{font-size:1.25rem;font-weight:700;color:var(--gold2)}
+  .pvhist h3{margin-bottom:6px}
+  .pvhist > div{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--line);padding:8px 0;font-size:.9rem}
+  .pvhist .btn{min-height:36px;padding:6px 12px;font-size:.85rem}
+  #pvTool .mbtns .btn{white-space:normal;line-height:1.15}
+  @media(max-width:700px){
+    .pvr{grid-template-columns:52px 64px minmax(0,1fr) 26px;row-gap:3px;padding:6px 0;border-bottom:1px solid var(--line)}
+    .pvr input[data-k=nombre]{grid-column:1/-1;font-weight:600}
+    .pvr.h{border:0;padding:0}.pvr.h span:first-child{display:none}.pvr.h span:nth-child(2),.pvr.h span:nth-child(3){text-align:left}
+    .pvr small{text-align:right}
+  }
+  .pv-hoja{font-family:Inter,Arial,sans-serif;color:#111;font-size:10pt;line-height:1.3}
+  .pv-hoja h1{font-family:"Cormorant Garamond",Georgia,serif;font-size:20pt;letter-spacing:.08em}
+  .pv-hoja .sub{display:flex;justify-content:space-between;border-bottom:1.2pt solid #111;padding-bottom:4px;margin-bottom:6px;font-size:10.5pt}
+  .pv-hoja table{width:99.6%;border-collapse:collapse}
+  .pv-hoja th{background:#eee;border:1pt solid #111;padding:4px 5px;font-size:8.5pt;text-align:left;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .pv-hoja td{border:.5pt solid #999;padding:2px 5px}
+  .pv-hoja .n{text-align:right;white-space:nowrap}.pv-hoja .c{text-align:center}
+  .pv-hoja tr.tot td{font-weight:700;border-top:1.2pt solid #111;font-size:11pt}
+  .pv-hoja tr{page-break-inside:avoid}
   #printArea{display:none}
   @page{size:A4;margin:12mm}
   @media print{
@@ -328,6 +367,7 @@
     <button class="choice rem" data-cat="remito"><b>REMITO / PEDIDO</b></button>
     <button class="choice moto" data-cat="moto"><b>REMITO MOTOMENSAJERÍA</b></button>
     <button class="choice vc" data-cat="viacargo"><b>DATOS PARA VÍA CARGO</b></button>
+    <button class="choice prov" data-cat="proveedores"><b>STOCK PROVEEDORES</b></button>
     <div style="height:18px"></div>
     <div class="visits" id="visits" hidden></div>
     <div class="visits ventas" id="ventas" hidden></div>
@@ -501,7 +541,7 @@
     </div>
   </section>
   <section id="viacargo" hidden>
-    <div class="cathead"><h1>Datos para Vía Cargo</h1><button class="btn ghost" id="backPick5">← Volver</button></div>
+    <div class="cathead"><h1>Datos para Vía Cargo</h1><button class="btn ghost" id="backPick6">← Volver</button></div>
     <div class="mgrid">
       <div class="rcard mform">
         <textarea id="vTxt" rows="10" placeholder="Pegá acá los datos que te mandó el cliente"></textarea>
@@ -516,6 +556,40 @@
         <h3>Así queda</h3>
         <div class="mprev"><div class="vhoja" id="vPrev"></div></div>
       </div>
+    </div>
+  </section>
+
+  <section id="prov" hidden>
+    <div class="cathead"><h1 id="pvTitle">Stock proveedores</h1><button class="btn ghost" id="backPick7">← Volver</button></div>
+    <div id="pvPick" class="pvpick">
+      <button class="choice prov" data-cat="prov-drako"><b>PROVEEDOR DRAKO</b></button>
+      <button class="choice prov" data-cat="prov-facundo"><b>PROVEEDOR FACUNDO</b></button>
+      <button class="choice prov" data-cat="prov-gonzalo"><b>PROVEEDOR GONZALO</b></button>
+    </div>
+    <div id="pvPronto" class="empty" hidden>Muy pronto. Mandame una lista de este proveedor y la armamos igual que la de Gonzalo.</div>
+    <div id="pvTool" hidden>
+      <div class="mgrid">
+        <div class="rcard mform">
+          <div class="pvdol"><label>Dólar del día<input id="pvDolar" inputmode="decimal" placeholder="Ej: 1450"></label>
+            <label>Fecha<input id="pvFecha" type="date"></label></div>
+          <label class="btn ghost pvsubir">📷 Subir foto de la lista<input type="file" id="pvFoto" accept="image/*" hidden></label>
+          <div class="msg" id="pvMsg"></div>
+          <img id="pvImg" alt="Lista del proveedor" hidden>
+        </div>
+        <div class="rcard">
+          <div class="pvtabla" id="pvTabla"></div>
+          <button class="btn ghost" id="pvAdd" style="margin-top:8px;min-height:38px;padding:6px 14px">+ Agregar fila</button>
+          <div class="pvtot" id="pvTot"></div>
+          <div class="mbtns" style="margin-top:10px">
+            <button class="btn" id="pvPrint">🖨️ Imprimir</button>
+            <button class="btn ghost" id="pvCopy">📋 Copiar para Excel</button>
+            <button class="btn ghost" id="pvSave">💾 Guardar ingreso</button>
+            <button class="btn danger" id="pvClear">Borrar y empezar otra</button>
+          </div>
+          <div class="msg" id="pvMsg2"></div>
+        </div>
+      </div>
+      <div class="rcard pvhist" id="pvHist" hidden></div>
     </div>
   </section>
 
@@ -570,7 +644,7 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
     const { data:{ session } } = await sb.auth.getSession();
     try{ if(session) localStorage.setItem("pl_admin","1") }catch(e){}
     $("#login").hidden = !!session; $("#logout").hidden = !session;
-    if(session) route(); else { $("#app").hidden = true; $("#pick").hidden = true; $("#remito").hidden = true; $("#moto").hidden = true; $("#viacargo").hidden = true; $("#pedidos").hidden = true; $("#seguimiento").hidden = true }
+    if(session) route(); else { $("#app").hidden = true; $("#pick").hidden = true; $("#remito").hidden = true; $("#moto").hidden = true; $("#viacargo").hidden = true; $("#prov").hidden = true; $("#pedidos").hidden = true; $("#seguimiento").hidden = true }
   }
 
   $("#login").addEventListener("submit", async e=>{
@@ -600,10 +674,11 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
   /* Pantalla de entrada: elegir catálogo (#mayorista / #minorista en la dirección) */
   async function route(){
     const h = location.hash.replace("#","");
-    $("#remito").hidden = true; $("#moto").hidden = true; $("#viacargo").hidden = true; $("#pedidos").hidden = true; $("#seguimiento").hidden = true;
+    $("#remito").hidden = true; $("#moto").hidden = true; $("#viacargo").hidden = true; $("#prov").hidden = true; $("#pedidos").hidden = true; $("#seguimiento").hidden = true;
     if(h==="carritos"){ P.filtro = "carritos"; location.replace("#pedidos"); return }
     if(h==="seguimiento"){ $("#pick").hidden = true; $("#app").hidden = true; $("#seguimiento").hidden = false; segInit(); window.scrollTo(0,0); return }
     if(h==="pedidos" || h.startsWith("pedido-")){ $("#pick").hidden = true; $("#app").hidden = true; $("#pedidos").hidden = false; pedidosInit(h.startsWith("pedido-") ? +h.slice(7) : null); window.scrollTo(0,0); return }
+    if(h==="proveedores" || h.startsWith("prov-")){ $("#pick").hidden = true; $("#app").hidden = true; $("#prov").hidden = false; provInit(h); window.scrollTo(0,0); return }
     if(h==="viacargo"){ $("#pick").hidden = true; $("#app").hidden = true; $("#viacargo").hidden = false; vcInit(); window.scrollTo(0,0); return }
     if(h==="moto"){ $("#pick").hidden = true; $("#app").hidden = true; $("#moto").hidden = false; motoInit(); window.scrollTo(0,0); return }
     if(h==="remito"){ $("#pick").hidden = true; $("#app").hidden = true; $("#remito").hidden = false; remitoInit(); window.scrollTo(0,0); return }
@@ -1694,6 +1769,194 @@ grant usage, select on sequence public.pedidos_id_seq to anon, authenticated;`;
     };
   }
 
+  /* ================= STOCK PROVEEDORES: lista en dólares (foto) -> pesos con el dólar del día ================= */
+  const PV_NOMBRES = { drako:"Drako", facundo:"Facundo", gonzalo:"Gonzalo" };
+  const PV_ACTIVOS = ["gonzalo"];
+  const TESS_URL = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
+  const PV = { prov:null, d:null, listo:false };
+  const pvKey = p => "pl_prov_" + p, pvHKey = p => "pl_prov_hist_" + p;
+  const pvNum = v => { const t = String(v ?? "").trim().replace(/\s/g,""); if(!t) return 0;
+    const n = Number(/,\d{1,2}$/.test(t) ? t.replace(/\./g,"").replace(",",".") : t.replace(/,/g,"")); return isFinite(n) ? n : 0 };
+  const pvUsd = n => (Math.round(n*100)/100).toLocaleString("es-AR",{maximumFractionDigits:2});
+  const pvFecha = f => f ? f.split("-").reverse().join("/") : hoy();
+  const pvHoyISO = () => new Date(Date.now()-3*3600e3).toISOString().slice(0,10);
+  function pvGuardar(){ try{ localStorage.setItem(pvKey(PV.prov), JSON.stringify(PV.d)) }catch(e){ try{ const d = {...PV.d, foto:""}; localStorage.setItem(pvKey(PV.prov), JSON.stringify(d)) }catch(_){} } }
+  function pvHist(){ try{ return JSON.parse(localStorage.getItem(pvHKey(PV.prov))||"[]") }catch(e){ return [] } }
+  function cargarTess(){
+    if(window.Tesseract) return Promise.resolve();
+    return new Promise((ok,mal)=>{ const s = document.createElement("script"); s.src = TESS_URL; s.onload = ok; s.onerror = ()=>mal(new Error("no se pudo cargar el lector")); document.head.appendChild(s) });
+  }
+  /* agranda la foto y la pasa a blanco y negro: así el lector no confunde números */
+  function pvPreparar(img, umbral){
+    const k = Math.min(2.5, Math.max(1, 2600/img.naturalWidth));
+    const c = document.createElement("canvas"); c.width = Math.round(img.naturalWidth*k); c.height = Math.round(img.naturalHeight*k);
+    const x = c.getContext("2d"); x.imageSmoothingQuality = "high"; x.drawImage(img,0,0,c.width,c.height);
+    if(umbral){ const im = x.getImageData(0,0,c.width,c.height), a = im.data;
+      for(let i=0;i<a.length;i+=4){ const v = (a[i]*.299 + a[i+1]*.587 + a[i+2]*.114) < umbral ? 0 : 255; a[i]=a[i+1]=a[i+2]=v }
+      x.putImageData(im,0,0) }
+    return c;
+  }
+  /* una línea de la lista: NOMBRE  CANTIDAD  PRECIO  SUBTOTAL */
+  function pvLeer(texto){
+    const filas = []; let total = 0;
+    texto.split("\n").forEach(l=>{
+      l = l.replace(/[|\[\]{}—–_~“”"'`]/g," ").replace(/[»«©®]/g," ? ").replace(/\s+/g," ").trim();
+      if(!l || /^(item|cantidad|precio|subtotal)/i.test(l)) return;
+      const t = l.split(" "); const fin = [];
+      while(t.length && fin.length < 3){ const w = t[t.length-1];
+        if(/^\d+([.,]\d+)?$/.test(w)) fin.unshift(pvNum(w));
+        else if(w.length <= 2 && !/[aeiou]/i.test(w)) fin.unshift(NaN); /* número mal leído */
+        else break;
+        t.pop() }
+      const nombre = t.join(" ").replace(/^[^A-Za-z0-9ÁÉÍÓÚÑáéíóúñ]+/,"").trim();
+      if(!/[A-Za-zÁÉÍÓÚÑ]{2}/.test(nombre)){ const n = fin.filter(isFinite); if(n.length===1 && !nombre) total = n[0]; return }
+      if(!fin.length) return;
+      let [q,p,s] = fin.length===3 ? fin : fin.length===2 ? [fin[0],fin[1],NaN] : [fin[0],NaN,NaN];
+      let rev = false;
+      if(isFinite(q) && isFinite(p) && isFinite(s) && Math.abs(q*p-s) < .02){}
+      else if(isFinite(q) && q>0 && isFinite(s) && Math.abs(Math.round(s/q*100)-s/q*100) < .001){ p = Math.round(s/q*100)/100; rev = true }
+      else if(isFinite(q) && isFinite(p)){ rev = fin.length===3 }
+      else rev = true;
+      filas.push({ nombre, cant: isFinite(q) ? q : 0, usd: isFinite(p) ? p : 0, rev });
+    });
+    return { filas, total };
+  }
+  async function pvOCR(file){
+    const msg = t => { $("#pvMsg").style.color = "var(--muted)"; $("#pvMsg").textContent = t };
+    msg("Preparando la foto…");
+    const url = await new Promise(ok=>{ const r = new FileReader(); r.onload = ()=>ok(r.result); r.readAsDataURL(file) });
+    const img = new Image(); await new Promise((ok,mal)=>{ img.onload = ok; img.onerror = mal; img.src = url });
+    /* guardo una copia liviana de la foto para verla al lado */
+    const kk = Math.min(1, 1300/img.naturalWidth), cv = document.createElement("canvas");
+    cv.width = Math.round(img.naturalWidth*kk); cv.height = Math.round(img.naturalHeight*kk); cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);
+    PV.d.foto = cv.toDataURL("image/jpeg", .72); $("#pvImg").src = PV.d.foto; $("#pvImg").hidden = false; pvGuardar();
+    msg("Leyendo la lista… (la primera vez tarda unos segundos)");
+    await cargarTess();
+    const w = await Tesseract.createWorker("eng", 1, { logger: m => { if(m.status==="recognizing text") msg(`Leyendo la lista… ${Math.round(m.progress*100)}%`) } });
+    await w.setParameters({ tessedit_pageseg_mode: "6", preserve_interword_spaces: "1" });
+    let mejor = null;
+    for(const u of [153, 120, 0]){
+      const { data } = await w.recognize(pvPreparar(img, u));
+      const r = pvLeer(data.text);
+      const malas = r.filas.filter(f=>f.rev).length;
+      if(!mejor || r.filas.length - malas*2 > mejor.filas.length - mejor.malas*2) mejor = { ...r, malas };
+      if(r.filas.length >= 3 && !malas) break;
+    }
+    await w.terminate();
+    return mejor;
+  }
+  function pvRender(){
+    const d = PV.d, dol = pvNum(d.dolar);
+    $("#pvTabla").innerHTML = `<div class="pvr h"><span>Perfume</span><span>Cant.</span><span>USD c/u</span><span>$ c/u</span><span></span></div>` +
+      (d.filas.length ? d.filas.map((f,i)=>`<div class="pvr${f.rev?" rev":""}" data-i="${i}">
+        <input data-k="nombre" value="${esc(f.nombre)}"><input data-k="cant" inputmode="numeric" value="${f.cant||""}"><input data-k="usd" inputmode="decimal" value="${f.usd ? String(f.usd).replace(".",",") : ""}">
+        <span class="n">${dol && f.usd ? fmt(Math.round(f.usd*dol)) : "—"}</span><button data-del="${i}" title="Quitar">✕</button>
+        ${f.cant>1 && dol && f.usd ? `<small>${f.cant} × = ${fmt(Math.round(f.usd*dol)*f.cant)}</small>` : ""}</div>`).join("")
+      : `<div class="empty" style="padding:18px">Subí la foto de la lista y se completa sola.</div>`);
+    pvTotales();
+  }
+  function pvTotales(){
+    const d = PV.d, dol = pvNum(d.dolar);
+    const u = d.filas.reduce((a,f)=>a+(+f.cant||0),0), usd = d.filas.reduce((a,f)=>a+(+f.cant||0)*(+f.usd||0),0);
+    const pes = d.filas.reduce((a,f)=>a+(+f.cant||0)*Math.round((+f.usd||0)*dol),0);
+    const rev = d.filas.filter(f=>f.rev).length;
+    $("#pvTot").innerHTML = `<div><span>Perfumes distintos</span><b>${d.filas.length}</b></div><div><span>Unidades</span><b>${u}</b></div>
+      <div><span>Total en dólares</span><b>USD ${pvUsd(usd)}${d.total ? (Math.abs(d.total-usd)<.02 ? " ✓" : ` <span style="color:var(--red)">(la lista dice ${pvUsd(d.total)})</span>`) : ""}</b></div>
+      <div class="t"><span>Total en pesos</span><span>${dol ? fmt(pes) : "Poné el dólar"}</span></div>
+      ${rev ? `<div style="color:#e0b060;font-size:.8rem">⚠️ ${rev} fila${rev>1?"s":""} en amarillo: revisalas con la foto.</div>` : ""}`;
+  }
+  function pvHoja(){
+    const d = PV.d, dol = pvNum(d.dolar);
+    const filas = d.filas.filter(f=>f.nombre || f.usd);
+    const u = filas.reduce((a,f)=>a+(+f.cant||0),0), usd = filas.reduce((a,f)=>a+(+f.cant||0)*(+f.usd||0),0);
+    const pes = filas.reduce((a,f)=>a+(+f.cant||0)*Math.round((+f.usd||0)*dol),0);
+    return `<div class="pv-hoja"><h1>PERFU LUXE</h1>
+      <div class="sub"><b>Ingreso de mercadería · Proveedor ${esc(PV_NOMBRES[PV.prov])}</b><span>${pvFecha(d.fecha)} · Dólar: $ ${fmtN(dol)}</span></div>
+      <table><thead><tr><th class="c">#</th><th>Perfume</th><th class="c">Cant.</th><th class="n">USD c/u</th><th class="n">Costo $ c/u</th><th class="n">Subtotal $</th><th class="c">Llegó</th></tr></thead>
+      <tbody>${filas.map((f,i)=>`<tr><td class="c">${i+1}</td><td>${esc(f.nombre)}</td><td class="c">${f.cant||""}</td><td class="n">${pvUsd(f.usd)}</td><td class="n"><b>$ ${fmtN(Math.round(f.usd*dol))}</b></td><td class="n">$ ${fmtN(Math.round(f.usd*dol)*(+f.cant||0))}</td><td class="c">☐</td></tr>`).join("")}
+      <tr class="tot"><td></td><td>TOTAL</td><td class="c">${u}</td><td class="n">${pvUsd(usd)}</td><td></td><td class="n">$ ${fmtN(pes)}</td><td></td></tr></tbody></table></div>`;
+  }
+  function pvHistRender(){
+    const h = pvHist();
+    $("#pvHist").hidden = !h.length;
+    $("#pvHist").innerHTML = `<h3>Ingresos guardados</h3>` + h.map((x,i)=>{
+      const u = x.filas.reduce((a,f)=>a+(+f.cant||0),0);
+      return `<div><span><b>${pvFecha(x.fecha)}</b> · dólar $ ${fmtN(pvNum(x.dolar))} · ${u} unidades</span>
+        <span style="display:flex;gap:6px;flex:none"><button class="btn ghost" data-pvabrir="${i}">Abrir</button><button class="btn danger" data-pvborrar="${i}">🗑️</button></span></div>` }).join("");
+  }
+  function provInit(h){
+    const p = h.startsWith("prov-") ? h.slice(5) : "";
+    $("#pvPick").hidden = !!p; $("#pvPronto").hidden = !p || PV_ACTIVOS.includes(p); $("#pvTool").hidden = !PV_ACTIVOS.includes(p);
+    $("#pvTitle").textContent = p ? "Proveedor " + (PV_NOMBRES[p]||p) : "Stock proveedores";
+    $("#backPick7").onclick = ()=>{ location.hash = p ? "proveedores" : "" };
+    if(!PV_ACTIVOS.includes(p)) return;
+    PV.prov = p;
+    try{ PV.d = JSON.parse(localStorage.getItem(pvKey(p))||"null") }catch(e){}
+    if(!PV.d) PV.d = { fecha:"", dolar:"", filas:[], total:0, foto:"" };
+    if(!PV.d.dolar){ try{ PV.d.dolar = localStorage.getItem("pl_prov_dolar")||"" }catch(e){} }
+    if(!PV.d.fecha) PV.d.fecha = pvHoyISO();
+    $("#pvDolar").value = PV.d.dolar; $("#pvFecha").value = PV.d.fecha;
+    $("#pvImg").hidden = !PV.d.foto; if(PV.d.foto) $("#pvImg").src = PV.d.foto;
+    $("#pvMsg").textContent = ""; $("#pvMsg2").textContent = "";
+    if(!PV.listo){
+      PV.listo = true;
+      $("#pvDolar").addEventListener("input", ()=>{ PV.d.dolar = $("#pvDolar").value; try{ localStorage.setItem("pl_prov_dolar", PV.d.dolar) }catch(e){} pvGuardar(); pvRender() });
+      $("#pvFecha").addEventListener("change", ()=>{ PV.d.fecha = $("#pvFecha").value; pvGuardar() });
+      $("#pvFoto").addEventListener("change", async e=>{
+        const f = e.target.files[0]; e.target.value = ""; if(!f) return;
+        try{
+          const r = await pvOCR(f);
+          if(!r || !r.filas.length){ $("#pvMsg").style.color = "var(--red)"; $("#pvMsg").textContent = "No pude leer la lista. Probá con una captura más nítida o cargala a mano."; return }
+          PV.d.filas = r.filas; PV.d.total = r.total; pvGuardar(); pvRender();
+          $("#pvMsg").style.color = "var(--ok)"; $("#pvMsg").textContent = `Listo: ${r.filas.length} perfumes leídos.` + (pvNum(PV.d.dolar) ? "" : " Poné el dólar del día.");
+        }catch(err){ $("#pvMsg").style.color = "var(--red)"; $("#pvMsg").textContent = "No pude leer la foto (" + (err.message||err) + "). Revisá la conexión e intentá de nuevo." }
+      });
+      $("#pvTabla").addEventListener("input", e=>{
+        const r = e.target.closest(".pvr"), k = e.target.dataset.k; if(!r || !k) return;
+        const f = PV.d.filas[+r.dataset.i]; f[k] = k==="nombre" ? e.target.value : pvNum(e.target.value);
+        if(f.rev){ f.rev = false; r.classList.remove("rev") }
+        r.querySelector(".n").textContent = pvNum(PV.d.dolar) && f.usd ? fmt(Math.round(f.usd*pvNum(PV.d.dolar))) : "—";
+        pvGuardar(); pvTotales();
+      });
+      $("#pvTabla").addEventListener("click", e=>{ const b = e.target.closest("[data-del]"); if(!b) return; PV.d.filas.splice(+b.dataset.del,1); pvGuardar(); pvRender() });
+      $("#pvAdd").onclick = ()=>{ PV.d.filas.push({ nombre:"", cant:1, usd:0 }); pvGuardar(); pvRender(); const l = $("#pvTabla").querySelectorAll(".pvr:not(.h) input[data-k=nombre]"); l[l.length-1]?.focus() };
+      $("#pvPrint").onclick = ()=>{
+        if(!PV.d.filas.length){ $("#pvMsg2").style.color = "var(--red)"; $("#pvMsg2").textContent = "Subí la lista primero."; return }
+        if(!pvNum(PV.d.dolar)){ $("#pvMsg2").style.color = "var(--red)"; $("#pvMsg2").textContent = "Poné el dólar del día."; $("#pvDolar").focus(); return }
+        $("#printArea").innerHTML = pvHoja(); setTimeout(()=>window.print(), 100);
+      };
+      $("#pvCopy").onclick = async ()=>{
+        const dol = pvNum(PV.d.dolar);
+        if(!PV.d.filas.length || !dol){ $("#pvMsg2").style.color = "var(--red)"; $("#pvMsg2").textContent = !dol ? "Poné el dólar del día." : "Subí la lista primero."; return }
+        const t = ["Perfume\tCantidad\tUSD c/u\tCosto $ c/u\tSubtotal $"].concat(PV.d.filas.map(f=>[f.nombre, f.cant, String(f.usd).replace(".",","), Math.round(f.usd*dol), Math.round(f.usd*dol)*(+f.cant||0)].join("\t"))).join("\n");
+        try{ await navigator.clipboard.writeText(t); $("#pvMsg2").style.color = "var(--ok)"; $("#pvMsg2").textContent = "Copiado. Pegalo en el Excel (una columna por dato)." }
+        catch(e){ $("#pvMsg2").style.color = "var(--red)"; $("#pvMsg2").textContent = "No se pudo copiar en este navegador." }
+      };
+      $("#pvSave").onclick = ()=>{
+        if(!PV.d.filas.length){ $("#pvMsg2").style.color = "var(--red)"; $("#pvMsg2").textContent = "No hay nada para guardar."; return }
+        const h = pvHist(); const x = { fecha:PV.d.fecha, dolar:PV.d.dolar, filas:PV.d.filas, total:PV.d.total };
+        const j = h.findIndex(y=>y.fecha===x.fecha); if(j>=0) h[j] = x; else h.unshift(x);
+        h.sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha)));
+        try{ localStorage.setItem(pvHKey(PV.prov), JSON.stringify(h.slice(0,40))) }catch(e){}
+        $("#pvMsg2").style.color = "var(--ok)"; $("#pvMsg2").textContent = "Ingreso guardado (" + pvFecha(x.fecha) + ")."; pvHistRender();
+      };
+      $("#pvClear").onclick = e=>{
+        const b = e.currentTarget;
+        if(!b.classList.contains("sure")){ b.classList.add("sure"); b.textContent = "¿Seguro? Tocá otra vez"; setTimeout(()=>{ b.classList.remove("sure"); b.textContent = "Borrar y empezar otra" }, 4000); return }
+        b.classList.remove("sure"); b.textContent = "Borrar y empezar otra";
+        PV.d = { fecha:pvHoyISO(), dolar:PV.d.dolar, filas:[], total:0, foto:"" }; pvGuardar();
+        $("#pvFecha").value = PV.d.fecha; $("#pvImg").hidden = true; $("#pvMsg").textContent = ""; $("#pvMsg2").textContent = ""; pvRender();
+      };
+      $("#pvHist").addEventListener("click", e=>{
+        const a = e.target.closest("[data-pvabrir]"), d = e.target.closest("[data-pvborrar]"), h = pvHist();
+        if(a){ const x = h[+a.dataset.pvabrir]; PV.d = { ...x, filas: x.filas.map(f=>({...f})), foto:"" }; pvGuardar();
+          $("#pvDolar").value = PV.d.dolar; $("#pvFecha").value = PV.d.fecha; $("#pvImg").hidden = true; pvRender(); window.scrollTo(0,0) }
+        if(d){ if(!d.classList.contains("sure")){ d.classList.add("sure"); d.textContent = "¿Borrar?"; setTimeout(()=>{ d.classList.remove("sure"); d.textContent = "🗑️" }, 4000); return }
+          h.splice(+d.dataset.pvborrar,1); try{ localStorage.setItem(pvHKey(PV.prov), JSON.stringify(h)) }catch(e){} pvHistRender() }
+      });
+    }
+    pvRender(); pvHistRender();
+  }
   /* ================= DATOS PARA VÍA CARGO: hoja en blanco con lo que pega ================= */
   const VK = "pl_viacargo";
   let vcListo = false;
@@ -1707,7 +1970,7 @@ grant usage, select on sequence public.pedidos_id_seq to anon, authenticated;`;
       vcListo = true;
       try{ $("#vTxt").value = localStorage.getItem(VK) || "" }catch(e){}
       $("#vTxt").addEventListener("input", vRender);
-      $("#backPick5").onclick = ()=>{ location.hash = "" };
+      $("#backPick6").onclick = ()=>{ location.hash = "" };
       $("#vPaste").onclick = async ()=>{
         try{
           const t = await navigator.clipboard.readText();
