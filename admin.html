@@ -1885,10 +1885,19 @@ grant usage, select on sequence public.pedidos_id_seq to anon, authenticated;`;
         else if(w.length <= 2 && !/[aeiou]/i.test(w)) fin.unshift(NaN); /* número mal leído */
         else break;
         t.pop() }
-      const nombre = t.join(" ").replace(/^[^A-Za-z0-9ÁÉÍÓÚÑáéíóúñ]+/,"").trim();
+      let nombre = t.join(" ").replace(/^[^A-Za-z0-9ÁÉÍÓÚÑáéíóúñ]+/,"").trim();
       if(!/[A-Za-zÁÉÍÓÚÑ]{2}/.test(nombre)){ const n = fin.filter(isFinite); if(n.length===1 && !nombre) total = n[0]; return }
       if(!fin.length) return;
       let [q,p,s] = fin.length===3 ? fin : fin.length===2 ? [fin[0],fin[1],NaN] : [1,fin[0],NaN]; /* un solo número = precio */
+      /* listas con la CANTIDAD ADELANTE: "6 Qimmah for women 18.5 111" (cantidad, nombre, precio, subtotal) */
+      const lead = nombre.match(/^(\d{1,3})\s+(.*[A-Za-zÁÉÍÓÚÑáéíóúñ].*)$/);
+      if(lead && fin.length >= 2){
+        const L = +lead[1], a2 = fin[fin.length-2], b2 = fin[fin.length-1];
+        const normalOk = fin.length===3 && isFinite(q) && isFinite(p) && isFinite(s) && Math.abs(q*p-s) < .02;
+        if(!normalOk && L > 0 && isFinite(b2) && (isFinite(a2) ? Math.abs(L*a2-b2) < .02 : true)){
+          nombre = lead[2].trim(); q = L; p = isFinite(a2) ? a2 : Math.round(b2/L*100)/100; s = b2;
+        }
+      }
       let rev = false;
       if(isFinite(q) && isFinite(p) && isFinite(s) && Math.abs(q*p-s) < .02){}
       else if(isFinite(q) && q>0 && isFinite(s) && Math.abs(Math.round(s/q*100)-s/q*100) < .001){ p = Math.round(s/q*100)/100; rev = true }
@@ -1965,7 +1974,7 @@ grant usage, select on sequence public.pedidos_id_seq to anon, authenticated;`;
     await w.terminate();
     return mejor;
   }
-const PV_IGN = new Set(["men","man","woman","women","hombre","mujer","edicion","edition","limitada","limited","the","al","de","el","la","in","for","him","her","badee","bade","oud"]);
+const PV_IGN = new Set(["masc","masculino","men","man","woman","women","hombre","mujer","edicion","edition","limitada","limited","the","al","de","el","la","in","for","him","her","badee","bade","oud"]);
 const pvNorm = s => " " + String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"")
   .replace(/[^a-z0-9 ]/g," ").replace(/\b(edp|edt|eau|parfum|extrait|dp|toilette|pour|ml|\d+ ?ml)\b/g," ")
   .replace(/\bcdn\b/g,"club de nuit").replace(/\s+/g," ") + " ";
