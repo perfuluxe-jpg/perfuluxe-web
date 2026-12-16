@@ -581,10 +581,11 @@
           <button class="btn ghost" id="pvAdd" style="margin-top:8px;min-height:38px;padding:6px 14px">+ Agregar fila</button>
           <div class="pvtot" id="pvTot"></div>
           <div class="mbtns" style="margin-top:10px">
-            <button class="btn" id="pvPrint">🖨️ Imprimir</button>
+            <button class="btn" id="pvPdf">📄 Descargar PDF</button>
+            <button class="btn ghost" id="pvPrint">🖨️ Imprimir</button>
             <button class="btn ghost" id="pvCopy">📋 Copiar para Excel</button>
             <button class="btn ghost" id="pvSave">💾 Guardar ingreso</button>
-            <button class="btn danger" id="pvClear">Borrar y empezar otra</button>
+            <button class="btn danger" id="pvClear" style="grid-column:1/-1">Borrar y empezar otra</button>
           </div>
           <div class="msg" id="pvMsg2"></div>
         </div>
@@ -1876,6 +1877,31 @@ grant usage, select on sequence public.pedidos_id_seq to anon, authenticated;`;
       <tbody>${filas.map((f,i)=>`<tr><td class="c">${i+1}</td><td>${esc(f.nombre)}</td><td class="c">${f.cant||""}</td><td class="n">${pvUsd(f.usd)}</td><td class="n"><b>$ ${fmtN(Math.round(f.usd*dol))}</b></td><td class="n">$ ${fmtN(Math.round(f.usd*dol)*(+f.cant||0))}</td><td class="c">☐</td></tr>`).join("")}
       <tr class="tot"><td></td><td>TOTAL</td><td class="c">${u}</td><td class="n">${pvUsd(usd)}</td><td></td><td class="n">$ ${fmtN(pes)}</td><td></td></tr></tbody></table></div>`;
   }
+  const cargarJs = src => new Promise((ok,mal)=>{ const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = ()=>mal(new Error("sin conexión")); document.head.appendChild(s) });
+  /* lista detallada en PDF para descargar y controlar */
+  async function pvPDF(){
+    if(!window.jspdf) await cargarJs("https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js");
+    if(!(window.jspdf.jsPDF.API||{}).autoTable) await cargarJs("https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js");
+    const d = PV.d, dol = pvNum(d.dolar), filas = d.filas.filter(f=>f.nombre || f.usd);
+    const u = filas.reduce((a,f)=>a+(+f.cant||0),0), usd = filas.reduce((a,f)=>a+(+f.cant||0)*(+f.usd||0),0);
+    const pes = filas.reduce((a,f)=>a+(+f.cant||0)*Math.round((+f.usd||0)*dol),0);
+    const doc = new window.jspdf.jsPDF({ unit:"mm", format:"a4" });
+    doc.setFont("helvetica","bold"); doc.setFontSize(18); doc.text("PERFU LUXE", 14, 16);
+    doc.setFontSize(11); doc.text("Ingreso de mercadería · Proveedor " + PV_NOMBRES[PV.prov], 14, 23);
+    doc.setFont("helvetica","normal"); doc.text(`${pvFecha(d.fecha)}  ·  Dólar: $ ${fmtN(dol)}`, 196, 23, { align:"right" });
+    doc.autoTable({
+      startY: 27, margin:{ left:14, right:14 }, theme:"grid",
+      head: [["#","Perfume","Cant.","USD c/u","Costo $ c/u","Subtotal $","Llegó"]],
+      body: filas.map((f,i)=>[i+1, f.nombre, f.cant||"", pvUsd(f.usd), "$ "+fmtN(Math.round(f.usd*dol)), "$ "+fmtN(Math.round(f.usd*dol)*(+f.cant||0)), ""]),
+      foot: [["","TOTAL", {content:u,styles:{halign:"center"}}, {content:pvUsd(usd),styles:{halign:"right"}}, "", {content:"$ "+fmtN(pes),styles:{halign:"right"}}, ""]], showFoot:"lastPage",
+      styles:{ fontSize:9, cellPadding:{top:1.05,bottom:1.05,left:1.6,right:1.6}, textColor:20, lineColor:150, lineWidth:.2 },
+      headStyles:{ fillColor:[235,235,235], textColor:20, fontStyle:"bold" },
+      footStyles:{ fillColor:[235,235,235], textColor:20, fontStyle:"bold", fontSize:10 },
+      columnStyles:{ 0:{halign:"center",cellWidth:9}, 2:{halign:"center",cellWidth:14}, 3:{halign:"right",cellWidth:18}, 4:{halign:"right",cellWidth:26,fontStyle:"bold"}, 5:{halign:"right",cellWidth:28}, 6:{halign:"center",cellWidth:13} },
+      didDrawCell: c => { if(c.section==="body" && c.column.index===6){ const z = 3.2; doc.setDrawColor(60); doc.rect(c.cell.x + c.cell.width/2 - z/2, c.cell.y + c.cell.height/2 - z/2, z, z) } }
+    });
+    doc.save(`Gonzalo ${pvFecha(d.fecha).replace(/\//g,"-")}.pdf`.replace("Gonzalo", PV_NOMBRES[PV.prov]));
+  }
   function pvHistRender(){
     const h = pvHist();
     $("#pvHist").hidden = !h.length;
@@ -1924,6 +1950,14 @@ grant usage, select on sequence public.pedidos_id_seq to anon, authenticated;`;
         if(!PV.d.filas.length){ $("#pvMsg2").style.color = "var(--red)"; $("#pvMsg2").textContent = "Subí la lista primero."; return }
         if(!pvNum(PV.d.dolar)){ $("#pvMsg2").style.color = "var(--red)"; $("#pvMsg2").textContent = "Poné el dólar del día."; $("#pvDolar").focus(); return }
         $("#printArea").innerHTML = pvHoja(); setTimeout(()=>window.print(), 100);
+      };
+      $("#pvPdf").onclick = async ()=>{
+        const m = t => { $("#pvMsg2").style.color = "var(--red)"; $("#pvMsg2").textContent = t };
+        if(!PV.d.filas.length) return m("Subí la lista primero.");
+        if(!pvNum(PV.d.dolar)){ $("#pvDolar").focus(); return m("Poné el dólar del día.") }
+        $("#pvMsg2").style.color = "var(--muted)"; $("#pvMsg2").textContent = "Armando el PDF…";
+        try{ await pvPDF(); $("#pvMsg2").style.color = "var(--ok)"; $("#pvMsg2").textContent = "PDF descargado." }
+        catch(e){ m("No se pudo armar el PDF (" + (e.message||e) + "). Probá con Imprimir.") }
       };
       $("#pvCopy").onclick = async ()=>{
         const dol = pvNum(PV.d.dolar);
