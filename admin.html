@@ -1841,11 +1841,14 @@ grant usage, select on sequence public.pedidos_id_seq to anon, authenticated;`;
   /* ================= STOCK PROVEEDORES: lista en dólares (foto) -> pesos con el dólar del día ================= */
   const PV_NOMBRES = { drako:"Drako", facundo:"Facundo", gonzalo:"Gonzalo" };
   const PV_ACTIVOS = ["gonzalo","facundo"];
-  /* recargo en % que se suma al precio en dólares ANTES de pasarlo a pesos */
-  const PV_RECARGO = { facundo: 20.7 };
+  /* a cada precio en dólares: primero se suman los USD fijos, después el % de recargo, y recién ahí se pasa a pesos */
+  const PV_FIJO = { facundo: 1.7 };
+  const PV_RECARGO = { facundo: 19 };
+  const pvFijo = () => PV_FIJO[PV.prov] || 0;
   const pvRec = () => PV_RECARGO[PV.prov] || 0;
-  const pvC = (usd, dol) => Math.round((+usd||0) * (1 + pvRec()/100) * dol);
-  const pvRecTxt = () => pvRec() ? String(pvRec()).replace(".",",") + "%" : "";
+  const pvUsdFin = usd => (+usd||0) ? ((+usd||0) + pvFijo()) * (1 + pvRec()/100) : 0;
+  const pvC = (usd, dol) => Math.round(pvUsdFin(usd) * dol);
+  const pvRecTxt = () => [pvFijo() ? String(pvFijo()).replace(".",",") + " USD" : "", pvRec() ? String(pvRec()).replace(".",",") + "%" : ""].filter(Boolean).join(" + ");
   const TESS_URL = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
   const PV = { prov:null, d:null, listo:false };
   const pvKey = p => "pl_prov_" + p, pvHKey = p => "pl_prov_hist_" + p;
@@ -2025,7 +2028,7 @@ function pvMatch(nombre, prods){
   }
   function pvRender(){
     const d = PV.d, dol = pvNum(d.dolar);
-    $("#pvTabla").innerHTML = `<div class="pvr h"><span>Perfume</span><span>Cant.</span><span>USD c/u</span><span>$ c/u${pvRec() ? " (+"+pvRecTxt()+")" : ""}</span><span></span></div>` +
+    $("#pvTabla").innerHTML = `<div class="pvr h"><span>Perfume</span><span>Cant.</span><span>USD c/u</span><span>$ c/u${pvRecTxt() ? " (+"+pvRecTxt()+")" : ""}</span><span></span></div>` +
       (d.filas.length ? d.filas.map((f,i)=>`<div class="pvr${f.rev?" rev":""}" data-i="${i}">
         <input data-k="nombre" value="${esc(f.nombre)}"><input data-k="cant" inputmode="numeric" value="${f.cant||""}"><input data-k="usd" inputmode="decimal" value="${f.usd ? String(f.usd).replace(".",",") : ""}">
         <span class="n">${dol && f.usd ? fmt(pvC(f.usd,dol)) : "—"}</span><button data-del="${i}" title="Quitar">✕</button>
@@ -2042,7 +2045,7 @@ function pvMatch(nombre, prods){
     let gt = 0, nc = 0; d.filas.forEach(f=>{ const p = pvProd(f); if(p && f.usd){ nc++; gt += (+f.cant||0)*(+p.precio - pvC(f.usd,dol)) } });
     $("#pvTot").innerHTML = `<div><span>Perfumes distintos</span><b>${d.filas.length}</b></div><div><span>Unidades</span><b>${u}</b></div>
       <div><span>Total en dólares</span><b>USD ${pvUsd(usd)}${d.total ? (Math.abs(d.total-usd)<.02 ? " ✓" : ` <span style="color:var(--red)">(la lista dice ${pvUsd(d.total)})</span>`) : ""}</b></div>
-      ${pvRec() ? `<div><span>Total en dólares + ${pvRecTxt()}</span><b>USD ${pvUsd(usd*(1+pvRec()/100))}</b></div>` : ""}
+      ${pvRecTxt() ? `<div><span>Total en dólares + ${pvRecTxt()}</span><b>USD ${pvUsd(d.filas.reduce((a,f)=>a+(+f.cant||0)*pvUsdFin(f.usd),0))}</b></div>` : ""}
       <div class="t"><span>Total en pesos</span><span>${dol ? fmt(pes) : "Poné el dólar"}</span></div>
       ${dol && nc ? `<div><span>Ganancia si vendés todo a precio mayorista (${nc} de ${d.filas.length} están en el catálogo)</span><b style="color:${gt>=0?"var(--ok)":"var(--red)"}">${fmt(gt)}</b></div>` : ""}
       ${rev ? `<div style="color:#e0b060;font-size:.8rem">⚠️ ${rev} fila${rev>1?"s":""} en amarillo: revisalas con la foto.</div>` : ""}`;
@@ -2053,7 +2056,7 @@ function pvMatch(nombre, prods){
     const u = filas.reduce((a,f)=>a+(+f.cant||0),0), usd = filas.reduce((a,f)=>a+(+f.cant||0)*(+f.usd||0),0);
     const pes = filas.reduce((a,f)=>a+(+f.cant||0)*pvC(f.usd,dol),0);
     return `<div class="pv-hoja"><h1>PERFU LUXE</h1>
-      <div class="sub"><b>Ingreso de mercadería · Proveedor ${esc(PV_NOMBRES[PV.prov])}</b><span>${pvFecha(d.fecha)} · Dólar: $ ${fmtN(dol)}${pvRec() ? " · +"+pvRecTxt()+" sobre USD" : ""}</span></div>
+      <div class="sub"><b>Ingreso de mercadería · Proveedor ${esc(PV_NOMBRES[PV.prov])}</b><span>${pvFecha(d.fecha)} · Dólar: $ ${fmtN(dol)}${pvRecTxt() ? " · +"+pvRecTxt()+" sobre USD" : ""}</span></div>
       <table><thead><tr><th class="c">#</th><th>Perfume</th><th class="c">Cant.</th><th class="n">USD c/u</th><th class="n">Costo $ c/u</th><th class="n">Mayorista $</th><th class="n">Ganancia c/u</th><th class="n">Subtotal $</th><th class="c">Llegó</th></tr></thead>
       <tbody>${filas.map((f,i)=>`<tr><td class="c">${i+1}</td><td>${esc(f.nombre)}</td><td class="c">${f.cant||""}</td><td class="n">${pvUsd(f.usd)}</td><td class="n"><b>$ ${fmtN(pvC(f.usd,dol))}</b></td>${(()=>{ const p = pvProd(f), g = p && pvGan(+p.precio, pvC(f.usd,dol)); return `<td class="n">${p ? "$ "+fmtN(+p.precio) : ""}</td><td class="n">${g ? "$ "+fmtN(g.g)+" ("+g.pc+"%)" : ""}</td>` })()}<td class="n">$ ${fmtN(pvC(f.usd,dol)*(+f.cant||0))}</td><td class="c">☐</td></tr>`).join("")}
       <tr class="tot"><td></td><td>TOTAL</td><td class="c">${u}</td><td class="n">${pvUsd(usd)}</td><td></td><td></td><td></td><td class="n">$ ${fmtN(pes)}</td><td></td></tr></tbody></table></div>`;
@@ -2069,7 +2072,7 @@ function pvMatch(nombre, prods){
     const doc = new window.jspdf.jsPDF({ unit:"mm", format:"a4" });
     doc.setFont("helvetica","bold"); doc.setFontSize(18); doc.text("PERFU LUXE", 14, 16);
     doc.setFontSize(11); doc.text("Ingreso de mercadería · Proveedor " + PV_NOMBRES[PV.prov], 14, 23);
-    doc.setFont("helvetica","normal"); doc.text(`${pvFecha(d.fecha)}  ·  Dólar: $ ${fmtN(dol)}${pvRec() ? "  ·  +"+pvRecTxt()+" sobre USD" : ""}`, 196, 23, { align:"right" });
+    doc.setFont("helvetica","normal"); doc.text(`${pvFecha(d.fecha)}  ·  Dólar: $ ${fmtN(dol)}${pvRecTxt() ? "  ·  +"+pvRecTxt()+" sobre USD" : ""}`, 196, 23, { align:"right" });
     doc.autoTable({
       startY: 27, margin:{ left:14, right:14 }, theme:"grid",
       head: [["#","Perfume","Cant.","USD c/u","Costo $ c/u","Mayorista $","Ganancia c/u","Subtotal $","Llegó"]],
@@ -2118,7 +2121,7 @@ function pvMatch(nombre, prods){
     if(!PV_ACTIVOS.includes(p)) return;
     PV.prov = p;
     $("#pvSubirT").textContent = p==="facundo" ? "📄 Subir el PDF (o foto) de la lista" : "📷 Subir foto de la lista";
-    $("#pvRecAviso").hidden = !pvRec(); $("#pvRecAviso").textContent = pvRec() ? `A cada precio en dólares se le suma ${pvRecTxt()} antes de pasarlo a pesos.` : "";
+    $("#pvRecAviso").hidden = !pvRecTxt(); $("#pvRecAviso").textContent = pvRecTxt() ? `A cada precio en dólares se le suma${pvFijo() ? " "+String(pvFijo()).replace(".",",")+" USD" : ""}${pvFijo() && pvRec() ? " y después" : ""}${pvRec() ? " un "+String(pvRec()).replace(".",",")+"%" : ""}, y recién ahí se pasa a pesos.` : "";
     try{ PV.d = JSON.parse(localStorage.getItem(pvKey(p))||"null") }catch(e){}
     if(!PV.d) PV.d = { fecha:"", dolar:"", filas:[], total:0, foto:"" };
     if(!PV.d.dolar){ try{ PV.d.dolar = localStorage.getItem("pl_prov_dolar")||"" }catch(e){} }
