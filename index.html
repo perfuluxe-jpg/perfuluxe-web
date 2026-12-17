@@ -85,6 +85,11 @@
   #shrDlg b{display:block;font-family:"Cormorant Garamond",serif;font-size:1.4rem;color:var(--gold2);margin-bottom:10px;text-align:center}
   #shrDlg a,#shrDlg button{display:block;width:100%;text-align:center;margin-top:8px;padding:12px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--text);font:inherit;font-weight:600;text-decoration:none;cursor:pointer}
   #shrDlg .wa{background:#25d366;border-color:#25d366;color:#0b2914}
+  .acts{display:flex;gap:6px;align-items:stretch;margin-top:10px}
+  .acts>.add,.acts>.step{flex:1;min-width:0;margin-top:0!important}
+  .shr.in{position:static;width:42px;height:auto;min-height:40px;flex:none;border-radius:10px;background:transparent}
+  #det .acts{margin-top:6px}
+  #det .shr.in{width:52px;height:auto}
   .badge{position:absolute;top:10px;left:10px;background:#000a;color:var(--gold2);font-size:.72rem;padding:4px 9px;border-radius:999px;border:1px solid var(--gold)}
   .badge.out{color:#ff9b9b;border-color:#ff9b9b}
   .card .body{padding:14px 16px 16px;display:flex;flex-direction:column;gap:4px;flex:1}
@@ -179,6 +184,10 @@
     .card .body{padding:10px 10px 12px}
     .name{font-size:1.1rem}.desc{font-size:.78rem}.price{font-size:1.05rem}
     .add{padding:9px 4px;font-size:.85rem}
+    .card .acts{gap:5px}
+    .card .acts>.add{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.8rem;padding:9px 2px;letter-spacing:-.01em}
+    .card .shr.in{width:34px}
+    .card .shr.in svg{width:16px;height:16px}
     .step small{display:none}.step span{font-size:1.05rem}
   }
   .home{min-height:calc(100vh - 77px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:36px 18px 48px;background:radial-gradient(ellipse at top,#2a2015 0%,transparent 65%)}
@@ -965,17 +974,16 @@ function cardHTML(p){ return `
         ${p.disponible ? (p.ml?`<span class="badge">${esc(p.ml)} ml</span>`:"") : `<span class="badge out">Sin stock</span>`}
         ${p.nuevoT ? `<span class="badge new">NUEVO</span>` : ""}
         ${p.antesN ? `<span class="badge sale">OFERTA -${Math.round((1-P(p)/PA(p))*100)}%</span>` : ""}
-        <button class="shr" data-share="${esc(p.id)}" aria-label="Compartir">${SHARE_ICON}</button>
       </div>
       <div class="body">
         <span class="brand">${esc(p.marca)}</span>
         <span class="name" data-open="${esc(p.id)}">${esc(p.nombre)}</span>
         <span class="desc">${esc(p.descripcion)}</span>
         ${p.precioN ? (p.antesN ? `<span class="price offer"><s>${fmt(PA(p))}</s>${fmt(P(p))}</span>` : `<span class="price">${fmt(P(p))}</span>`) : `<span class="price ask">Consultar precio</span>`}
-        ${!p.disponible ? `<button class="add" disabled>Sin stock</button>`
+        <div class="acts">${!p.disponible ? `<button class="add" disabled>Sin stock</button>`
           : opcionesOf(p).length ? `<button class="add pick" data-open="${esc(p.id)}">${enCarrito(p)?`Elegir aroma · ${enCarrito(p)} en el carrito`:"Elegir aroma"}</button>`
           : cart[p.id] ? `<div class="step"><button data-dec="${esc(p.id)}" aria-label="Quitar uno">−</button><span>${cart[p.id]}<small> en el carrito</small></span><button data-inc="${esc(p.id)}" aria-label="Agregar uno">+</button></div>`
-          : `<button class="add" data-id="${esc(p.id)}">Agregar al carrito</button>`}
+          : `<button class="add" data-id="${esc(p.id)}">Agregar al carrito</button>`}<button class="shr in" data-share="${esc(p.id)}" aria-label="Compartir">${SHARE_ICON}</button></div>
       </div>
     </article>` }
 function render(){
@@ -1002,7 +1010,7 @@ function renderDet(){
   const p = products.find(x=>x.id===detId); if(!p){ if(d.open) d.close(); return }
   d.innerHTML = `<div class="d-img">${p.imagen?`<img src="${esc(p.imagen)}" alt="${esc(p.nombre)}">`:bottle(p)}
       <button class="x" data-close aria-label="Cerrar">×</button>
-      <button class="shr" data-share="${esc(p.id)}" aria-label="Compartir">${SHARE_ICON}</button>
+
       ${p.antesN ? `<span class="badge sale">OFERTA -${Math.round((1-P(p)/PA(p))*100)}%</span>` : ""}</div>
     <div class="d-body">
       <span class="brand">${esc(p.marca)}</span>
@@ -1010,13 +1018,13 @@ function renderDet(){
       <div class="d-meta">${p.ml?`<span>${esc(p.ml)} ml</span>`:""}<span>Catálogo ${MODE}</span>${p.disponible?"":`<span class="out">Sin stock</span>`}</div>
       ${p.descripcion?`<p class="d-desc">${esc(p.descripcion)}</p>`:""}
       ${p.precioN ? (p.antesN ? `<span class="price offer"><s>${fmt(PA(p))}</s>${fmt(P(p))}</span>` : `<span class="price">${fmt(P(p))}</span>`) : `<span class="price ask">Consultar precio</span>`}
-      ${!p.disponible ? `<button class="add" disabled>Sin stock</button>`
+      ${!p.disponible ? `<div class="acts"><button class="add" disabled>Sin stock</button><button class="shr in" data-share="${esc(p.id)}" aria-label="Compartir">${SHARE_ICON}</button></div>`
         : opcionesOf(p).length ? `<label class="aroma-l" for="aroma">🧪 Elegí el aroma</label>
             <select id="aroma" class="aroma"><option value="">Tocá para elegir… (${optsOf(p).length} aromas)</option>${optsOf(p).slice().sort((a,b)=>byName(a.n,b.n)).map(o=>`<option value="${esc(o.n)}">${esc(o.n)}${o.precio?" — "+fmt(o.precio):""}</option>`).join("")}</select>
-            <button class="add" data-addopt="${esc(p.id)}">Agregar al carrito</button>
+            <div class="acts"><button class="add" data-addopt="${esc(p.id)}">Agregar al carrito</button><button class="shr in" data-share="${esc(p.id)}" aria-label="Compartir">${SHARE_ICON}</button></div>
             ${Object.keys(cart).filter(k=>pid(k)===p.id).map(k=>`<div class="aro-row"><span>${esc(aro(k))}${priceOf(k,p)!==P(p)?" — "+fmt(priceOf(k,p)):""}</span><div class="qty"><button data-dec="${esc(k)}">−</button><span>${cart[k]}</span><button data-inc="${esc(k)}">+</button></div></div>`).join("")}`
-        : cart[p.id] ? `<div class="step"><button data-dec="${esc(p.id)}" aria-label="Quitar uno">−</button><span>${cart[p.id]}<small> en el carrito</small></span><button data-inc="${esc(p.id)}" aria-label="Agregar uno">+</button></div>`
-        : `<button class="add" data-id="${esc(p.id)}">Agregar al carrito</button>`}
+        : `<div class="acts">${cart[p.id] ? `<div class="step"><button data-dec="${esc(p.id)}" aria-label="Quitar uno">−</button><span>${cart[p.id]}<small> en el carrito</small></span><button data-inc="${esc(p.id)}" aria-label="Agregar uno">+</button></div>`
+        : `<button class="add" data-id="${esc(p.id)}">Agregar al carrito</button>`}<button class="shr in" data-share="${esc(p.id)}" aria-label="Compartir">${SHARE_ICON}</button></div>`}
     </div>`;
 }
 
