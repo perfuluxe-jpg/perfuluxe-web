@@ -10,7 +10,7 @@
 (function(){
   const ACTIVA = true;
   const DESDE = "12-01";   // mes-día
-  const HASTA = "01-06";   // mes-día (Reyes)
+  const HASTA = "01-01";   // mes-día (hasta el 1 de enero)
   const DURACION = 8000;   // ms máximo (seguridad)
 
   if(!ACTIVA) return;
