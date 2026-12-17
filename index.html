@@ -75,6 +75,16 @@
   #det .d-desc{font-size:1rem;line-height:1.6;color:var(--text);opacity:.9}
   #det .price{font-size:1.6rem}
   #det .add,#det .step{margin-top:6px;min-height:50px;font-size:1rem}
+  .shr{position:absolute;right:8px;bottom:8px;width:36px;height:36px;border-radius:50%;border:1px solid var(--gold);background:#000b;color:var(--gold2);display:grid;place-items:center;padding:0;cursor:pointer;z-index:2}
+  .shr svg,.card .img .shr svg{pointer-events:none;width:18px;height:18px}
+  #det .shr{right:10px;bottom:10px;width:42px;height:42px}
+  #det .shr svg{width:21px;height:21px}
+  .shr.cat{position:static;display:inline-grid;vertical-align:middle;margin-left:8px;width:34px;height:34px}
+  #shrDlg{margin:auto;border:1px solid var(--gold);border-radius:18px;background:var(--card);color:var(--text);padding:18px;width:min(340px,90vw)}
+  #shrDlg::backdrop{background:#000a}
+  #shrDlg b{display:block;font-family:"Cormorant Garamond",serif;font-size:1.4rem;color:var(--gold2);margin-bottom:10px;text-align:center}
+  #shrDlg a,#shrDlg button{display:block;width:100%;text-align:center;margin-top:8px;padding:12px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--text);font:inherit;font-weight:600;text-decoration:none;cursor:pointer}
+  #shrDlg .wa{background:#25d366;border-color:#25d366;color:#0b2914}
   .badge{position:absolute;top:10px;left:10px;background:#000a;color:var(--gold2);font-size:.72rem;padding:4px 9px;border-radius:999px;border:1px solid var(--gold)}
   .badge.out{color:#ff9b9b;border-color:#ff9b9b}
   .card .body{padding:14px 16px 16px;display:flex;flex-direction:column;gap:4px;flex:1}
@@ -304,7 +314,7 @@
 <section id="shop" hidden>
   <div class="hero">
     <a class="back" href="#">← Cambiar catálogo</a>
-    <h1 id="shopTitle">Catálogo Mayorista</h1>
+    <h1><span id="shopTitle">Catálogo Mayorista</span><button class="shr cat" data-share-cat aria-label="Compartir catálogo"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg></button></h1>
     <p id="shopSub">Pedido mínimo: <strong>3 perfumes</strong> (podés combinar). Armá tu carrito y envialo por WhatsApp.</p>
     <a class="canal mini" data-canal="catalogo" href="#" target="_blank" rel="noopener" hidden>
       <span class="bell">🔔</span>
@@ -376,6 +386,7 @@
   </div>
 </aside>
 <div class="toast" id="toast">Agregado al carrito</div>
+<dialog id="shrDlg" aria-label="Compartir"><b>Compartir</b><a class="wa" id="shrWa" href="#" target="_blank" rel="noopener">WhatsApp</a><button id="shrCopy">Copiar link</button><button id="shrX">Cerrar</button></dialog>
 <dialog id="canalDlg" aria-label="Canal de WhatsApp">
   <div style="font-size:2.6rem" class="bell">🔔</div>
   <h3>¡Gracias por tu pedido!</h3>
@@ -859,7 +870,7 @@ async function load(){
   products = porCatalogo[MODE];
   // Sacar del carrito lo que ya no existe y refrescar precios
   for(const id in cart) if(!products.find(p=>p.id===pid(id))) delete cart[id];
-  renderChips(); render(); renderCart();
+  renderChips(); render(); renderCart(); abrirCompartido();
 }
 
 /* Ilustración de frasco generada para cada perfume (se reemplaza por la foto si cargás "imagen") */
@@ -946,6 +957,7 @@ function renderChips(){
   $("#chips").innerHTML = cats.map(c=>`<button class="chip ${c===filter?"on":""} ${c==="Ofertas"?"hot":""} ${c==="Navidad"?"xmas":""} ${c==="Nuevos"?"nuevo":""}" data-c="${esc(c)}">${c==="Nuevos"?"✨ Nuevos ingresos":c==="Ofertas"?"🔥 Ofertas":c==="Navidad"?"🎁 Combos":esc(c)}</button>`).join("");
 }
 
+const SHARE_ICON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>';
 function cardHTML(p){ return `
     <article class="card">
       <div class="img" data-open="${esc(p.id)}">
@@ -953,6 +965,7 @@ function cardHTML(p){ return `
         ${p.disponible ? (p.ml?`<span class="badge">${esc(p.ml)} ml</span>`:"") : `<span class="badge out">Sin stock</span>`}
         ${p.nuevoT ? `<span class="badge new">NUEVO</span>` : ""}
         ${p.antesN ? `<span class="badge sale">OFERTA -${Math.round((1-P(p)/PA(p))*100)}%</span>` : ""}
+        <button class="shr" data-share="${esc(p.id)}" aria-label="Compartir">${SHARE_ICON}</button>
       </div>
       <div class="body">
         <span class="brand">${esc(p.marca)}</span>
@@ -989,6 +1002,7 @@ function renderDet(){
   const p = products.find(x=>x.id===detId); if(!p){ if(d.open) d.close(); return }
   d.innerHTML = `<div class="d-img">${p.imagen?`<img src="${esc(p.imagen)}" alt="${esc(p.nombre)}">`:bottle(p)}
       <button class="x" data-close aria-label="Cerrar">×</button>
+      <button class="shr" data-share="${esc(p.id)}" aria-label="Compartir">${SHARE_ICON}</button>
       ${p.antesN ? `<span class="badge sale">OFERTA -${Math.round((1-P(p)/PA(p))*100)}%</span>` : ""}</div>
     <div class="d-body">
       <span class="brand">${esc(p.marca)}</span>
@@ -1144,6 +1158,8 @@ document.addEventListener("click", e=>{
   else if(t.dataset.dec){ if(--cart[t.dataset.dec]<=0) delete cart[t.dataset.dec]; save(); renderCart() }
   else if(t.matches(".chip")){ filter=t.dataset.c; renderChips(); render() }
   else if(t.closest("[data-sec]")){ seccion=t.closest("[data-sec]").dataset.sec; filter="Todos"; renderChips(); render() }
+  else if(t.closest("[data-share]")){ e.stopPropagation(); compartir(t.closest("[data-share]").dataset.share) }
+  else if(t.closest("[data-share-cat]")){ compartir(null) }
   else if(t.closest("[data-close]") || t.id==="det"){ $("#det").close() }
   else if(t.closest("[data-open]")){ openDet(t.closest("[data-open]").dataset.open) }
 });
@@ -1265,6 +1281,29 @@ function contarVisita(lugar){
 
 /* Top perfumes del panel: anota qué perfume puso cada persona en el carrito (1 vez por día por perfume) */
 function contarProd(id){ try{ const p = products.find(x=>x.id===pid(id)); if(p) contarVisita(("prod:"+p.marca+"|"+p.nombre).slice(0,200)) }catch(e){} }
+
+
+/* Compartir un perfume (o el catálogo): link directo que abre la vista ampliada */
+function linkDe(id){ const u = new URL(location.href); u.search = ""; u.hash = MODE; if(id) u.searchParams.set("p", id); return u.toString() }
+async function compartir(id){
+  const p = id && products.find(x=>x.id===id), url = linkDe(p && p.id);
+  const cat = "Catálogo " + (MODE==="minorista"?"Minorista":"Mayorista");
+  const text = p ? `Mirá este perfume en PERFU LUXE ✨\n${p.marca ? p.marca+" · " : ""}${p.nombre}` : `Mirá el ${cat} de PERFU LUXE ✨`;
+  if(navigator.share){ try{ await navigator.share({title: p ? p.nombre : "PERFU LUXE", text, url}) }catch(_){} return }
+  $("#shrWa").href = `https://api.whatsapp.com/send/?text=${encodeURIComponent(text+"\n"+url)}`;
+  $("#shrCopy").textContent = "Copiar link"; $("#shrCopy").onclick = async ()=>{ try{ await navigator.clipboard.writeText(url); $("#shrCopy").textContent = "¡Link copiado! ✓" }catch(_){ prompt("Copiá el link:", url) } };
+  $("#shrDlg").showModal();
+}
+$("#shrX").onclick = ()=>$("#shrDlg").close();
+$("#shrWa").addEventListener("click", ()=>setTimeout(()=>$("#shrDlg").close(), 300));
+let linkPerfume = new URLSearchParams(location.search).get("p");
+function abrirCompartido(){
+  if(!linkPerfume) return;
+  if(!products.some(x=>x.id===linkPerfume)) return;
+  const id = linkPerfume; linkPerfume = null;
+  history.replaceState(null, "", location.pathname + location.hash);
+  openDet(id);
+}
 
 function route(){
   const mode = location.hash.replace("#","");
