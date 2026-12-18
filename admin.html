@@ -655,7 +655,7 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
      Todo lo que el panel guarda en el aparato (borradores, hojas, proveedores, Vía Cargo) se copia a Supabase
      (tabla panel_datos) y se baja en los otros aparatos. Gana el último cambio. */
   const NUBE = { ok:false, pend:new Map(), ts:{}, listo:false };
-  const nubeKey = k => !/^pl_prov_hist_/.test(k) && /^pl_(prov_|viacargo$|moto_borrador$|moto_hoja$|remito_borrador$|remitos$)/.test(k);
+  const nubeKey = k => !/^pl_prov_hist_/.test(k) && /^pl_(prov_|viacargo$|moto_borrador$|moto_hoja$|remito_borrador$|remitos$|no_agregar$)/.test(k);
   try{ NUBE.ts = JSON.parse(localStorage.getItem("pl_sync_ts")||"{}") }catch(e){}
   const nubeTsGuarda = () => { try{ _lsSet.call(localStorage, "pl_sync_ts", JSON.stringify(NUBE.ts)) }catch(e){} };
   const _lsSet = Storage.prototype.setItem, _lsDel = Storage.prototype.removeItem;
@@ -1039,7 +1039,8 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
     const box = $("#sync");
     try{ base = await readBase() }catch(e){ box.hidden = true; return }
     const have = new Set(items.map(key)), inBase = new Set(base.map(key));
-    const faltan = base.filter(r=>!have.has(key(r)));
+    const noAgr = new Set(JSON.parse(localStorage.getItem("pl_no_agregar")||"[]"));
+    const faltan = base.filter(r=>!have.has(key(r)) && !noAgr.has(CAT+"|"+key(r)));
     const sobran = items.filter(i=>!inBase.has(key(i)));
     if(!faltan.length){
       const bm = new Map(base.map(r=>[key(r), r]));
@@ -1082,12 +1083,15 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
     box.innerHTML = items.length
       ? `<div><b>Hay ${faltan.length} perfume${faltan.length>1?"s":""} de la tienda que no ${faltan.length>1?"están":"está"} en el panel.</b><br><small>${faltan.slice(0,6).map(r=>esc(r.marca+" · "+r.nombre)).join("<br>")}${faltan.length>6?"<br>…":""}</small></div>
          <div class="row2"><button class="btn" id="syncAdd">Agregar los ${faltan.length}</button>
+         <button class="btn ghost" id="syncNo">No agregar</button>
          <button class="btn danger" id="syncAll">Reemplazar todo por el catálogo (${base.length})</button></div>
          <small>"Agregar" no toca lo que ya editaste. "Reemplazar todo" borra el catálogo ${CAT} y carga los ${base.length} perfumes con sus precios y stock originales${sobran.length?` (se borrarían ${sobran.length} que no están en el catálogo)`:""}.</small>
          <div class="msg" id="syncMsg"></div>`
       : `<div><b>Cargá los ${base.length} perfumes en el catálogo ${CAT}.</b><br><small>Se cargan con sus fotos y stock${CAT==="minorista"?`, con el precio mayorista + ${fmt(RECARGO)}`:" y precios"}. Después cada precio lo cambiás acá y se ve en la tienda.</small></div>
          <div class="row2"><button class="btn" id="syncAdd">Cargar los ${base.length} perfumes</button></div><div class="msg" id="syncMsg"></div>`;
     $("#syncAdd").onclick = ()=> runSync(faltan, false);
+    const no = $("#syncNo");
+    if(no) no.onclick = ()=>{ faltan.forEach(r=>noAgr.add(CAT+"|"+key(r))); localStorage.setItem("pl_no_agregar", JSON.stringify([...noAgr])); checkSync() };
     const all = $("#syncAll");
     if(all) all.onclick = ()=>{
       if(!all.classList.contains("sure")){ all.classList.add("sure"); all.textContent="¿Seguro? Tocá otra vez"; setTimeout(()=>{ all.classList.remove("sure"); all.textContent=`Reemplazar todo por el catálogo (${base.length})` }, 5000); return }
