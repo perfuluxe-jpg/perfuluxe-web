@@ -805,7 +805,7 @@ let porCatalogo = {mayorista:[], minorista:[]};
 const pid = k => String(k).split("||")[0], aro = k => String(k).split("||")[1] || "";
 // Un combo cuenta como sus perfumes para el mínimo mayorista ("3 perfumes" en el nombre/descr.; si no dice, 3)
 const esCombo = p => /combo/i.test((p.categoria||"")+" "+(p.marca||""));
-const pesoUnidad = p => { if(!p || !esCombo(p)) return 1; const m = ((p.nombre||"")+" "+(p.descripcion||"")).match(/(\d+)\s*perfumes?/i); return m ? +m[1] : 3 };
+const pesoUnidad = p => { if(!p) return 1; const px = String(p.nombre||"").match(/^(\d+)\s*x\s/i); if(px) return +px[1]; if(!esCombo(p)) return 1; const m = ((p.nombre||"")+" "+(p.descripcion||"")).match(/(\d+)\s*perfumes?/i); return m ? +m[1] : 3 };
 const unidadesCarrito = () => Object.entries(cart).reduce((a,[k,q])=>a + q*pesoUnidad(products.find(x=>x.id===pid(k))),0);
 /* Cada renglón de "opciones" es un aroma. Opcional: "Aroma = 10000" para un precio distinto. */
 const parseOpt = o => { const m = String(o).match(/^(.*?)\s*[=|]\s*\$?\s*([\d.]+)\s*$/); return m ? {n:m[1].trim(), precio:toNum(m[2])} : {n:String(o).trim(), precio:0} };
