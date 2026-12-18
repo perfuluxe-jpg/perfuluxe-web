@@ -611,7 +611,8 @@
     <h2 id="newTitle">Nuevo perfume</h2>
     <div class="fields">
       <label class="wide">Nombre<input name="nombre" required></label>
-      <label>Marca<input name="marca" list="marcas" required></label>
+      <label>Marca<select name="marca" id="newMarca" required></select></label>
+      <label id="newMarcaNuevaL" hidden>Marca nueva<input name="marca_nueva" id="newMarcaNueva" placeholder="Ej: Ard Al Zaafaran"></label>
       <label>ml<input name="ml" inputmode="numeric"></label>
       <label>Precio ($)<input name="precio" inputmode="numeric" placeholder="0 = consultar"></label>
       <label class="stock nuevo wide" id="newNuevoL"><input type="checkbox" name="nuevo" id="newNuevo" checked> ✨ Nuevo ingreso</label>
@@ -987,13 +988,29 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
   $("#fMarca").addEventListener("change", render);
   $("#fEstado").addEventListener("change", render);
 
-  $("#addBtn").onclick = ()=>{ $("#newTitle").textContent = "Nuevo perfume · " + CAT + (CAT==="mayorista" ? ` (se copia al Minorista con +${fmt(RECARGO)})` : ""); $("#newForm").reset(); $("#newNuevo").checked = true; $("#newNuevoL").hidden = !hasNuevoCol; $("#newAntes").hidden = true; $("#newMsg").textContent=""; $("#newDlg").showModal() };
+  $("#addBtn").onclick = ()=>{ $("#newTitle").textContent = "Nuevo perfume · " + CAT + (CAT==="mayorista" ? ` (se copia al Minorista con +${fmt(RECARGO)})` : ""); $("#newForm").reset(); $("#newNuevo").checked = true; $("#newNuevoL").hidden = !hasNuevoCol; $("#newAntes").hidden = true; $("#newMsg").textContent=""; llenarMarcasNuevo(); $("#newDlg").showModal() };
+  /* Marca: lista de las que ya hay + "Agregar marca nueva" (aparece un casillero para escribirla) */
+  const MARCA_NUEVA = "__nueva__";
+  function llenarMarcasNuevo(){
+    const ms = [...new Set(all.map(i=>String(i.marca||"").trim()).filter(Boolean))].sort(byName);
+    $("#newMarca").innerHTML = `<option value="">Elegí la marca…</option><option value="${MARCA_NUEVA}">➕ Agregar marca nueva</option>` + ms.map(m=>`<option value="${esc(m)}">${esc(m)}</option>`).join("");
+    const fm = $("#fMarca").value; if(fm && ms.includes(fm)) $("#newMarca").value = fm;
+    marcaNuevaVer();
+  }
+  function marcaNuevaVer(){
+    const nueva = $("#newMarca").value === MARCA_NUEVA;
+    $("#newMarcaNuevaL").hidden = !nueva; $("#newMarcaNueva").required = nueva;
+    if(nueva) setTimeout(()=>$("#newMarcaNueva").focus(), 50);
+  }
+  $("#newMarca").onchange = marcaNuevaVer;
   $("#cancelNew").onclick = ()=> $("#newDlg").close();
   $("#newOferta").onchange = e=>{ $("#newAntes").hidden = !e.target.checked; if(e.target.checked) $("#newAntes input").focus() };
   $("#newForm").addEventListener("submit", async e=>{
     e.preventDefault();
     const fd = new FormData(e.target);
-    const row = { nombre:fd.get("nombre").trim(), marca:fd.get("marca").trim(), ml:fd.get("ml").trim(),
+    let marca = fd.get("marca") === MARCA_NUEVA ? String(fd.get("marca_nueva")||"").trim().replace(/\s+/g," ") : String(fd.get("marca")||"").trim();
+    const igual = all.find(i=>byName(String(i.marca||"").trim(), marca)===0); if(igual) marca = String(igual.marca).trim();   // si ya existía (aunque esté escrita distinto), usa la misma
+    const row = { nombre:fd.get("nombre").trim(), marca, ml:fd.get("ml").trim(),
       precio:toNum(fd.get("precio")), precio_antes:fd.get("oferta") ? toNum(fd.get("precio_antes")) : 0, categoria:fd.get("categoria"), descripcion:fd.get("descripcion").trim(), stock:true, imagen:"", catalogo:CAT, ...(hasNuevoCol ? {nuevo_desde:fd.get("nuevo") ? new Date().toISOString() : null} : {}) };
     if(!row.nombre || !row.marca) return;
     if(fd.get("oferta") && !(row.precio_antes > row.precio && row.precio > 0)){ $("#newMsg").textContent = "Para la oferta: el precio sin oferta (tachado) tiene que ser mayor que el Precio."; return }
