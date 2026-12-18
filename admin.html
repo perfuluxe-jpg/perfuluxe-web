@@ -1863,8 +1863,8 @@ grant usage, select on sequence public.pedidos_id_seq to anon, authenticated;`;
   const PV_NOMBRES = { drako:"Drako", facundo:"Facundo", gonzalo:"Gonzalo" };
   const PV_ACTIVOS = ["gonzalo","facundo"];
   /* a cada precio en dólares: primero se suman los USD fijos, después el % de recargo, y recién ahí se pasa a pesos */
-  const PV_FIJO = { facundo: 1.7 };
-  const PV_RECARGO = { facundo: 19 };
+  const PV_FIJO = {};
+  const PV_RECARGO = {};
   const pvFijo = () => PV_FIJO[PV.prov] || 0;
   const pvRec = () => PV_RECARGO[PV.prov] || 0;
   const pvUsdFin = usd => (+usd||0) ? ((+usd||0) + pvFijo()) * (1 + pvRec()/100) : 0;
