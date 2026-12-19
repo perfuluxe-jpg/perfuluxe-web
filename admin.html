@@ -381,7 +381,13 @@
   .vnli .f{grid-column:1/-1;display:grid;grid-template-columns:.55fr 1fr 1fr;gap:6px}
   .vnli .f label{font-size:.7rem}.vnli .f input{padding:7px 9px}
   .vnli .g{grid-column:1/-1;font-size:.8rem;color:var(--muted)}.vnli .g b.ok{color:var(--ok)}.vnli .g b.mal{color:var(--red)}
-  .vngrp{border:1px solid #5a4a2a;border-radius:12px;padding:6px;margin-bottom:8px}
+  .vngrp{border:1px solid #3a2f20;background:#0f0c08;border-radius:12px;margin-bottom:6px}
+  .vngrp[open]{border-color:#5a4a2a;padding-bottom:6px}
+  .vngrp > summary{list-style:none;cursor:pointer;padding:10px 12px}.vngrp > summary::-webkit-details-marker{display:none}
+  .vngrp .fl{color:var(--gold);transition:transform .15s;flex:none}.vngrp[open] .fl{transform:rotate(90deg)}
+  .vngh .q{flex:1;min-width:0;color:var(--text);font-size:.92rem}.vngh .q small{display:block;color:var(--muted);font-size:.75rem}
+  .vngh .n{text-align:right;color:var(--text);font-size:.88rem;flex:none}.vngh .n small{display:block;font-size:.8rem}.vngh .n b.ok{color:var(--ok)}.vngh .n b.mal{color:var(--red)}
+  .vngrp .vnl{margin:0 6px 4px}.vndel{padding:2px 6px 0;text-align:right}.vndel .btn{min-height:34px;padding:4px 10px;font-size:.82rem}
   .vngh{display:flex;align-items:center;gap:8px;font-size:.82rem;padding:2px 4px 6px;color:var(--gold2)}
   .vngh span{flex:1;min-width:0}.vngh .btn{min-height:32px;padding:3px 9px;font-size:.8rem}
   .vngrp .vnl{margin-bottom:4px}
@@ -2633,7 +2639,7 @@ create policy "ventas admin" on public.ventas for all to authenticated using (tr
 create policy "gastos admin" on public.gastos for all to authenticated using (true) with check (true);
 grant select, insert, update, delete on public.costos, public.ventas, public.gastos to authenticated;
 grant usage, select on sequence public.ventas_id_seq, public.gastos_id_seq to authenticated;`;
-  const VN = { per:"hoy", tab:"ventas", list:[], gastos:[], prods:[], byK:new Map(), byLabel:new Map(), costos:new Map(), base:false, ok:true, edit:null, gedit:null, imp:[], bind:false };
+  const VN = { abiertas:new Set(), per:"hoy", tab:"ventas", list:[], gastos:[], prods:[], byK:new Map(), byLabel:new Map(), costos:new Map(), base:false, ok:true, edit:null, gedit:null, imp:[], bind:false };
   const vcKey = (marca, nombre) => (String(marca||"").trim() + "|" + String(nombre||"").trim()).toLowerCase();
   const vcLabel = p => (p.marca ? p.marca + " · " : "") + p.nombre;
   const isoAR = (t = Date.now()) => new Date(t - 3*3600e3).toISOString().slice(0,10);
@@ -2792,9 +2798,12 @@ grant usage, select on sequence public.ventas_id_seq, public.gastos_id_seq to au
       vs.forEach(v=>{ const r = v.ref && v.ref!=="excel" ? v.ref : null; if(r && idx.has(r)) out[idx.get(r)].push(v); else { if(r) idx.set(r, out.length); out.push([v]) } }); return out };
     $("#vnList").innerHTML = [...dias].map(([d, vs])=>{ const td = vnCalc(vs, []);
       return `<div class="vnday"><span>${esc(diaTxt(d))}</span><span>Ganancia ${fmt(td.gan)}</span></div>` + agrupar(vs).map(gr=>{
-        if(gr.length === 1) return fila(gr[0], false);
-        const t = vnCalc(gr, []), quien = gr[0].cliente || (/^pedido-/.test(gr[0].ref) ? "Pedido web" : /^remito-/.test(gr[0].ref) ? "Remito" : "Venta");
-        return `<div class="vngrp"><div class="vngh"><span>🧾 <b>${esc(quien)}</b> · ${gr.length} perfumes · ${fmt(t.vend)} · <b class="${t.gan>=0?"ok":"mal"}" style="color:${t.gan>=0?"var(--ok)":"var(--red)"}">+${fmt(t.gan)}</b></span><button type="button" class="btn danger" data-vdelref="${esc(gr[0].ref)}" title="Borrar la venta entera">🗑️ Todo</button></div>${gr.slice().sort((x,y)=>x.id-y.id).map(v=>fila(v,true)).join("")}</div>` }).join("") }).join("")
+        const t = vnCalc(gr, []), uno = gr.length === 1, k = uno ? "id-" + gr[0].id : gr[0].ref;
+        const quien = gr[0].cliente || (uno ? gr[0].nombre : /^pedido-/.test(gr[0].ref) ? "Pedido web" : /^remito-/.test(gr[0].ref) ? "Remito" : "Venta");
+        const u = gr.reduce((a,v)=>a + (+v.precio > 0 ? +v.cantidad||0 : 0), 0);
+        const sinC = gr.some(v=>vnCostoDe(v)==null);
+        return `<details class="vngrp" data-vk="${esc(k)}"${VN.abiertas.has(k)?" open":""}><summary class="vngh"><span class="fl">▸</span><span class="q"><b>${esc(quien)}</b><small>${fmtN(u)} ${u===1?"unidad":"unidades"}</small></span><span class="n">${fmt(t.vend)}<small>${sinC && !t.costo ? `<b style="color:var(--gold2)">sin costo</b>` : `<b class="${t.gan>=0?"ok":"mal"}">${t.gan>=0?"+":""}${fmt(t.gan)}</b>`}</small></span></summary>
+          ${gr.slice().sort((x,y)=>x.id-y.id).map(v=>fila(v, true)).join("")}${uno ? "" : `<div class="vndel"><button type="button" class="btn danger" data-vdelref="${esc(gr[0].ref)}">🗑️ Borrar la venta entera</button></div>`}</details>` }).join("") }).join("")
       || `<span class="rhint">No hay ventas en estas fechas.</span>`;
     /* los más vendidos del período */
     if(VN.list.length > 1){
@@ -2977,6 +2986,7 @@ grant usage, select on sequence public.ventas_id_seq, public.gastos_id_seq to au
     $("#vnList").addEventListener("click", e=>{ const r = e.target.closest("[data-vid]"); if(!r) return; const v = VN.list.find(x=>x.id==r.dataset.vid); if(!v) return;
       if(e.target.closest("[data-vedit]")) vnEditar(v); else if(e.target.closest("[data-vdel]")) vcBorrar(e.target.closest("[data-vdel]"), "ventas", v.id) });
     $("#vnList").addEventListener("click", e=>{ const b = e.target.closest("[data-vdelref]"); if(b) vcBorrar(b, "ventas", null, b.dataset.vdelref) });
+    $("#vnList").addEventListener("toggle", e=>{ const d = e.target.closest && e.target.closest("[data-vk]"); if(d) d.open ? VN.abiertas.add(d.dataset.vk) : VN.abiertas.delete(d.dataset.vk) }, true);
     $("#gaForm").addEventListener("submit", gaGuardar); $("#gaCancel").onclick = ()=>{ gaLimpiar(); $("#gaMsg").textContent = "" };
     $("#gaList").addEventListener("click", e=>{ const r = e.target.closest("[data-gid]"); if(!r) return; const g = VN.gastos.find(x=>x.id==r.dataset.gid); if(!g) return;
       if(e.target.closest("[data-gedit]")){ VN.gedit = g; $("#gaFecha").value = g.fecha; $("#gaMonto").value = fmtN(g.monto); $("#gaConc").value = g.concepto; $("#gaFormT").textContent = "Editar gasto"; $("#gaGuardar").textContent = "Guardar cambios"; $("#gaCancel").hidden = false; $("#gaForm").scrollIntoView({ behavior:"smooth", block:"start" }) }
