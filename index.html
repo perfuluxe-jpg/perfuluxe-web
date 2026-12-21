@@ -265,7 +265,7 @@
   #canalDlg ol li{margin:5px 0}
   #canalDlg .wa{display:block;margin-top:6px}
   #canalDlg .later{background:none;border:0;color:var(--muted);margin-top:12px;text-decoration:underline;font-size:.88rem}
-  /* Cartel de nuevos ingresos al entrar al mayorista */
+  /* Cartel de nuevos ingresos al entrar a un catálogo */
   #nuevosDlg{margin:auto;border:1px solid var(--gold);border-radius:20px;background:radial-gradient(ellipse at top,#2a2015,var(--card) 65%);color:var(--text);width:min(420px,92vw);max-height:92vh;overflow:auto;padding:22px 18px 18px;text-align:center}
   #nuevosDlg::backdrop{background:#000c;backdrop-filter:blur(3px)}
   #nuevosDlg h3{font-family:"Cormorant Garamond",serif;color:var(--gold2);font-size:1.9rem;line-height:1.1;margin-bottom:14px;text-wrap:balance}
@@ -1349,15 +1349,15 @@ function abrirCompartido(){
   openDet(id);
 }
 
-/* Cartel "lo nuevo": al entrar al mayorista, una vez por visita. Si no hay nuevos ingresos no aparece. */
+/* Cartel "lo nuevo": al entrar al mayorista o al minorista, una vez por visita en cada catálogo. Si no hay nuevos ingresos no aparece. */
 let nuevosPend = false;
 function avisarNuevos(){
-  if(!nuevosPend || !porCatalogo.mayorista.length) return;   // los productos todavía no cargaron: se vuelve a llamar desde load()
+  if(!nuevosPend || !porCatalogo[MODE].length) return;   // los productos todavía no cargaron: se vuelve a llamar desde load()
   nuevosPend = false;
   if(document.querySelector("dialog[open]") || $("#cart").classList.contains("on")) return;   // no tapar un perfume compartido ni el carrito
-  const nuevos = porCatalogo.mayorista.filter(p=>p.nuevoT).sort((a,b)=>(b.disponible-a.disponible)||(!!b.imagen-!!a.imagen)||(b.nuevoT-a.nuevoT));
+  const nuevos = porCatalogo[MODE].filter(p=>p.nuevoT).sort((a,b)=>(b.disponible-a.disponible)||(!!b.imagen-!!a.imagen)||(b.nuevoT-a.nuevoT));
   if(!nuevos.length) return;
-  try{ if(sessionStorage.getItem("pl_nuevos")) return; sessionStorage.setItem("pl_nuevos","1") }catch(e){}
+  try{ const k = "pl_nuevos_"+MODE; if(sessionStorage.getItem(k)) return; sessionStorage.setItem(k,"1") }catch(e){}
   const vis = nuevos.slice(0,6), mas = nuevos.length - vis.length;
   $("#nuevosMinis").innerHTML = vis.map((p,i)=>{ const u = mas>0 && i===vis.length-1;
     return `<div class="mini"><div class="ft">${p.imagen?`<img src="${esc(p.imagen)}" alt="">`:bottle(p)}${u?`<span class="mas">+${mas+1}</span>`:""}</div><small>${u?"y más":esc(String(p.nombre).replace(/\s+EDP$/i,""))}</small></div>` }).join("");
@@ -1389,7 +1389,7 @@ function route(){
   }
   openCart(false); if($("#det").open) $("#det").close(); window.scrollTo(0,0);
   if($("#nuevosDlg").open) $("#nuevosDlg").close();
-  nuevosPend = mode==="mayorista"; avisarNuevos();
+  nuevosPend = inShop; avisarNuevos();
 }
 window.addEventListener("hashchange", route);
 fillDelivery();
