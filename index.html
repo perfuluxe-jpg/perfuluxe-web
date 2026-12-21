@@ -55,6 +55,14 @@
   .chip{background:transparent;border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:8px 14px;font-size:.9rem}
   .chip.on{border-color:var(--gold);color:var(--gold2);background:#231c13}
   .grid{max-width:1200px;margin:0 auto;padding:0 20px 80px;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:18px}
+  .carr-top{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;color:var(--gold2)}
+  .carr-top b{font-family:"Cormorant Garamond",serif;font-size:1.5rem}
+  .carr-top span{display:flex;gap:8px}
+  .carr-top button{width:42px;height:42px;border-radius:50%;border:1px solid var(--gold);background:none;color:var(--gold2);font-size:1.6rem;line-height:1;cursor:pointer}
+  .carr-top button:disabled{opacity:.3;cursor:default}
+  .carr{grid-column:1/-1;min-width:0;display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .carr::-webkit-scrollbar{display:none}
+  .carr .card{flex:0 0 min(72vw,280px);scroll-snap-align:start}
   .card{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
   .card .img{aspect-ratio:1/1;background:#221c15;display:grid;place-items:center;overflow:hidden;position:relative}
   .card .img img,.card .img svg{width:100%;height:100%;object-fit:cover;display:block}
@@ -1038,9 +1046,44 @@ function render(){
   }
   const list = products.filter(p => (q || enSec(p) || (filter==="Navidad" && esNavidad(p)) || (filter==="Nuevos" && p.nuevoT)) && (filter==="Todos"||filter==="Nuevos"&&p.nuevoT||filter==="Navidad"&&esNavidad(p)||(filter==="Ofertas"?enOferta(p):p.marca===filter)) &&
     (!q || (p.nombre+" "+(p.marca||"")).toLowerCase().includes(q)));
+  if(filter==="Nuevos" && list.length){ renderCarrusel(list); return }
   let last = "";
   $("#grid").innerHTML = list.length ? list.map(p=>(p.marca!==last ? `<h2 class="group">${esc(last=p.marca)}</h2>` : "") + cardHTML(p)).join("") : `<p class="empty">No encontramos perfumes con esa búsqueda.</p>`;
 }
+
+/* "Nuevos ingresos": un solo carrusel con todas las marcas juntas (primero con stock y lo más nuevo) */
+function renderCarrusel(list){
+  list.sort((a,b)=>(b.disponible-a.disponible)||(b.nuevoT-a.nuevoT));
+  const antes = $("#carr"), x = antes ? antes.scrollLeft : 0;   // al agregar al carrito se redibuja: que no vuelva al principio
+  $("#grid").innerHTML = `<div class="carr-top"><b>${list.length} ${list.length===1?"nuevo ingreso":"nuevos ingresos"}</b>${list.length>1?`<span><button type="button" data-carr="-1" aria-label="Anterior">‹</button><button type="button" data-carr="1" aria-label="Siguiente">›</button></span>`:""}</div>
+    <div class="carr" id="carr">${list.map(cardHTML).join("")}</div>`;
+  const c = $("#carr"); c.scrollLeft = x; c.onscroll = flechasCarrusel; flechasCarrusel();
+}
+function flechasCarrusel(){
+  const c = $("#carr"), [izq,der] = document.querySelectorAll("[data-carr]"); if(!c || !der) return;
+  izq.disabled = c.scrollLeft < 5; der.disabled = c.scrollLeft + c.clientWidth > c.scrollWidth - 5;
+}
+$("#grid").addEventListener("click", e=>{
+  const b = e.target.closest("[data-carr]"), c = $("#carr"); if(!b || !c) return;
+  const paso = c.firstElementChild.offsetWidth + 14;
+  c.scrollBy({left: b.dataset.carr * paso * Math.max(1, Math.floor(c.clientWidth/paso)), behavior:"smooth"});
+});
+/* Si nadie lo toca, el carrusel pasa solo de a un perfume y al final vuelve a empezar */
+const CARR_CADA = 3000, CARR_ESPERA = 6000;   // pasa cada 3 s; después de tocarlo espera 6 s
+let carrToque = 0, carrDedo = false;
+const tocoCarrusel = ()=>{ carrToque = Date.now() };
+["pointerdown","touchstart","touchmove","wheel","keydown","focusin"].forEach(ev=>$("#grid").addEventListener(ev, tocoCarrusel, {passive:true}));
+$("#grid").addEventListener("touchstart", ()=>{ carrDedo = true }, {passive:true});
+["touchend","touchcancel"].forEach(ev=>addEventListener(ev, ()=>{ if(carrDedo){ carrDedo = false; tocoCarrusel() } }, {passive:true}));
+setInterval(()=>{
+  const c = $("#carr");
+  if(!c || carrDedo || document.hidden || Date.now()-carrToque < CARR_ESPERA || c.scrollWidth <= c.clientWidth+5) return;
+  if(matchMedia("(prefers-reduced-motion:reduce)").matches || $("#shop").hidden) return;
+  if(document.querySelector("dialog[open]") || $("#cart").classList.contains("on") || c.matches(":hover") && matchMedia("(hover:hover)").matches) return;
+  const r = c.getBoundingClientRect(); if(r.bottom < 0 || r.top > innerHeight) return;
+  const fin = c.scrollLeft + c.clientWidth > c.scrollWidth - 5;
+  if(fin) c.scrollTo({left:0, behavior:"smooth"}); else c.scrollBy({left:c.firstElementChild.offsetWidth + 14, behavior:"smooth"});
+}, CARR_CADA);
 
 function save(){ try{ localStorage.setItem(MODE==="minorista"?"pl_cart_min":"pl_cart", JSON.stringify(cart)) }catch(e){}; render(); renderDet(); carritoCambio() }
 
