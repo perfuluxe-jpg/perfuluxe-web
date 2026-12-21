@@ -944,7 +944,7 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
           <label>Precio ($)<input data-f="precio" inputmode="numeric" value="${Number(i.precio)||""}" placeholder="Consultar"></label>
           <label class="sale-f">Precio antes (oferta)<input data-f="precio_antes" inputmode="numeric" value="${Number(i.precio_antes)||""}" placeholder="Sin oferta"></label>
           <label class="wide">Descripción / notas<input data-f="descripcion" value="${esc(i.descripcion)}"></label>
-          ${secName(i)==="Decants" || i.opciones ? `<label class="wide aromas">Aromas disponibles (uno por renglón). El cliente elige uno al comprar. Si un aroma tiene otro precio, escribilo así: Atlas = 10000
+          ${!/perfumero|recargable/i.test(i.nombre||"") && (secName(i)==="Decants" || i.opciones) ? `<label class="wide aromas">Aromas disponibles (uno por renglón). El cliente elige uno al comprar. Si un aroma tiene otro precio, escribilo así: Atlas = 10000
             <textarea data-f="opciones" rows="6" placeholder="Ej:&#10;Khamrah&#10;Asad&#10;Yara">${esc(i.opciones||"")}</textarea>
             <button type="button" class="btn ghost copyAro" data-copy="${i.id}">Copiar esta lista a los demás decants ${/alta gama|caro/i.test(i.nombre)?"de perfume caro":"de perfume económico"}</button></label>` : ""}
           <div class="actions">
@@ -1208,7 +1208,7 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
     if(!faltan.length){
       const bm = new Map(base.map(r=>[key(r), r]));
       const sinDesc = items.filter(i=>!String(i.descripcion||"").trim() && bm.get(key(i))?.descripcion);
-      const sinAro = items.filter(i=>!String(i.opciones||"").trim() && bm.get(key(i))?.opciones);
+      const sinAro = items.filter(i=>!/perfumero|recargable/i.test(i.nombre||"") && !String(i.opciones||"").trim() && bm.get(key(i))?.opciones);
       if(sinAro.length && items.length && !("opciones" in items[0])){
         box.hidden = false;
         box.innerHTML = `<div><b>Falta un paso en Supabase para los aromas de los decants.</b><br><small>Abrí el SQL Editor, pegá esta línea y tocá Run:</small><br><code style="user-select:all;font-size:.8rem;color:var(--gold2)">alter table public.productos add column if not exists opciones text default '';</code><br><small>Después recargá esta página.</small></div>`; return;
@@ -1281,7 +1281,7 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
   const RK = "pl_remito_borrador";
   const parseOpt = l => { const m = String(l).match(/^(.*?)\s*=\s*([\d.,]+)\s*$/); return m ? {n:m[1].trim(), p:toNum(m[2])} : {n:String(l).trim(), p:0} };
   /* Decants: opción "Varios" primero = varios aromas sin nombrar, al precio del decant */
-  const optsOf = p => { const o = String(p.opciones||"").split("\n").map(x=>x.trim()).filter(Boolean).map(parseOpt);
+  const optsOf = p => { if(/perfumero|recargable/i.test(p&&p.nombre||"")) return []; const o = String(p.opciones||"").split("\n").map(x=>x.trim()).filter(Boolean).map(parseOpt);
     return o.length && !o.some(x=>/^varios$/i.test(x.n)) ? [{n:"Varios", p:0}, ...o] : o };
   const fmtN = n => new Intl.NumberFormat("es-AR",{maximumFractionDigits:0}).format(n||0);
   const nro = n => "0001-" + String(n).padStart(8,"0");

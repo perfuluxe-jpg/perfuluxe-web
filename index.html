@@ -809,7 +809,9 @@ const pesoUnidad = p => { if(!p) return 1; const px = String(p.nombre||"").match
 const unidadesCarrito = () => Object.entries(cart).reduce((a,[k,q])=>a + q*pesoUnidad(products.find(x=>x.id===pid(k))),0);
 /* Cada renglón de "opciones" es un aroma. Opcional: "Aroma = 10000" para un precio distinto. */
 const parseOpt = o => { const m = String(o).match(/^(.*?)\s*[=|]\s*\$?\s*([\d.]+)\s*$/); return m ? {n:m[1].trim(), precio:toNum(m[2])} : {n:String(o).trim(), precio:0} };
-const optsOf = p => String(p.opciones||"").split(/\n/).map(s=>s.trim()).filter(Boolean).map(parseOpt);
+/* Los perfumeros recargables se venden vacíos: nunca piden aroma */
+const sinAroma = p => /perfumero|recargable/i.test(p&&p.nombre||"");
+const optsOf = p => sinAroma(p) ? [] : String(p.opciones||"").split(/\n/).map(s=>s.trim()).filter(Boolean).map(parseOpt);
 const opcionesOf = p => optsOf(p).map(o=>o.n);
 const priceOf = (k, p) => { const a = aro(k); if(a){ const o = optsOf(p).find(o=>o.n===a); if(o && o.precio) return o.precio } return P(p) };
 const shiftOpts = (txt, R) => String(txt||"").split(/\n/).map(l=>{ const o=parseOpt(l); return o.precio ? `${o.n} = ${o.precio+R}` : l }).join("\n");
