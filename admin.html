@@ -721,7 +721,7 @@
         <div class="rcard mform">
           <div class="pvdol"><label>Dólar del día<input id="pvDolar" inputmode="decimal" placeholder="Ej: 1450"></label>
             <label>Fecha<input id="pvFecha" type="date"></label></div>
-          <label class="btn ghost pvsubir"><span id="pvSubirT">📷 Subir foto de la lista</span><input type="file" id="pvFoto" accept="image/*,application/pdf,.pdf" hidden></label>
+          <label class="btn ghost pvsubir"><span id="pvSubirT">📎 Subir la lista (foto, PDF o Excel)</span><input type="file" id="pvFoto" accept="image/*,application/pdf,.pdf,.xlsx,.xls,.xlsm,.ods,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv" hidden></label>
           <div class="msg" id="pvRecAviso" hidden style="color:var(--gold2)"></div>
           <div class="msg" id="pvMsg"></div>
           <img id="pvImg" alt="Lista del proveedor" hidden>
@@ -2116,7 +2116,59 @@ grant usage, select on sequence public.pedidos_id_seq to anon, authenticated;`;
     }
     return todas;
   }
+  /* EXCEL (.xlsx, .xls, .csv): busco la fila de títulos (ITEM / CANTIDAD / PRECIO / SUBTOTAL) y leo columna por columna */
+  const pvEsExcel = f => /\.(xlsx|xlsm|xls|ods|csv)$/i.test(f.name||"") || /spreadsheet|excel|csv/i.test(f.type||"");
+  const pvCelNum = v => typeof v === "number" ? v : pvNum(String(v ?? "").replace(/[^\d.,-]/g,""));
+  function pvVistaTabla(filas){
+    const F = filas.slice(0, 120), nc = Math.min(8, Math.max(1, ...F.map(r=>r.length)));
+    const W = 1100, rh = 30, cv = document.createElement("canvas"); cv.width = W; cv.height = Math.max(rh, F.length*rh);
+    const x = cv.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0,0,W,cv.height); x.font = "16px Arial"; x.strokeStyle = "#ccc";
+    const anchos = Array.from({length:nc}, (_,c)=>Math.max(4, ...F.map(r=>String(r[c] ?? "").length)));
+    const tot = anchos.reduce((a,b)=>a+b,0), cw = anchos.map(a=>a/tot*W);
+    F.forEach((r,i)=>{ let xx = 0; for(let c=0;c<nc;c++){ x.strokeRect(xx, i*rh, cw[c], rh); x.fillStyle = "#111";
+      x.save(); x.beginPath(); x.rect(xx, i*rh, cw[c], rh); x.clip(); x.fillText(String(r[c] ?? ""), xx+5, i*rh+21); x.restore(); xx += cw[c] } });
+    return cv.toDataURL("image/jpeg", .75);
+  }
+  async function pvExcel(file){
+    $("#pvMsg").style.color = "var(--muted)"; $("#pvMsg").textContent = "Abriendo el Excel…";
+    if(!window.XLSX) await cargarJs("https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js");
+    const wb = XLSX.read(new Uint8Array(await file.arrayBuffer()), { type:"array" });
+    const res = { filas:[], total:0 }; let vista = [];
+    for(const hn of wb.SheetNames){
+      const rows = XLSX.utils.sheet_to_json(wb.Sheets[hn], { header:1, raw:true, defval:"" })
+        .map(r=>r.map(v=>typeof v === "string" ? v.trim() : v)).filter(r=>r.some(v=>v !== ""));
+      if(!rows.length) continue;
+      /* fila de títulos */
+      let hi = -1, cN = -1, cQ = -1, cP = -1, cS = -1;
+      for(let i=0;i<Math.min(rows.length,25) && hi<0;i++){
+        const t = rows[i].map(v=>String(v).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,""));
+        const n = t.findIndex(v=>/^(item|items|producto|productos|articulo|articulos|descripcion|detalle|nombre|perfume|perfumes|modelo)\b/.test(v));
+        const p = t.findIndex(v=>/precio|unit|c\/u|usd|u\$s|valor|costo/.test(v) && !/sub|total/.test(v));
+        if(n>=0 && p>=0){ hi = i; cN = n; cP = p; cQ = t.findIndex(v=>/^cant|unid|^qty/.test(v)); cS = t.findIndex(v=>/subtot|^total|importe/.test(v)) }
+      }
+      if(hi < 0){ /* sin títulos: cada fila como una línea de texto */
+        const r = pvLeer(rows.map(r=>r.map(v=>typeof v === "number" ? String(Math.round(v*100)/100) : v).join(" ")).join("\n"));
+        if(r.filas.length){ res.filas.push(...r.filas); res.total = r.total || res.total; vista = vista.concat(rows) }
+        continue;
+      }
+      vista = vista.concat(rows);
+      rows.slice(hi+1).forEach(r=>{
+        const nombre = String(r[cN] ?? "").replace(/\s+/g," ").trim();
+        let q = cQ>=0 ? pvCelNum(r[cQ]) : 0, p = pvCelNum(r[cP]), s = cS>=0 ? pvCelNum(r[cS]) : 0;
+        if(!/[A-Za-zÁÉÍÓÚÑáéíóúñ]{2}/.test(nombre) || /^(sub)?total/i.test(nombre)){
+          const nums = r.map(pvCelNum).filter(n=>n); if(nums.length && (!nombre || /total/i.test(nombre)) && !/sub/i.test(nombre)) res.total = s || nums[nums.length-1]; return }
+        if(cQ < 0) q = 1;
+        if(!p && q && s) p = Math.round(s/q*100)/100;
+        if(!p && !q) return;
+        const rev = !p || !q || (s && Math.abs(q*p-s) > .02);
+        res.filas.push({ nombre, cant:q||0, usd:Math.round((p||0)*100)/100, rev });
+      });
+    }
+    PV.d.foto = vista.length ? pvVistaTabla(vista) : ""; $("#pvImg").hidden = !PV.d.foto; if(PV.d.foto) $("#pvImg").src = PV.d.foto; pvGuardar();
+    return res;
+  }
   async function pvOCR(file, img0, sinFoto){
+    if(file && pvEsExcel(file)) return pvExcel(file);
     if(file && (file.type === "application/pdf" || /\.pdf$/i.test(file.name))) return pvPDF2(file);
     const msg = t => { $("#pvMsg").style.color = "var(--muted)"; $("#pvMsg").textContent = t };
     let img = img0;
@@ -2289,7 +2341,7 @@ function pvMatch(nombre, prods){
     $("#backPick7").onclick = ()=>{ location.hash = p ? "proveedores" : "" };
     if(!PV_ACTIVOS.includes(p)) return;
     PV.prov = p;
-    $("#pvSubirT").textContent = p==="facundo" ? "📄 Subir el PDF (o foto) de la lista" : "📷 Subir foto de la lista";
+    $("#pvSubirT").textContent = "📎 Subir la lista (foto, PDF o Excel)";
     $("#pvRecAviso").hidden = !pvRecTxt(); $("#pvRecAviso").textContent = pvRecTxt() ? `A cada precio en dólares se le suma${pvFijo() ? " "+String(pvFijo()).replace(".",",")+" USD" : ""}${pvFijo() && pvRec() ? " y después" : ""}${pvRec() ? " un "+String(pvRec()).replace(".",",")+"%" : ""}, y recién ahí se pasa a pesos.` : "";
     try{ PV.d = JSON.parse(localStorage.getItem(pvKey(p))||"null") }catch(e){}
     if(!PV.d) PV.d = { fecha:"", dolar:"", filas:[], total:0, foto:"" };
@@ -2306,10 +2358,10 @@ function pvMatch(nombre, prods){
         const f = e.target.files[0]; e.target.value = ""; if(!f) return;
         try{
           const r = await pvOCR(f);
-          if(!r || !r.filas.length){ $("#pvMsg").style.color = "var(--red)"; $("#pvMsg").textContent = "No pude leer la lista. Probá con una captura más nítida o cargala a mano."; return }
+          if(!r || !r.filas.length){ $("#pvMsg").style.color = "var(--red)"; $("#pvMsg").textContent = "No pude leer la lista. Probá con otro archivo o cargala a mano."; return }
           PV.d.filas = r.filas; PV.d.total = r.total; pvGuardar(); pvRender();
           $("#pvMsg").style.color = "var(--ok)"; $("#pvMsg").textContent = `Listo: ${r.filas.length} perfumes leídos.` + (pvNum(PV.d.dolar) ? "" : " Poné el dólar del día.");
-        }catch(err){ $("#pvMsg").style.color = "var(--red)"; $("#pvMsg").textContent = "No pude leer la foto (" + (err.message||err) + "). Revisá la conexión e intentá de nuevo." }
+        }catch(err){ $("#pvMsg").style.color = "var(--red)"; $("#pvMsg").textContent = "No pude leer el archivo (" + (err.message||err) + "). Revisá la conexión e intentá de nuevo." }
       });
       $("#pvTabla").addEventListener("input", e=>{
         const r = e.target.closest(".pvr"), k = e.target.dataset.k; if(!r || !k) return;
