@@ -826,6 +826,12 @@ const pid = k => String(k).split("||")[0], aro = k => String(k).split("||")[1] |
 const esCombo = p => /combo/i.test((p.categoria||"")+" "+(p.marca||""));
 const pesoUnidad = p => { if(!p) return 1; const px = String(p.nombre||"").match(/^(\d+)\s*x\s/i); if(px) return +px[1]; if(!esCombo(p)) return 1; const m = ((p.nombre||"")+" "+(p.descripcion||"")).match(/(\d+)\s*perfumes?/i); return m ? +m[1] : 3 };
 const unidadesCarrito = () => Object.entries(cart).reduce((a,[k,q])=>a + q*pesoUnidad(products.find(x=>x.id===pid(k))),0);
+/* Mínimo mayorista: solo cuentan los PERFUMES (un combo cuenta los que trae). Decants, perfumeros y cuidado personal
+   se pueden sumar al pedido, pero no ayudan a llegar al mínimo. */
+const esPerfume = p => !!p && secOf(p)==="perfumes" && !/decant/i.test((p.marca||"")+" "+(p.nombre||"")) && !sinAroma(p);
+const perfumesCarrito = () => Object.entries(cart).reduce((a,[k,q])=>{ const p = products.find(x=>x.id===pid(k)); return a + (esPerfume(p) ? q*pesoUnidad(p) : 0) },0);
+// lo que cuenta para el mínimo del catálogo abierto
+const cuentaMinimo = () => MODE==="mayorista" ? perfumesCarrito() : unidadesCarrito();
 /* Cada renglón de "opciones" es un aroma. Opcional: "Aroma = 10000" para un precio distinto. */
 const parseOpt = o => { const m = String(o).match(/^(.*?)\s*[=|]\s*\$?\s*([\d.]+)\s*$/); return m ? {n:m[1].trim(), precio:toNum(m[2])} : {n:String(o).trim(), precio:0} };
 /* Los perfumeros recargables se venden vacíos: nunca piden aroma */
@@ -1080,14 +1086,15 @@ function renderCart(){
   const hayDec = products.some(p=>secOf(p)==="decants");   // solo si el catálogo tiene decants (hoy: mayorista)
   const yaDec = ids.some(id=>{ const p = products.find(x=>x.id===pid(id)); return p && secOf(p)==="decants" });
   $("#decAsk").hidden = !count || !hayDec || yaDec;
-  const falta = Math.max(0, MINIMO[MODE] - count);
+  const perf = cuentaMinimo(), falta = Math.max(0, MINIMO[MODE] - perf);
   const bloquear = count > 0 && falta > 0;   // con menos del mínimo no se puede llegar al final del pedido
   $("#checkout").hidden = bloquear;
   $("#minBanner").hidden = !bloquear;
   if(bloquear) $("#minBanner").innerHTML = `<span class="big">⚠️</span>
     <b>Los precios mayoristas son a partir de ${MINIMO[MODE]} perfumes</b>
-    <p>Tenés ${count} en el carrito. Agregá ${falta===1?"1 más":falta+" más"} para poder finalizar el pedido (podés combinar modelos y marcas).</p>
-    <div class="dots">${Array.from({length:MINIMO[MODE]},(_,i)=>`<span class="${i<count?"ok":""}"></span>`).join("")}</div>
+    <p>${perf ? `Tenés ${perf} perfume${perf===1?"":"s"} en el carrito. Agregá ${falta} más` : `Agregá ${falta} perfumes`} para poder finalizar el pedido (podés combinar modelos y marcas).</p>
+    ${count>perf ? `<p>Los decants, perfumeros y productos de cuidado personal no cuentan para el mínimo.</p>` : ""}
+    <div class="dots">${Array.from({length:MINIMO[MODE]},(_,i)=>`<span class="${i<perf?"ok":""}"></span>`).join("")}</div>
     <button type="button" id="keepShopping">Seguir eligiendo perfumes</button>`;
   $("#minWarn").hidden = !count || !falta;
   $("#minWarn").textContent = `El pedido ${MODE} es a partir de ${MINIMO[MODE]} perfumes. Te ${falta===1?"falta 1":"faltan "+falta}.`;
@@ -1096,8 +1103,8 @@ function renderCart(){
 
 function openCart(on){ $("#cart").classList.toggle("on",on); $("#overlay").classList.toggle("on",on); if(on){ $("#opts").classList.remove("pulse"); void $("#opts").offsetWidth; $("#opts").classList.add("pulse") } }
 function toast(){ const t=$("#toast");
-  const n = unidadesCarrito(), f = MINIMO[MODE]-n;
-  t.textContent = f>0 ? `Agregado ✓ · Mínimo ${MINIMO[MODE]}: te ${f===1?"falta 1":"faltan "+f}` : "Agregado al carrito ✓";
+  const f = MINIMO[MODE]-cuentaMinimo();
+  t.textContent = f>0 ? `Agregado ✓ · Mínimo ${MINIMO[MODE]} perfumes: te ${f===1?"falta 1":"faltan "+f}` : "Agregado al carrito ✓";
   t.classList.add("on"); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove("on"),2200) }
 
 const ENVIOS = {
@@ -1178,7 +1185,7 @@ function updateWaLink(){
 }
 function onSend(e){
   const units = unidadesCarrito();
-  if(!units || units < MINIMO[MODE]){ e.preventDefault(); $("#minWarn").hidden = !units; return }
+  if(!units || cuentaMinimo() < MINIMO[MODE]){ e.preventDefault(); $("#minWarn").hidden = !units; return }
   const dv = $("#cDelivery").value;
   if(!dv){ e.preventDefault(); $("#minWarn").hidden=false; $("#minWarn").textContent="Elegí cómo lo querés recibir (tocá una opción)."; $("#opts").scrollIntoView({behavior:"smooth",block:"center"}); $("#opts").classList.remove("pulse"); void $("#opts").offsetWidth; $("#opts").classList.add("pulse"); return }
   const need = isCorreo() ? SHIP_FIELDS : dv==="moto" ? ["#mAddr"] : dv==="menvio" ? ["#cName","#cAddress"] : ["#cName"];
