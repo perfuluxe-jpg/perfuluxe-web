@@ -967,7 +967,8 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
     /* STOCK: lo que marcás en un catálogo se copia al mismo perfume (marca + nombre) del otro */
     if(!error && "stock" in patch && hasCatCol){
       const it = all.find(i=>i.id==id);
-      const twins = it ? all.filter(i=>i.id!=id && catOf(i)!==catOf(it) && key(i)===key(it) && !!i.stock!==!!patch.stock) : [];
+      const tw0 = it && !esCombo(it) ? gemelo(it) : null;
+      const twins = tw0 && !!tw0.stock!==!!patch.stock ? [tw0] : [];
       for(const tw of twins){ const r = await sb.from("productos").update({stock:patch.stock}).eq("id", tw.id); if(!r.error) tw.stock = patch.stock }
       if(tag && twins.length){ tag.textContent = `Guardado ✓ (también en ${catOf(twins[0])==="minorista"?"Minorista":"Mayorista"})`; setTimeout(()=>{ if(tag.textContent.startsWith("Guardado")) tag.textContent="" }, 3500) }
       checkStock();
@@ -976,8 +977,7 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
   }
   /* Aviso si un perfume tiene stock distinto en Mayorista y Minorista */
   function stockDiff(){
-    const may = new Map(all.filter(i=>catOf(i)==="mayorista").map(i=>[key(i), i]));
-    return all.filter(i=>catOf(i)==="minorista").map(m=>({m, M:may.get(key(m))})).filter(x=>x.M && !!x.M.stock!==!!x.m.stock);
+    return all.filter(i=>catOf(i)==="minorista" && !esCombo(i)).map(m=>({m, M:gemelo(m)})).filter(x=>x.M && !!x.M.stock!==!!x.m.stock);
   }
   function checkStock(){
     const box = $("#stockSync"); if(!box) return;
@@ -1001,13 +1001,37 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
   /* NUEVOS INGRESOS del Mayorista -> siempre también en el Minorista con +RECARGO (sin la oferta) */
   const esCombo = i => /combo/i.test(String(i.marca)+" "+String(i.categoria));
   const precioMin = M => { const b = Math.max(Number(M.precio)||0, Number(M.precio_antes)||0); return b ? b + RECARGO : 0 };
+  /* GEMELO: el mismo perfume en el otro catálogo. Busca por marca + nombre (sin tildes, mayúsculas ni signos);
+     si no lo encuentra (por ej. le cambiaron el nombre en un solo lado), busca por la misma foto */
+  const nk = s => String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim();
+  const kTw = r => nk(r.marca)+"|"+nk(r.nombre);
+  function gemelo(it){
+    if(!it || !hasCatCol) return null;
+    const otro = catOf(it)==="mayorista" ? "minorista" : "mayorista";
+    const cands = all.filter(i=>i.id!=it.id && catOf(i)===otro && !esCombo(i));
+    const porNombre = cands.find(i=>kTw(i)===kTw(it)); if(porNombre) return porNombre;
+    if(!it.imagen) return null;
+    const mismaFoto = cands.filter(i=>i.imagen===it.imagen);
+    const delMio = all.filter(i=>catOf(i)===catOf(it) && i.imagen===it.imagen);
+    if(mismaFoto.length!==1 || delMio.length!==1) return null;
+    const c = mismaFoto[0];
+    return all.some(i=>i.id!=it.id && catOf(i)===catOf(it) && kTw(i)===kTw(c)) ? null : c;
+  }
+  /* Precio del Minorista = precio normal del Mayorista + RECARGO. Si el Minorista tiene su propia oferta, la mantiene
+     (actualiza el "precio antes"); si la oferta quedó más cara que el precio nuevo, la saca. */
+  function patchPrecioMin(M, m){
+    const nuevo = precioMin(M); if(!nuevo) return null;
+    const p = Number(m.precio)||0, a = Number(m.precio_antes)||0;
+    if(a > p && p > 0) return a===nuevo ? null : (p < nuevo ? {precio_antes:nuevo} : {precio:nuevo, precio_antes:0});
+    return p===nuevo && !a ? null : {precio:nuevo, precio_antes:0};
+  }
   const copiaMin = M => ({ nombre:M.nombre, marca:M.marca, ml:M.ml||"", categoria:M.categoria||"", descripcion:M.descripcion||"", imagen:M.imagen||"", stock:!!M.stock,
     precio:precioMin(M), precio_antes:0, catalogo:"minorista", ...(hasNuevoCol ? {nuevo_desde:M.nuevo_desde===undefined ? new Date().toISOString() : M.nuevo_desde} : {}) });
   const vaAlMin = M => hasCatCol && catOf(M)==="mayorista" && !esCombo(M) && SEC_MIN.includes(secName(M));
   /* crea la copia si falta, o le pone precio si la copia quedó sin precio */
   async function pasarAlMin(M){
     if(!vaAlMin(M)) return null;
-    const tw = all.find(i=>catOf(i)==="minorista" && key(i)===key(M));
+    const tw = gemelo(M);
     if(!tw){ const { data, error } = await sb.from("productos").insert(copiaMin(M)).select(); if(!error && data) all.push(...data); return error || "creado" }
     if(!Number(tw.precio) && precioMin(M)){ const { error } = await sb.from("productos").update({precio:precioMin(M)}).eq("id", tw.id); if(!error) tw.precio = precioMin(M); return error || "precio" }
     return null;
@@ -1017,14 +1041,13 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
   async function autoIgualar(){
     if(igualando || !hasCatCol || !hasNuevoCol) return; igualando = true; let cambios = 0;
     try{
-      const may = new Map(all.filter(i=>catOf(i)==="mayorista" && !esCombo(i)).map(i=>[key(i), i]));
       const dia = v => v ? String(v).slice(0,10) : "";
       for(const m of all.filter(i=>catOf(i)==="minorista" && !esCombo(i))){
-        const M = may.get(key(m)); if(!M) continue;
-        const patch = {};
+        const M = gemelo(m); if(!M) continue;
+        const patch = vaAlMin(M) ? (patchPrecioMin(M, m) || {}) : {};
         if(!!M.stock !== !!m.stock) patch.stock = !!M.stock;
         if(dia(M.nuevo_desde) !== dia(m.nuevo_desde) && !!nuevoHasta(M) !== !!nuevoHasta(m)) patch.nuevo_desde = M.nuevo_desde || null;
-        if(!Number(m.precio) && precioMin(M)) patch.precio = precioMin(M);
+        if(!Number(m.precio) && precioMin(M) && !("precio" in patch)) patch.precio = precioMin(M);
         if(Object.keys(patch).length){ const { error } = await sb.from("productos").update(patch).eq("id", m.id); if(!error){ Object.assign(m, patch); cambios++ } }
       }
       for(const M of faltanMin()){ const r = await pasarAlMin(M); if(r && typeof r!=="object") cambios++ }
@@ -1033,8 +1056,7 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
   }
   function faltanMin(){
     if(!hasCatCol || !hasNuevoCol) return [];
-    const min = new Map(all.filter(i=>catOf(i)==="minorista").map(i=>[key(i), i]));
-    return all.filter(M => vaAlMin(M) && nuevoHasta(M) && (!min.get(key(M)) || (!Number(min.get(key(M)).precio) && precioMin(M))));
+    return all.filter(M => { if(!vaAlMin(M) || !nuevoHasta(M)) return false; const m = gemelo(M); return !m || (!Number(m.precio) && precioMin(M)) });
   }
   function checkMin(){
     const box = $("#minSync"); if(!box) return;
@@ -1066,7 +1088,7 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
     if(f==="nuevo"){ const on = e.target.checked; save(id, {nuevo_desde: on ? new Date().toISOString() : null}).then(async err=>{
       const M = all.find(i=>i.id==id);
       if(!err && M && !esCombo(M)){
-        const tw = all.find(i=>i.id!=M.id && catOf(i)!==catOf(M) && key(i)===key(M));
+        const tw = gemelo(M);
         if(tw){ const { error } = await sb.from("productos").update({nuevo_desde:M.nuevo_desde||null}).eq("id", tw.id); if(!error) tw.nuevo_desde = M.nuevo_desde||null }
         else if(on) await pasarAlMin(M);
         const tag = document.querySelector(`[data-saved="${id}"]`);
@@ -1075,14 +1097,26 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
       render(); checkMin() }); return }
     let v = f==="stock" ? e.target.checked : (f==="precio"||f==="precio_antes") ? toNum(e.target.value) : f==="opciones" ? e.target.value.split("\n").map(x=>x.trim()).filter(Boolean).join("\n") : e.target.value.trim();
     if((f==="nombre"||f==="marca") && !v){ e.target.value = items.find(i=>i.id==id)[f]; return }
+    /* el gemelo se busca ANTES de guardar (si cambiás el nombre, después ya no coincide) */
+    const M0 = all.find(i=>i.id==id), tw0 = M0 && catOf(M0)==="mayorista" && !esCombo(M0) ? gemelo(M0) : null;
     save(id, {[f]:v}).then(async err=>{
       const M = all.find(i=>i.id==id);
-      if(err || !M || !(f==="precio"||f==="precio_antes") || !vaAlMin(M) || !nuevoHasta(M)) return;
-      const tw = all.find(i=>catOf(i)==="minorista" && key(i)===key(M));
-      if(!tw){ await pasarAlMin(M); checkMin(); return }
-      if(!(Number(tw.precio_antes) > Number(tw.precio)) && precioMin(M) && Number(tw.precio)!==precioMin(M)){
-        const { error } = await sb.from("productos").update({precio:precioMin(M)}).eq("id", tw.id);
-        if(!error){ tw.precio = precioMin(M); const tag = document.querySelector(`[data-saved="${id}"]`); if(tag) tag.textContent = `Guardado ✓ (Minorista: ${fmt(tw.precio)})` }
+      if(err || !M) return;
+      const tag = document.querySelector(`[data-saved="${id}"]`);
+      /* Mayorista -> Minorista: nombre, marca y ml iguales */
+      if(tw0 && (f==="nombre"||f==="marca"||f==="ml") && String(tw0[f]||"")!==String(v)){
+        const { error } = await sb.from("productos").update({[f]:v}).eq("id", tw0.id);
+        if(!error){ tw0[f] = v; if(tag) tag.textContent = "Guardado ✓ (también en Minorista)" }
+      }
+      /* Mayorista -> Minorista: precio normal + RECARGO, en TODOS los perfumes */
+      if(!(f==="precio"||f==="precio_antes") || !vaAlMin(M)) return;
+      const tw = tw0 || gemelo(M);
+      if(!tw){ if(nuevoHasta(M)){ await pasarAlMin(M); checkMin() } return }
+      const patch = patchPrecioMin(M, tw);
+      if(patch){
+        const { error } = await sb.from("productos").update(patch).eq("id", tw.id);
+        if(!error){ Object.assign(tw, patch); if(tag) tag.textContent = `Guardado ✓ (Minorista: ${fmt(tw.precio)})` }
+        else if(tag){ tag.textContent = "Guardado ✓ (no se pudo pasar al Minorista)"; tag.classList.add("err") }
       }
       checkMin();
     });
@@ -1125,7 +1159,7 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
     try{ const url = await upload(file); await save(id, {imagen:url});
       /* si es del Mayorista y su copia del Minorista no tiene foto, le pone la misma */
       const it = items.find(i=>i.id==id);
-      if(CAT==="mayorista" && it){ const tw = all.find(i=>catOf(i)==="minorista" && key(i)===key(it) && !i.imagen); if(tw){ await sb.from("productos").update({imagen:url}).eq("id", tw.id); tw.imagen = url } }
+      if(CAT==="mayorista" && it){ const tw = gemelo(it); if(tw && !tw.imagen){ await sb.from("productos").update({imagen:url}).eq("id", tw.id); tw.imagen = url } }
       render() }
     catch(err){ if(tag){ tag.textContent="No se pudo subir"; tag.classList.add("err") } }
   });

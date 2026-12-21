@@ -869,14 +869,29 @@ async function load(){
     minRows = rows.filter(p=>cat(p)==="mayorista").map(p=>{ const reg = Math.max(toNum(p.precio), toNum(p.precio_antes)); return {...p, precio: reg?reg+R:0, precio_antes: 0, opciones: shiftOpts(p.opciones, R)} }); // minorista sin ofertas: precio regular
   }
   /* El Minorista copia del Mayorista el stock y "nuevo ingreso"; los nuevos ingresos que falten se suman con +RECARGO */
-  const kMM = p => (String(p.marca)+"|"+String(p.nombre)).toLowerCase().replace(/\s+/g," ").trim();
+  const nk = s => String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim();
+  const kMM = p => nk(p.marca)+"|"+nk(p.nombre);
   const esCombo = p => /combo/i.test(String(p.marca)+" "+String(p.categoria||""));
-  const mayMap = new Map(rows.filter(p=>cat(p)==="mayorista").map(p=>[kMM(p), p]));
+  const mayRows = rows.filter(p=>cat(p)==="mayorista" && !esCombo(p));
+  const mayMap = new Map(mayRows.map(p=>[kMM(p), p]));
+  /* si el nombre no coincide, el gemelo se busca por la misma foto (solo si esa foto es de un único perfume en cada catálogo) */
+  const fotoCount = list => list.reduce((m,p)=>(p.imagen && m.set(p.imagen,(m.get(p.imagen)||0)+1), m), new Map());
+  const fotoMay = fotoCount(mayRows), fotoMin = fotoCount(minRows);
+  const mayPorFoto = new Map(mayRows.filter(p=>p.imagen && fotoMay.get(p.imagen)===1).map(p=>[p.imagen, p]));
+  const minKeys = new Set(minRows.map(kMM));
+  const gemeloMay = m => mayMap.get(kMM(m)) || (m.imagen && fotoMin.get(m.imagen)===1 && mayPorFoto.has(m.imagen) && !minKeys.has(kMM(mayPorFoto.get(m.imagen))) ? mayPorFoto.get(m.imagen) : null);
   const R2 = toNum(CONFIG.RECARGO_MINORISTA), regMin = p => { const r = Math.max(toNum(p.precio), toNum(p.precio_antes)); return r ? r + R2 : 0 };
-  minRows = minRows.map(m=>{ const M = esCombo(m) ? null : mayMap.get(kMM(m)); if(!M) return m;
-    return {...m, stock:M.stock, nuevo_desde:M.nuevo_desde||null, precio: toNum(m.precio) ? m.precio : regMin(M)} });
-  const enMin = new Set(minRows.map(kMM));
-  for(const M of mayMap.values()) if(!esCombo(M) && nuevoDesde(M) && !enMin.has(kMM(M))) minRows.push({...M, id:"x"+M.id, catalogo:"minorista", precio:regMin(M), precio_antes:0});
+  /* Mayorista = fuente: stock, nuevo ingreso y precio (precio normal del Mayorista + recargo; si el Minorista tiene su propia oferta y sigue siendo más barata, se mantiene) */
+  const enMinSec = p => SECCIONES_MINORISTA.includes(secOf(p));
+  minRows = minRows.map(m=>{ const M = esCombo(m) ? null : gemeloMay(m); if(!M) return m;
+    const out = {...m, stock:M.stock, nuevo_desde:M.nuevo_desde||null};
+    const nuevo = enMinSec(M) ? regMin(M) : 0;
+    if(nuevo){ const p = toNum(m.precio), a = toNum(m.precio_antes);
+      if(a > p && p > 0 && p < nuevo){ out.precio_antes = nuevo } else { out.precio = nuevo; out.precio_antes = 0 } }
+    else if(!toNum(m.precio)) out.precio = regMin(M);
+    return out });
+  const enMin = new Set(minRows.map(m=>{ const M = esCombo(m) ? null : gemeloMay(m); return M ? kMM(M) : kMM(m) }));
+  for(const M of mayMap.values()) if(nuevoDesde(M) && !enMin.has(kMM(M))) minRows.push({...M, id:"x"+M.id, catalogo:"minorista", precio:regMin(M), precio_antes:0});
   porCatalogo.minorista = prep(minRows, "m").filter(p=>SECCIONES_MINORISTA.includes(secOf(p)));
   products = porCatalogo[MODE];
   // Sacar del carrito lo que ya no existe y refrescar precios
