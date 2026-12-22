@@ -459,6 +459,7 @@
   </section>
   <section id="remito" hidden>
     <div class="cathead"><h1>Remito / Pedido en el local</h1><button class="btn ghost" id="backPick2">← Volver</button></div>
+    <button class="btn danger" id="rClear" style="display:block;width:100%;margin-bottom:12px">Empezar de nuevo</button>
 
     <div class="sync" id="rEditBar" hidden></div>
     <div class="rcard">
@@ -475,7 +476,6 @@
       <div class="fields">
         <label>Precios del catálogo<select id="rCat"><option value="mayorista">Mayorista</option><option value="minorista">Minorista</option></select></label>
         <label>Entrega<select id="rEnt"><option>Retiro en el local</option><option>Envío por correo a sucursal</option><option>Envío por correo a domicilio</option><option>Motomensajería</option></select></label>
-        <label>Forma de pago<select id="rPago"><option>Efectivo</option><option>Transferencia</option><option>Mercado Pago</option><option>Tarjeta</option><option>A cuenta / pendiente</option></select></label>
         <label>Costo de envío ($)<input id="rEnvio" inputmode="numeric" placeholder="0"></label>
         <label>Descuento ($)<input id="rDesc" inputmode="numeric" placeholder="0"></label>
       </div>
@@ -496,7 +496,6 @@
       <textarea id="rObs" rows="2" placeholder="Opcional (seña, fecha de entrega, etc.)"></textarea>
       <label class="stock" style="margin-top:8px"><input type="checkbox" id="rDup" checked> Imprimir original y duplicado (2 hojas)</label>
       <div class="rbtns">
-        <button class="btn danger" id="rClear">Empezar de nuevo</button>
         <button class="btn ghost" id="rWa">Copiar detalle para el cliente</button>
         <button class="btn ghost" id="rVenta">💰 Pasar a ventas</button>
         <button class="btn ghost" id="rSave">Guardar sin imprimir</button>
@@ -1321,13 +1320,13 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
   const nro = n => "0001-" + String(n).padStart(8,"0");
   const hoy = d => new Date(d||Date.now()).toLocaleDateString("es-AR",{day:"2-digit",month:"2-digit",year:"numeric"});
   const norm = s => String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
-  const RF = ["rNombre","rTel","rLoc","rCat","rEnt","rPago","rEnvio","rDesc","rObs"];
+  const RF = ["rNombre","rTel","rLoc","rCat","rEnt","rEnvio","rDesc","rObs"];
 
   function rSaveDraft(){ try{ localStorage.setItem(RK, JSON.stringify({f:Object.fromEntries(RF.map(k=>[k,$("#"+k).value])), lines:R.lines, edit:R.edit})) }catch(e){} }
   function rLoadDraft(){ try{ const d = JSON.parse(localStorage.getItem(RK)||"null"); if(!d) return;
     RF.forEach(k=>{ if(d.f && d.f[k]!=null) $("#"+k).value = d.f[k] }); R.lines = d.lines||[]; R.edit = d.edit||null }catch(e){} rFixSel() }
   // si un borrador viejo dejó un desplegable con un valor que no existe, queda vacío (y el catálogo sin perfumes): volver a la 1ª opción
-  function rFixSel(){ ["rCat","rEnt","rPago"].forEach(k=>{ const el=$("#"+k); if(el.selectedIndex<0 || !el.value) el.selectedIndex = 0 }) }
+  function rFixSel(){ ["rCat","rEnt"].forEach(k=>{ const el=$("#"+k); if(el.selectedIndex<0 || !el.value) el.selectedIndex = 0 }) }
   function rEditUI(){
     const e = R.edit, bar = $("#rEditBar");
     bar.hidden = !e;
@@ -1408,7 +1407,7 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
       if(f==="aroma"){ l.aroma = e.target.value; const o = l.opts.find(o=>o.n===l.aroma); l.precio = o && o.p ? o.p : l.base }
       rRender();
     });
-    ["rNombre","rTel","rLoc","rEnt","rPago","rObs"].forEach(k=>$("#"+k).addEventListener("change", rSaveDraft));
+    ["rNombre","rTel","rLoc","rEnt","rObs"].forEach(k=>$("#"+k).addEventListener("change", rSaveDraft));
     ["rEnvio","rDesc"].forEach(k=>$("#"+k).addEventListener("input", rRender));
     $("#rCat").addEventListener("change", ()=>{
       // cambia a los precios del otro catálogo (busca el mismo perfume por marca + nombre)
@@ -1460,7 +1459,7 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
   function rCargar(r, editar){
     const d = r.datos, c = d.cliente;
     $("#rNombre").value=c.nombre||""; $("#rTel").value=c.tel||""; $("#rLoc").value=c.loc||"";
-    $("#rCat").value=d.catalogo; $("#rEnt").value=d.entrega; $("#rPago").value=d.pago; $("#rEnvio").value=d.envio||""; $("#rDesc").value=d.descuento||""; $("#rObs").value=d.obs||""; rFixSel();
+    $("#rCat").value=d.catalogo; $("#rEnt").value=d.entrega; $("#rEnvio").value=d.envio||""; $("#rDesc").value=d.descuento||""; $("#rObs").value=d.obs||""; rFixSel();
     R.lines = d.items.map(it=>{ const p = R.prods.find(x=>x.id==it.id); return {...it, base: p?Number(p.precio)||0:it.precio, opts: p?optsOf(p):[] } });
     R.edit = editar ? { numero:r.numero, cliente:r.cliente, creado:r.creado, local:!!r.local } : null; rEditUI();
     rRender(); window.scrollTo(0,0); $("#rMsg").style.color="var(--gold2)"; $("#rMsg").textContent = editar ? "" : `Copiado el remito ${nro(r.numero)}. Revisalo y guardalo como uno nuevo.`;
@@ -1476,7 +1475,7 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
     msg.textContent = "";
     const c = rCalc();
     return { cliente:{ nombre, tel:$("#rTel").value.trim(), loc:$("#rLoc").value.trim() },
-      catalogo:$("#rCat").value, entrega:$("#rEnt").value, pago:$("#rPago").value, envio:c.env, descuento:c.des, obs:$("#rObs").value.trim(),
+      catalogo:$("#rCat").value, entrega:$("#rEnt").value, envio:c.env, descuento:c.des, obs:$("#rObs").value.trim(),
       items: R.lines.map(l=>({ id:l.id, nombre:l.nombre, marca:l.marca, ml:l.ml, aroma:l.aroma||"", cant:l.cant, precio:l.precio })),
       subtotal:c.sub, total:c.total, unidades:c.uni };
   }
@@ -1534,7 +1533,7 @@ grant usage, select on sequence public.remitos_numero_seq to authenticated;`;
       <div class="rp-box">
         <div><span>Cliente:</span> <b>${esc(c.nombre)}</b></div><div><span>Celular:</span> ${esc(c.tel)}</div>
         <div><span>Localidad:</span> ${esc(c.loc)}</div><div><span>Lista de precios:</span> ${d.catalogo==="minorista"?"Minorista":"Mayorista"}</div>
-        <div><span>Entrega:</span> ${esc(d.entrega)}</div><div><span>Forma de pago:</span> ${esc(d.pago)}</div>
+        <div><span>Entrega:</span> ${esc(d.entrega)}</div>
       </div>
       <table><thead><tr><th class="c" style="width:9%">Cant.</th><th class="c" style="width:9%">Cód.</th><th>Descripción</th><th class="n" style="width:15%">P. unitario</th><th class="n" style="width:16%">Importe</th></tr></thead><tbody>${filas}${vacias}</tbody></table>
       <div class="rp-tot">
@@ -1560,7 +1559,7 @@ grant usage, select on sequence public.remitos_numero_seq to authenticated;`;
     L.push("", `Subtotal: ${fmt(d.subtotal)} (${d.unidades} unidad${d.unidades>1?"es":""})`);
     L.push(`Entrega: ${d.entrega}${d.envio?" — "+fmt(d.envio):""}`);
     if(d.descuento) L.push(`Descuento: −${fmt(d.descuento)}`);
-    L.push(`*Total: ${fmt(d.total)}*`, "", `💳 Forma de pago: ${d.pago}`);
+    L.push(`*Total: ${fmt(d.total)}*`);
     if(d.obs) L.push(`📝 ${d.obs}`);
     L.push("", "¡Gracias por tu compra! ✨");
     return L.join("\n");
@@ -2025,9 +2024,9 @@ grant usage, select on sequence public.pedidos_id_seq to anon, authenticated;`;
     $("#pVenta").onclick = ()=>{ const d = pDatos(); if(d) vcPasarAVentas(d, "pedido-" + P.cur.id, $("#pMsg")) };
     $("#pRem").onclick = ()=>{
       const d = pDatos(); if(!d) return;
-      const pago = "Transferencia", c = d.cliente;
+      const c = d.cliente;
       const rEnt = { sucursal:"Envío por correo a sucursal", domicilio:"Envío por correo a domicilio", moto:"Motomensajería", menvio:"Envío por correo a domicilio" }[d.entrega] || "Retiro en el local";
-      const f = { rNombre:c.nombre||"", rTel:c.tel||"", rLoc:c.loc||"", rCat:d.catalogo||"mayorista", rEnt, rPago:pago, rEnvio:d.envio?String(d.envio):"", rDesc:d.descuento?String(d.descuento):"",
+      const f = { rNombre:c.nombre||"", rTel:c.tel||"", rLoc:c.loc||"", rCat:d.catalogo||"mayorista", rEnt, rEnvio:d.envio?String(d.envio):"", rDesc:d.descuento?String(d.descuento):"",
         rObs:[`Pedido web ${pNro(P.cur.id)}`, c.dir, c.cp?"CP "+c.cp:"", d.notas, d.obs].filter(Boolean).join(" · ") };
       const lines = d.items.map(it=>{ const p = P.prods.find(x=>catOf(x)===(d.catalogo||"mayorista") && pKey(x)===pKey(it)); return { id:p?p.id:it.id, nombre:it.nombre, marca:it.marca, ml:it.ml, base:p?Number(p.precio)||0:it.precio, precio:it.precio, cant:it.cant, aroma:it.aroma, opts:p?optsOf(p):[] } });
       try{ localStorage.setItem(RK, JSON.stringify({ f, lines, edit:null })) }catch(e){}
