@@ -1955,7 +1955,8 @@ grant usage, select on sequence public.pedidos_id_seq to anon, authenticated;`;
     const cliente = { nombre: val(/^👤\s*Nombre y apellido:\s*/) || val(/^👤\s*Nombre:\s*/), loc: val(/^📍\s*Provincia y localidad:\s*/),
       dir: val(/^🚚\s*(Sucursal Correo Argentino|Dirección):\s*/) || val(/^🛵.*?:\s*/) || val(/^📍\s*Dirección:\s*/), cp: val(/^📮\s*Código postal:\s*/), email: val(/^📧\s*Email:\s*/), tel: val(/^📱\s*Celular:\s*/) };
     const sub = items.reduce((a,i)=>a+i.precio*i.cant,0);
-    return { catalogo:cat, entrega, entrega_txt:ENT_TXT[entrega], envio, cliente, notas: val(/^Comentarios:\s*/i), items, subtotal:sub, total:sub+envio, unidades:items.reduce((a,i)=>a+i.cant,0), cargado_a_mano:true };
+    const descuento = toNum(val(/^(?:🎅)?\s*Descuento[^:]*:\s*/i).replace(/[−-]/g,""));   // promo de la segunda unidad
+    return { catalogo:cat, entrega, entrega_txt:ENT_TXT[entrega], envio, descuento, cliente, notas: val(/^Comentarios:\s*/i), items, subtotal:sub, total:sub-descuento+envio, unidades:items.reduce((a,i)=>a+i.cant,0), cargado_a_mano:true };
   }
   async function pPegarCargar(){
     const msg = $("#pPegarMsg"); msg.style.color = "";

@@ -288,6 +288,25 @@
   #nuevosDlg .btns .ver:focus{outline:none}
   #nuevosDlg .btns .ver{background:var(--gold);border-color:var(--gold);color:#1a1209;font-weight:700}
   footer{border-top:1px solid var(--line);text-align:center;color:var(--muted);font-size:.85rem;padding:24px}
+  .sums .promo-l{color:#7fd08f;font-weight:600}
+  #promoAsk span{white-space:normal}
+  #promoAsk i{font-style:normal;font-size:1.3rem}
+  /* Papá Noel (inicio y minorista): al tocarlo sale el cartel de la promo */
+  #noel{position:fixed;left:8px;bottom:10px;z-index:25;width:92px;padding:0;border:0;background:none;cursor:pointer;filter:drop-shadow(0 4px 10px #000b);-webkit-tap-highlight-color:transparent}
+  #noel svg{display:block;width:100%;height:auto;overflow:visible}
+  #noel .saluda{transform-origin:150px 128px;animation:noelSaluda 2.6s ease-in-out infinite}
+  #noel .globo{position:absolute;left:64px;top:-20px;background:#fff;color:#a3161d;font-weight:700;font-size:.78rem;padding:5px 10px;border-radius:12px 12px 12px 2px;white-space:nowrap}
+  /* en el inicio del celular va al costado del logo, para no tapar los botones */
+  @media(max-width:700px){#noel.inicio{position:absolute;left:auto;right:10px;bottom:auto;top:96px;width:88px;z-index:5}
+    #noel.inicio .globo{left:auto;right:0;top:auto;bottom:-24px;border-radius:12px 2px 12px 12px}}
+  @keyframes noelSaluda{0%,45%,100%{transform:rotate(0)}10%,30%{transform:rotate(16deg)}20%,38%{transform:rotate(-8deg)}}
+  @media(prefers-reduced-motion:reduce){#noel .saluda{animation:none}}
+  #noelDlg{margin:auto;border:2px solid var(--gold);border-radius:22px;background:radial-gradient(ellipse at top,#c4242b,#7d0f16 75%);color:#fff;width:min(360px,88vw);max-height:92vh;overflow:auto;padding:20px 20px 18px;text-align:center}
+  #noelDlg::backdrop{background:#000c;backdrop-filter:blur(3px)}
+  #noelDlg svg{width:130px;height:auto;display:block;margin:0 auto 6px}
+  #noelDlg b{display:block;font-family:"Cormorant Garamond",serif;font-size:3.1rem;line-height:1;color:#ffe9b0}
+  #noelDlg h3{font-size:1.25rem;margin:6px 0 16px}
+  #noelDlg button{width:100%;min-height:48px;border:0;border-radius:12px;background:var(--gold);color:#1a1209;font-weight:700;font-size:1rem}
   .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--gold);color:#1a1209;padding:10px 18px;border-radius:999px;font-weight:600;transition:.3s;z-index:50}
   .toast.on{transform:translateX(-50%) translateY(0)}
 </style>
@@ -375,6 +394,7 @@
 <aside id="cart" aria-label="Carrito">
   <div class="a-head"><h2>Tu pedido</h2><button class="x" id="closeCart" aria-label="Cerrar">×</button></div>
   <div class="items" id="items"></div>
+  <div class="dec-ask" id="promoAsk" hidden><i>🎅</i><span id="promoAskTxt"></span></div>
   <div class="dec-ask" id="decAsk" hidden><i class="q">?</i><span>¿Necesitás decant?</span><button type="button" id="irDecants">Agregar decant</button></div>
   <div class="a-foot">
     <div class="telbox" id="telBox" hidden>
@@ -408,7 +428,7 @@
       <input id="sPhone" placeholder="📱 Celular" type="tel" inputmode="tel" autocomplete="tel">
     </div>
     <textarea id="cNotes" rows="2" placeholder="Comentarios (opcional)"></textarea>
-    <div class="sums"><div><span>Productos</span><span id="subtotal">$0</span></div><div><span>Envío</span><span id="shipCost">—</span></div></div>
+    <div class="sums"><div><span>Productos</span><span id="subtotal">$0</span></div><div class="promo-l" id="promoRow" hidden><span>🎅 Descuento 2ª unidad</span><span id="promoVal"></span></div><div><span>Envío</span><span id="shipCost">—</span></div></div>
     <div class="total"><span>Total</span><span id="total">$0</span></div>
     <p class="min-warn" id="minWarn" hidden></p>
     <a class="wa" id="sendWa" href="#" target="_blank" rel="noopener">Enviar pedido por WhatsApp</a>
@@ -418,6 +438,34 @@
 </aside>
 <div class="toast" id="toast">Agregado al carrito</div>
 <dialog id="shrDlg" aria-label="Compartir"><b>Compartir</b><a class="wa" id="shrWa" href="#" target="_blank" rel="noopener">WhatsApp</a><button id="shrCopy">Copiar link</button><button id="shrX">Cerrar</button></dialog>
+<button type="button" id="noel" aria-label="Papá Noel: ver la promo" hidden>
+  <svg viewBox="0 0 200 230" aria-hidden="true">
+    <!-- botas -->
+    <path d="M62 196h32v20q0 8-8 8H52q-6 0-6-6 0-9 16-12z" fill="#241b1b"/><path d="M138 196h-32v20q0 8 8 8h34q6 0 6-6 0-9-16-12z" fill="#241b1b"/>
+    <!-- brazo que saluda -->
+    <g class="saluda"><path d="M138 134 L170 92" stroke="#c51f28" stroke-width="27" stroke-linecap="round"/><path d="M161 86 L181 101" stroke="#fff" stroke-width="13" stroke-linecap="round"/><circle cx="182" cy="76" r="14" fill="#2f6b3c"/><ellipse cx="169" cy="74" rx="5.5" ry="9" transform="rotate(-30 169 74)" fill="#2f6b3c"/></g>
+    <!-- cuerpo -->
+    <path d="M100 104c40 0 58 38 58 72 0 20-14 28-58 28s-58-8-58-28c0-34 18-72 58-72z" fill="#d3242d"/>
+    <path d="M44 188c16 9 96 9 112 0 5 7 3 17-4 19-26 7-78 7-104 0-7-2-9-12-4-19z" fill="#fff"/>
+    <path d="M92 120h16v72H92z" fill="#fff"/>
+    <path d="M43 164c28 8 86 8 114 0v14c-28 8-86 8-114 0z" fill="#241b1b"/><rect x="86" y="163" width="28" height="22" rx="4" fill="#f0c75e"/><rect x="93" y="169" width="14" height="10" rx="2" fill="#241b1b"/>
+    <!-- brazo con regalo -->
+    <path d="M58 130 Q30 146 40 164" stroke="#c51f28" stroke-width="25" stroke-linecap="round" fill="none"/>
+    <g><rect x="16" y="160" width="46" height="38" rx="4" fill="#2f8a4a"/><path d="M35 160h8v38h-8z" fill="#f0c75e"/><path d="M39 160c-16-3-16-17-7-16 6 1 7 9 7 16 0-7 1-15 7-16 9-1 9 13-7 16z" fill="#f0c75e"/></g>
+    <circle cx="52" cy="168" r="11" fill="#2f6b3c"/>
+    <!-- cara y barba -->
+    <circle cx="100" cy="76" r="39" fill="#f8cfae"/>
+    <path d="M59 74c-9 36 13 70 41 72 28-2 50-36 41-72-7 12-20 17-41 17s-34-5-41-17z" fill="#fff"/>
+    <path d="M100 91c-8-9-25-7-29 4 9 7 23 6 29 0 6 6 20 7 29 0-4-11-21-13-29-4z" fill="#ece6e0"/>
+    <path d="M91 104q9 9 18 0z" fill="#b5333a"/>
+    <circle cx="100" cy="84" r="7.5" fill="#ee9d83"/><circle cx="74" cy="82" r="6.5" fill="#f2a596" opacity=".75"/><circle cx="126" cy="82" r="6.5" fill="#f2a596" opacity=".75"/>
+    <circle cx="86" cy="71" r="4.4" fill="#2a1c1c"/><circle cx="114" cy="71" r="4.4" fill="#2a1c1c"/><circle cx="87.5" cy="69.5" r="1.4" fill="#fff"/><circle cx="115.500" cy="69.5" r="1.4" fill="#fff"/>
+    <!-- gorro -->
+    <path d="M62 52C64 18 104-2 134 14c16 9 24 24 26 40-9-9-15-13-24-14l2 14z" fill="#d3242d"/><path d="M136 40c-4-10-9-15-17-19" stroke="#a3161d" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <circle cx="161" cy="58" r="10.500" fill="#fff"/><rect x="54" y="44" width="92" height="19" rx="9.5" fill="#fff"/>
+  </svg><span class="globo">¡Tocame! 🎁</span>
+</button>
+<dialog id="noelDlg" aria-labelledby="noelTit"><div id="noelDib"></div><b id="noelMonto"></b><h3 id="noelTit">en la segunda unidad</h3><button type="button" id="noelOk" autofocus>Ver catálogo minorista</button></dialog>
 <dialog id="nuevosDlg" aria-labelledby="nuevosTit">
   <h3 id="nuevosTit">No te pierdas lo nuevo del mercado</h3>
   <div class="minis" id="nuevosMinis"></div>
@@ -454,6 +502,10 @@ const CONFIG = Object.assign({
   // Carrito: cuadrito que pide el WhatsApp del cliente (lo ves en el panel, "Carritos sin enviar")
   CARRITO_TITULO: "📱 Dejanos tu WhatsApp y te guardamos el carrito",
   CARRITO_GANCHO: "",   // texto debajo del título (vacío = no se muestra)
+  // Promo de Papá Noel (solo minorista): descuento automático en la segunda unidad
+  PROMO_DESCUENTO: 10000,       // cuánto se descuenta (0 = apaga la promo y saca a Papá Noel)
+  PROMO_HASTA: "2026-12-31",    // último día de la promo, incluido (hora argentina)
+  PROMO_MISMO_PERFUME: false,   // false = dos perfumes cualquiera; true = 2 unidades del mismo perfume
 }, window.PL_CONFIG || {});
 
 /* Catálogo base (se usa solo si no hay planilla conectada). Precio vacío = "Consultar" */
@@ -848,6 +900,16 @@ const optsOf = p => sinAroma(p) ? [] : String(p.opciones||"").split(/\n/).map(s=
 const opcionesOf = p => optsOf(p).map(o=>o.n);
 const priceOf = (k, p) => { const a = aro(k); if(a){ const o = optsOf(p).find(o=>o.n===a); if(o && o.precio) return o.precio } return P(p) };
 const shiftOpts = (txt, R) => String(txt||"").split(/\n/).map(l=>{ const o=parseOpt(l); return o.precio ? `${o.n} = ${o.precio+R}` : l }).join("\n");
+/* Promo de Papá Noel: $ de descuento, una sola vez por pedido, desde la segunda unidad. Solo minorista; los combos no cuentan (ya tienen su precio). */
+const promoVigente = () => toNum(CONFIG.PROMO_DESCUENTO)>0 && new Date().toLocaleDateString("en-CA",{timeZone:"America/Argentina/Buenos_Aires"}) <= CONFIG.PROMO_HASTA;
+const promoActiva = () => MODE==="minorista" && promoVigente();
+function promoUnidades(){
+  const porPerfume = {};
+  for(const k in cart){ const p = products.find(x=>x.id===pid(k)); if(p && p.precioN && esPerfume(p) && !esCombo(p)) porPerfume[p.id] = (porPerfume[p.id]||0) + cart[k] }
+  const n = Object.values(porPerfume);
+  return CONFIG.PROMO_MISMO_PERFUME ? Math.max(0, ...n) : n.reduce((a,q)=>a+q,0);
+}
+const descuentoPromo = () => promoActiva() && promoUnidades()>=2 ? toNum(CONFIG.PROMO_DESCUENTO) : 0;
 const enCarrito = p => Object.keys(cart).filter(k=>pid(k)===p.id).reduce((a,k)=>a+cart[k],0);
 const P  = p => p.precioN;
 const PA = p => p.antesN;
@@ -929,7 +991,7 @@ async function load(){
   products = porCatalogo[MODE];
   // Sacar del carrito lo que ya no existe y refrescar precios
   for(const id in cart) if(!products.find(p=>p.id===pid(id))) delete cart[id];
-  renderChips(); render(); renderCart(); abrirCompartido(); avisarNuevos();
+  renderChips(); render(); renderCart(); pintarNoel(); abrirCompartido(); avisarNuevos();
 }
 
 /* Ilustración de frasco generada para cada perfume (se reemplaza por la foto si cargás "imagen") */
@@ -1125,6 +1187,7 @@ function renderCart(){
       <div class="qty"><button data-dec="${esc(id)}">−</button><span>${qty}</span><button data-inc="${esc(id)}">+</button></div>
     </div>`}).join("") : `<p class="empty">Tu carrito está vacío.</p>`;
   $("#count").textContent = count;
+  $("#promoAsk").hidden = !(promoActiva() && promoUnidades()===1);
   pintarTel(count);
   const hayDec = products.some(p=>secOf(p)==="decants");   // solo si el catálogo tiene decants (hoy: mayorista)
   const yaDec = ids.some(id=>{ const p = products.find(x=>x.id===pid(id)); return p && secOf(p)==="decants" });
@@ -1190,7 +1253,9 @@ function updateShip(){
   const envio = v ? ENVIOS[v].costo() : 0;
   $("#subtotal").textContent = fmt(sub);
   $("#shipCost").textContent = !v ? "Elegí una opción" : envio ? fmt(envio) : (v==="moto"||v==="menvio" ? "A coordinar" : "Sin cargo");
-  $("#total").textContent = fmt(sub + envio);
+  const desc = descuentoPromo();
+  $("#promoRow").hidden = !desc; $("#promoVal").textContent = "−" + fmt(desc);
+  $("#total").textContent = fmt(sub - desc + envio);
   updateWaLink();
 }
 function buildMessage(){
@@ -1202,13 +1267,15 @@ function buildMessage(){
     if(!p.precioN) consult = true;
     return `• ${q} x ${p.nombre}${aro(id)?" — Aroma: "+aro(id):""} (${p.marca}${p.ml?" "+p.ml+"ml":""}) — ${p.precioN?fmt(sub):"precio a consultar"}${p.antesN?" (OFERTA)":""}`;
   });
+  const desc = descuentoPromo();
   const msg = [
     `¡Hola! Quiero hacer este *pedido ${MODE.toUpperCase()}* 🛍️`, ``,
     ...lines, ``,
     `🧴 *Cantidad de unidades: ${unidadesCarrito()}*`,
     `Subtotal: ${fmt(total)}`,
+    ...(desc ? [`🎅 Descuento 2ª unidad: −${fmt(desc)}`] : []),
     `Entrega: ${v?ENVIOS[v].txt:"-"}${envio?" — "+fmt(envio):""}`,
-    `*Total: ${fmt(total+envio)}*${consult?" + productos a consultar":""}${v==="moto"||v==="menvio"?" + envío a coordinar":""}`, ``,
+    `*Total: ${fmt(total-desc+envio)}*${consult?" + productos a consultar":""}${v==="moto"||v==="menvio"?" + envío a coordinar":""}`, ``,
     ...(isCorreo() ? [
       `📦 *Datos para el envío*`,
       `👤 Nombre y apellido: ${$("#sName").value.trim()}`,
@@ -1279,13 +1346,13 @@ function datosPedido(){
   const v = $("#cDelivery").value, correo = isCorreo(), envio = v ? ENVIOS[v].costo() : 0;
   const items = Object.keys(cart).map(id=>{ const p = products.find(x=>x.id===pid(id)); if(!p) return null;
     return { id:p.id, nombre:p.nombre, marca:p.marca, ml:p.ml||"", aroma:aro(id)||"", cant:cart[id], precio:priceOf(id,p)||0, oferta:!!p.antesN } }).filter(Boolean);
-  const sub = items.reduce((a,i)=>a+i.precio*i.cant,0);
+  const sub = items.reduce((a,i)=>a+i.precio*i.cant,0), descuento = descuentoPromo();
   const val = sel => $(sel).value.trim();
   const cliente = correo ? { nombre:val("#sName"), loc:val("#sLoc"), dir:val("#sAddr"), cp:val("#sCP"), email:val("#sEmail"), tel:val("#sPhone") }
     : v==="moto" ? { nombre:"", dir:val("#mAddr") }
     : { nombre:val("#cName"), dir: v==="menvio" ? val("#cAddress") : "" };
   return { catalogo:MODE, entrega:v, entrega_txt:v?ENVIOS[v].txt:"", envio, cliente, notas: $("#cNotes").hidden ? "" : val("#cNotes"),
-    items, subtotal:sub, total:sub+envio, unidades:items.reduce((a,i)=>a+i.cant,0), perfumes:unidadesCarrito() };
+    items, subtotal:sub, descuento, total:sub-descuento+envio, unidades:items.reduce((a,i)=>a+i.cant,0), perfumes:unidadesCarrito() };
 }
 function guardarPedido(){
   try{
@@ -1348,7 +1415,7 @@ function guardarCarrito(estado, forzar){
     let vid = localStorage.getItem("pl_vid"); if(!vid){ vid = Math.random().toString(36).slice(2)+Date.now().toString(36); localStorage.setItem("pl_vid", vid) }
     const items = Object.keys(cart).map(id=>{ const p = products.find(x=>x.id===pid(id)); if(!p) return null;
       return { nombre:p.nombre, marca:p.marca, ml:p.ml||"", aroma:aro(id)||"", cant:cart[id], precio:priceOf(id,p)||0 } }).filter(Boolean);
-    const total = items.reduce((a,i)=>a+i.precio*i.cant,0);
+    const total = items.reduce((a,i)=>a+i.precio*i.cant,0) - descuentoPromo();
     const clave = vid+"|"+MODE, firma = JSON.stringify([tel,estado,items]);
     const fk = "pl_carr_"+MODE;
     if(!forzar && localStorage.getItem(fk)===firma) return;   // no repetir lo mismo
@@ -1421,6 +1488,17 @@ $("#nuevosVer").onclick = verNuevos;
 $("#nuevosMinis").onclick = verNuevos;
 $("#nuevosCerrar").onclick = ()=>$("#nuevosDlg").close();
 
+/* Papá Noel saluda en el inicio y en el minorista (no en el mayorista): tocarlo muestra el cartel y el botón lleva al minorista. El descuento se aplica igual aunque no lo toquen. */
+function pintarNoel(){ $("#noel").hidden = !promoVigente() || (!$("#shop").hidden && MODE!=="minorista"); if($("#noel").hidden && $("#noelDlg").open) $("#noelDlg").close();
+  $("#noel").classList.toggle("inicio", $("#shop").hidden);
+  $("#noelOk").textContent = $("#shop").hidden ? "Ver catálogo minorista" : "¡Lo quiero!" }
+{ const monto = "$" + toNum(CONFIG.PROMO_DESCUENTO).toLocaleString("es-AR"), cual = CONFIG.PROMO_MISMO_PERFUME ? "otra unidad del mismo perfume" : "otro perfume";
+  $("#noelMonto").textContent = monto + " OFF"; $("#promoAskTxt").textContent = `Sumá ${cual} y tenés ${monto} OFF`; }
+$("#noelDib").innerHTML = $("#noel svg").outerHTML;
+$("#noel").onclick = ()=>$("#noelDlg").showModal();
+$("#noelOk").onclick = ()=>{ $("#noelDlg").close(); location.hash = "minorista" };
+$("#noelDlg").addEventListener("click", e=>{ if(e.target.id==="noelDlg") e.target.close() });
+
 function route(){
   const mode = location.hash.replace("#","");
   contarVisita(mode==="mayorista"||mode==="minorista" ? mode : "inicio");
@@ -1439,6 +1517,7 @@ function route(){
   }
   openCart(false); if($("#det").open) $("#det").close(); window.scrollTo(0,0);
   if($("#nuevosDlg").open) $("#nuevosDlg").close();
+  pintarNoel();
   nuevosPend = inShop; avisarNuevos();
 }
 window.addEventListener("hashchange", route);
