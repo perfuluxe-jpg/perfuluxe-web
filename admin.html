@@ -2063,53 +2063,107 @@ grant usage, select on sequence public.pedidos_id_seq to anon, authenticated;`;
     if(window.Tesseract) return Promise.resolve();
     return new Promise((ok,mal)=>{ const s = document.createElement("script"); s.src = TESS_URL; s.onload = ok; s.onerror = ()=>mal(new Error("no se pudo cargar el lector")); document.head.appendChild(s) });
   }
-  /* agranda la foto y la pasa a blanco y negro: así el lector no confunde números */
+  /* agranda la foto, borra las rayas verticales de la tabla (el lector las toma por ":", "!" o "i") y la pasa a blanco y negro */
   function pvPreparar(img, umbral){
-    const k = Math.min(2.5, Math.max(1, 2600/img.naturalWidth));
+    const k = Math.min(4, Math.max(1, 2600/img.naturalWidth));
     const c = document.createElement("canvas"); c.width = Math.round(img.naturalWidth*k); c.height = Math.round(img.naturalHeight*k);
-    const x = c.getContext("2d"); x.imageSmoothingQuality = "high"; x.drawImage(img,0,0,c.width,c.height);
-    if(umbral){ const im = x.getImageData(0,0,c.width,c.height), a = im.data;
-      for(let i=0;i<a.length;i+=4){ const v = (a[i]*.299 + a[i+1]*.587 + a[i+2]*.114) < umbral ? 0 : 255; a[i]=a[i+1]=a[i+2]=v }
-      x.putImageData(im,0,0) }
+    const x = c.getContext("2d", { willReadFrequently:true }); x.imageSmoothingQuality = "high"; x.drawImage(img,0,0,c.width,c.height);
+    const im = x.getImageData(0,0,c.width,c.height), a = im.data, W = c.width, H = c.height;
+    const g = new Uint8Array(W*H); for(let i=0,j=0;i<a.length;i+=4,j++) g[j] = a[i]*.299 + a[i+1]*.587 + a[i+2]*.114;
+    pvRayas(g, W, H, k).forEach(([cx,y0,y1])=>{ for(let y=y0;y<=y1;y++) for(let xx=Math.max(0,cx-1);xx<=Math.min(W-1,cx+1);xx++){ const j = y*W+xx; g[j] = 255; a[j*4]=a[j*4+1]=a[j*4+2]=255 } });
+    if(umbral) for(let j=0;j<g.length;j++){ const v = g[j] < umbral ? 0 : 255, i = j*4; a[i]=a[i+1]=a[i+2]=v }
+    x.putImageData(im,0,0);
     return c;
   }
-  /* una línea de la lista: NOMBRE  CANTIDAD  PRECIO  SUBTOTAL */
+  /* rayas verticales (llenas o de puntitos): columnas finas con tinta seguida, sin los huecos que deja el texto entre renglones */
+  function pvRayas(g, W, H, k){
+    const hueco = Math.max(3, Math.round(3.2*k)), lado = Math.max(3, Math.round(2.6*k)), min = Math.max(60, H*.12), out = [];
+    const osc = (x,y) => x >= 0 && x < W && g[y*W+x] < 200;
+    for(let x=0;x<W;x++){
+      let ini = -1, ult = -1;
+      const cerrar = () => { if(ini >= 0 && ult-ini >= min){ let v = 0, n = 0;
+          for(let y=ini;y<=ult;y+=2){ n++; if(osc(x-lado,y)) v++; if(osc(x+lado,y)) v++ }
+          if(v/n < .8) out.push([x,ini,ult]) } ini = -1 };
+      for(let y=0;y<H;y++) if(osc(x,y)){ if(ini < 0) ini = y; else if(y-ult > hueco){ cerrar(); ini = y } ult = y }
+      cerrar();
+    }
+    return out;
+  }
+  /* cantidad × precio = subtotal. El precio de la lista viene redondeado a centavos, así que con 12 unidades
+     puede diferir hasta 12 × medio centavo (12 × 31,93 = 383,16 y la lista dice 383,20) */
+  const pvCierra = (q, p, s) => q > 0 && Number.isInteger(q) && p > 0 && s > 0 && Math.abs(q*p - s) <= q*.005 + .011;
+  const pvSub = f => f.sub || (+f.cant||0)*(+f.usd||0);
+  /* lee el texto de la lista. Sirve con la cantidad ATRÁS (NOMBRE CANTIDAD PRECIO SUBTOTAL) o ADELANTE (CANT DESCRIPCION PRECIO SUBTOTAL):
+     el orden se decide una vez para toda la lista. La fila que no cierra queda marcada (rev) para revisar */
   function pvLeer(texto){
-    const filas = []; let total = 0;
+    let total = 0, titulo = null; const crudas = [];
     texto.split("\n").forEach(l=>{
-      l = l.replace(/\b(u\$s|us\$|usd|u\$d)\b|\$/gi," ").replace(/[|\[\]{}—–_~“”"'`]/g," ").replace(/[»«©®]/g," ? ").replace(/\s+/g," ").trim();
-      if(!l || /^(item|cantidad|precio|subtotal)/i.test(l)) return;
-      const t = l.split(" "); const fin = [];
-      while(t.length && fin.length < 3){ let w = t[t.length-1];
+      l = l.replace(/\b(u\$s|us\$|usd|u\$d)(?=\b|\d)|\$/gi," ").replace(/[|\[\]{}—–_~“”"'`]/g," ").replace(/[»«©®]/g," ? ")
+        .replace(/(^|\s)[uli]s[a-z0]?[:.]?\s*(?=[^\sA-Za-z0-9]?\d+[.,]?\d*\S?(\s|$))/gi," ") /* "USD" mal leído: usp, usb, lsd */
+        .replace(/\s+/g," ").trim();
+      if(!l) return;
+      const iq = l.search(/\bcant/i), id = l.search(/\b(item|descrip|producto|art[ií]culo|detalle|perfume|nombre|modelo)/i);
+      if(iq >= 0 && id >= 0 && !/\d/.test(l)){ titulo = { adelante: iq < id, sub: /total|importe/i.test(l) }; return }
+      if(/^(item|cantidad|precio|subtotal\b(?!.*\d))/i.test(l)) return;
+      const t = l.split(" "), fin = [], raw = [];
+      while(t.length && fin.length < 3){ const w0 = t[t.length-1]; let w = w0;
+        if(/^[^A-Za-z0-9?]+$/.test(w)){ t.pop(); continue } /* pedacito de raya */
+        w = w.replace(/^[^A-Za-z0-9?]+(?=\d)|(\d)[^A-Za-z0-9?]+$/g,"$1");
         /* números mal leídos: "S57" (era $57), "2O" (era 20) */
         if(/^S\d[\d.,]*$/.test(w)) w = w.slice(1);
         else if(/\d/.test(w) && /^[\dOoIl.,]+$/.test(w)) w = w.replace(/[Oo]/g,"0").replace(/[Il]/g,"1");
-        if(/^\d+([.,]\d+)?$/.test(w)) fin.unshift(pvNum(w));
+        if(/^\d+([.,]\d+)*$/.test(w)) fin.unshift(pvNum(w));
         else if(w.length <= 2 && !/[aeiou]/i.test(w)) fin.unshift(NaN); /* número mal leído */
         else break;
-        t.pop() }
-      let nombre = t.join(" ").replace(/^[^A-Za-z0-9ÁÉÍÓÚÑáéíóúñ]+/,"").trim();
-      if(!/[A-Za-zÁÉÍÓÚÑ]{2}/.test(nombre)){ const n = fin.filter(isFinite); if(n.length===1 && !nombre) total = n[0]; return }
-      if(!fin.length) return;
-      let [q,p,s] = fin.length===3 ? fin : fin.length===2 ? [fin[0],fin[1],NaN] : [1,fin[0],NaN]; /* un solo número = precio */
-      /* listas con la CANTIDAD ADELANTE: "6 Qimmah for women 18.5 111" (cantidad, nombre, precio, subtotal) */
-      const lead = nombre.match(/^(\d{1,3})\s+(.*[A-Za-zÁÉÍÓÚÑáéíóúñ].*)$/);
-      if(lead && fin.length >= 2){
-        const L = +lead[1], a2 = fin[fin.length-2], b2 = fin[fin.length-1];
-        const normalOk = fin.length===3 && isFinite(q) && isFinite(p) && isFinite(s) && Math.abs(q*p-s) < .02;
-        if(!normalOk && L > 0 && isFinite(b2) && (isFinite(a2) ? Math.abs(L*a2-b2) < .02 : true)){
-          nombre = lead[2].trim(); q = L; p = isFinite(a2) ? a2 : Math.round(b2/L*100)/100; s = b2;
-        }
-      }
-      let rev = false;
-      if(isFinite(q) && isFinite(p) && isFinite(s) && Math.abs(q*p-s) < .02){}
-      else if(isFinite(q) && q>0 && isFinite(s) && Math.abs(Math.round(s/q*100)-s/q*100) < .001){ p = Math.round(s/q*100)/100; rev = true }
-      else if(isFinite(q) && isFinite(p)){ rev = fin.length===3 }
-      else rev = true;
-      filas.push({ nombre, cant: isFinite(q) ? q : 0, usd: isFinite(p) ? p : 0, rev });
+        raw.unshift(w0); t.pop() }
+      const nombre = t.join(" ").replace(/^[^A-Za-z0-9ÁÉÍÓÚÑáéíóúñ]+/,"").replace(/\s+[^A-Za-z0-9ÁÉÍÓÚÑáéíóúñ)]+$/,"").trim();
+      if(/^(sub)?\s*total\b/i.test(nombre)){ const n = fin.filter(isFinite); if(n.length && !/unid|cant|items|perfumes/i.test(nombre)) total = n[n.length-1]; return }
+      if(!/[A-Za-zÁÉÍÓÚÑ]{2}/.test(nombre) && !(raw.length === 3 && /[A-Za-z]{2}/.test(raw[0]))){ const n = fin.filter(isFinite); if(n.length && n.length < 3 && !nombre) total = n[n.length-1]; return }
+      if(fin.length) crudas.push({ nombre, fin, raw });
+      else if(crudas.length && /^\d{1,3}\s+[A-Za-zÁÉÍÓÚÑáéíóúñ]{2,}/.test(nombre)) crudas.push({ nombre, fin:[NaN,NaN], raw:["",""], sinNum:true }); /* renglón sin precio leído: queda para revisar, no se pierde */
+    });
+    /* CANTIDAD ADELANTE: el precio y el subtotal son los dos últimos; lo que sobra es del nombre ("9 PM", "Oud 24") */
+    const adelante = c => {
+      const n = c.fin.length, nom = (c.nombre + " " + c.raw.slice(0, Math.max(0,n-2)).filter(w=>/[A-Za-z0-9]/.test(w)).join(" ")).trim();
+      const m = nom.match(/^(\d{1,3})\s+(.*[A-Za-zÁÉÍÓÚÑáéíóúñ].*)$/);
+      return { nom, L: m ? +m[1] : NaN, resto: (m ? m[2] : nom).replace(/^[^A-Za-z0-9ÁÉÍÓÚÑáéíóúñ]+/,"").trim(), p: n >= 2 ? c.fin[n-2] : NaN, s: c.fin[n-1] };
+    };
+    const okA = c => { const a = adelante(c); return pvCierra(a.L, a.p, a.s) }, okB = c => c.fin.length === 3 && pvCierra(...c.fin);
+    const N = crudas.length, cuenta = f => crudas.filter(f).length;
+    const conDos = cuenta(c=>c.fin.length >= 2), esA = titulo ? titulo.adelante
+      : cuenta(okA) !== cuenta(okB) ? cuenta(okA) > cuenta(okB) : conDos < N*.3 && cuenta(c=>/^\d{1,3}\s/.test(c.nombre)) > N*.6;
+    const sinSub = !(titulo && titulo.sub) && !cuenta(c=>okA(c) || okB(c)) && (!!titulo || (esA ? conDos : cuenta(c=>c.fin.length === 3)) < N*.3);
+    /* si se perdió la coma ("2954" por 29,54) la recupero sólo cuando así la cuenta cierra justo */
+    const coma = (q, p, s) => [[p,s],[p/100,s],[p,s/100],[p/100,s/100]].find(([a,b])=>(a === p || (Number.isInteger(p) && p >= 100)) && (b === s || (Number.isInteger(s) && s >= 100)) && pvCierra(q,a,b));
+    const filas = crudas.filter(c=>esA || !c.sinNum).map(c=>{
+      const fila = (nombre, q, p, s, rev) => { q = isFinite(q) ? q : 0; p = isFinite(p) ? Math.round(p*100)/100 : 0;
+        return { nombre, cant:q, usd:p, rev: !!rev || /\d[.,]\d|\d{4}/.test(nombre) || !Number.isInteger(q) || q <= 0 || p <= 0, ...(pvCierra(q,p,s) ? { sub:s } : {}) } };
+      const leerA = () => {
+        const a = adelante(c); let k = coma(a.L, a.p, a.s); if(k) return fila(a.resto, a.L, k[0], k[1]);
+        if(sinSub && c.fin.length === 1) return fila(a.resto, a.L, a.s, NaN);
+        const q = Math.round(a.s/a.p);
+        if(pvCierra(q, a.p, a.s)){ /* la cantidad se leyó mal o no se leyó, pero sale justa del subtotal */
+          if(isFinite(a.L)) return fila(a.L >= 100 ? a.nom : a.resto, q, a.p, a.s, true);
+          const m = a.nom.match(/^(\S{1,2})\s+(.+)$/), leido = m && +m[1].replace(/[|IiLl]/g,"1").replace(/[Zz]/g,"2").replace(/[Oo]/g,"0").replace(/[Ss]/g,"5").replace(/B/g,"8");
+          return fila(leido === q ? m[2] : a.nom, q, a.p, a.s, leido !== q) }
+        if(isFinite(a.L) && a.L > 0 && !isFinite(a.p) && isFinite(a.s)) return fila(a.resto, a.L, a.s/a.L, a.s, true);
+        return fila(a.resto, a.L, a.p, a.s, true);
+      };
+      const leerB = () => {
+        let f = c.fin; if(sinSub && f.length === 3){ c = { ...c, nombre: (c.nombre + " " + c.raw[0]).trim() }; f = f.slice(1) }
+        if(f.length === 3){ const [q,p,s] = f, k = coma(q,p,s); if(k) return fila(c.nombre, q, k[0], k[1]);
+          if(isFinite(q) && q > 0 && isFinite(s) && Math.abs(Math.round(s/q*100)-s/q*100) < .001) return fila(c.nombre, q, s/q, s, true);
+          return fila(c.nombre, q, p, s, true) }
+        if(f.length === 2) return Number.isInteger(f[0]) || !(f[1] >= f[0]) ? fila(c.nombre, f[0], f[1], NaN, !sinSub) : fila(c.nombre, Math.round(f[1]/f[0]), f[0], f[1], true);
+        return fila(c.nombre, 1, f[0], NaN, !sinSub); /* un solo número = precio */
+      };
+      return esA ? (!okA(c) && okB(c) ? leerB() : leerA()) : (!okB(c) && okA(c) ? leerA() : leerB());
     });
     return { filas, total };
   }
+  /* la suma de los subtotales contra el total escrito en la lista */
+  const pvSuma = r => Math.round(r.filas.reduce((a,f)=>a+pvSub(f),0)*100)/100;
+  const pvTotalMal = r => !!r.total && Math.abs(r.total - pvSuma(r)) > .02 + r.filas.reduce((a,f)=>a+(f.sub ? 0 : (+f.cant||0)*.005),0);
   /* PDF: si trae texto lo leo directo; si es escaneado, lo paso a imagen y lo leo como foto */
   async function pvPDF2(file){
     const msg = t => { $("#pvMsg").style.color = "var(--muted)"; $("#pvMsg").textContent = t };
@@ -2191,8 +2245,8 @@ grant usage, select on sequence public.pedidos_id_seq to anon, authenticated;`;
         if(cQ < 0) q = 1;
         if(!p && q && s) p = Math.round(s/q*100)/100;
         if(!p && !q) return;
-        const rev = !p || !q || (s && Math.abs(q*p-s) > .02);
-        res.filas.push({ nombre, cant:q||0, usd:Math.round((p||0)*100)/100, rev });
+        p = Math.round((p||0)*100)/100; const rev = !(p > 0) || !(q > 0) || !Number.isInteger(q) || (s > 0 && !pvCierra(q,p,s));
+        res.filas.push({ nombre, cant:q||0, usd:p, rev, ...(pvCierra(q,p,s) ? { sub:s } : {}) });
       });
     }
     PV.d.foto = vista.length ? pvVistaTabla(vista) : ""; $("#pvImg").hidden = !PV.d.foto; if(PV.d.foto) $("#pvImg").src = PV.d.foto; pvGuardar();
@@ -2218,39 +2272,50 @@ grant usage, select on sequence public.pedidos_id_seq to anon, authenticated;`;
     await cargarTess();
     const w = await Tesseract.createWorker("eng", 1, { logger: m => { if(m.status==="recognizing text") msg(`Leyendo la lista… ${Math.round(m.progress*100)}%`) } });
     await w.setParameters({ tessedit_pageseg_mode: "6", preserve_interword_spaces: "1" });
-    let mejor = null;
-    for(const u of [153, 120, 0]){
+    /* leo la foto con distintos contrastes hasta que TODO cierre; si una fila no cierra, uso la de otra lectura donde sí */
+    const lecturas = [], puntos = r => r.filas.length - r.filas.filter(f=>f.rev).length*2 - (pvTotalMal(r) ? 1 : 0);
+    for(const u of [153, 120, 0, 185]){
       const { data } = await w.recognize(pvPreparar(img, u));
-      const r = pvLeer(data.text);
-      const malas = r.filas.filter(f=>f.rev).length;
-      if(!mejor || r.filas.length - malas*2 > mejor.filas.length - mejor.malas*2) mejor = { ...r, malas };
-      if(r.filas.length >= 3 && !malas) break;
+      const r = pvLeer(data.text); lecturas.push(r);
+      if(r.filas.length >= 3 && !r.filas.some(f=>f.rev) && !pvTotalMal(r)) break;
     }
+    const mejor = lecturas.reduce((a,b)=>puntos(b) > puntos(a) ? b : a);
+    mejor.filas = mejor.filas.map((f,i)=>{ if(!f.rev) return f;
+      for(const r of lecturas) if(r !== mejor && r.filas.length === mejor.filas.length && r.filas[i].sub && !r.filas[i].rev && pvDice(pvNorm(f.nombre), pvNorm(r.filas[i].nombre)) >= .7) return r.filas[i];
+      return f });
     await w.terminate();
     return mejor;
   }
 const PV_IGN = new Set(["masc","masculino","men","man","woman","women","hombre","mujer","edicion","edition","limitada","limited","the","al","de","el","la","in","for","him","her","badee","bade","oud"]);
 const pvNorm = s => " " + String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"")
-  .replace(/[^a-z0-9 ]/g," ").replace(/\b(edp|edt|eau|parfum|extrait|dp|toilette|pour|ml|\d+ ?ml)\b/g," ")
+  .replace(/[^a-z0-9 ]/g," ").replace(/\b(and|y)\b/g," ").replace(/\b(edp|edt|eau|parfum|extrait|extract|dp|toilette|pour|ml|\d+ ?ml)\b/g," ")
   .replace(/\bcdn\b/g,"club de nuit").replace(/\s+/g," ") + " ";
 const pvBig = s => { s = s.replace(/ /g,""); const m = new Map(); for(let i=0;i<s.length-1;i++){ const b = s.slice(i,i+2); m.set(b,(m.get(b)||0)+1) } return [m, Math.max(1,s.length-1)] };
 function pvDice(a,b){ if(a===b) return 1; const [ma,na]=pvBig(a),[mb,nb]=pvBig(b); let k=0; for(const [x,c] of ma) k+=Math.min(c, mb.get(x)||0); return 2*k/(na+nb) }
 const pvToks = s => s.trim().split(" ").filter(Boolean);
 const pvCubre = (a, b) => a.every(t => PV_IGN.has(t) || b.some(u => pvDice(t,u) >= .6));
-/* busca el perfume del catálogo: parecido general + que no sobre ni falte ninguna palabra importante */
+/* hombre / mujer: si la lista dice Woman nunca puede caer en el Man (ni al revés) */
+const PV_F = /\b(woman|women|mujer|femenino|fem|femme|her|lady|ladies)\b/, PV_M = /\b(man|men|hombre|masculino|masc|homme|him)\b/;
+const pvGen = s => { const f = PV_F.test(s), m = PV_M.test(s); return f === m ? "" : f ? "f" : "m" };
+/* el mismo perfume en EDP, Parfum o Extrait: si hay dos, va el que dice la lista (sin aclarar = EDP) */
+const pvConc = s => /extra(it|ct)/i.test(s) ? "x" : /\bparfum\b/i.test(String(s).replace(/eau de parfum/ig,"edp")) ? "p" : "e";
+/* busca el perfume del catálogo: parecido general + que no sobre ni falte ninguna palabra importante.
+   Si la lista no aclara y hay dos igual de parecidos (Man y Woman), queda en blanco para elegirlo a mano */
 function pvMatch(nombre, prods){
-  const o = pvNorm(nombre).trim(); if(!o) return null; const ot = pvToks(o);
-  let best = null;
+  const o = pvNorm(nombre).trim(); if(!o) return null; const ot = pvToks(o), og = pvGen(o), kit = /\bkit\b/;
+  let best = null, empate = false;
   for(const p of prods){
     const n = pvNorm(p.nombre).trim(), m = pvNorm(p.marca).trim();
     const sin = t => pvToks(t).filter(x=>!PV_IGN.has(x)).join(" ");
-    const s = Math.max(pvDice(o,n), pvDice(o,(m+" "+n)), pvDice(sin(o),sin(n)));
-    if(best && s <= best.s) continue;
+    const ng = pvGen(n); if((og && ng && og !== ng) || kit.test(o) !== kit.test(n)) continue;
+    const s = Math.max(pvDice(o,n), pvDice(o,(m+" "+n)), pvDice(sin(o),sin(n))) + (og === ng ? .001 : 0) + (pvConc(nombre) === pvConc(p.nombre) ? .0005 : 0);
+    if(best && s < best.s) continue;
     const nt = pvToks(n), mt = pvToks(m);
     const okTok = (pvCubre(ot, nt.concat(mt)) && pvCubre(nt, ot)) || pvDice(o.replace(/ /g,""), n.replace(/ /g,"")) >= .85 || pvDice(o.replace(/ /g,""), (m+n).replace(/ /g,"")) >= .85;
-    if(okTok) best = { p, s };
+    if(!okTok) continue;
+    empate = !!best && s === best.s && ng !== pvGen(pvNorm(best.p.nombre)); if(!best || s > best.s) best = { p, s };
   }
-  return best && best.s >= .5 ? best : null;
+  return best && !empate && best.s >= .5 ? best : null;
 }
   /* precio mayorista de nuestro catálogo para cada perfume de la lista */
   PV.prods = []; PV.byKey = new Map();
@@ -2291,12 +2356,12 @@ function pvMatch(nombre, prods){
   }
   function pvTotales(){
     const d = PV.d, dol = pvNum(d.dolar);
-    const u = d.filas.reduce((a,f)=>a+(+f.cant||0),0), usd = d.filas.reduce((a,f)=>a+(+f.cant||0)*(+f.usd||0),0);
+    const u = d.filas.reduce((a,f)=>a+(+f.cant||0),0), usd = pvSuma(d);
     const pes = d.filas.reduce((a,f)=>a+(+f.cant||0)*pvC(f.usd,dol),0);
     const rev = d.filas.filter(f=>f.rev).length;
     let gt = 0, nc = 0; d.filas.forEach(f=>{ const p = pvProd(f); if(p && f.usd){ nc++; gt += (+f.cant||0)*(+p.precio - pvC(f.usd,dol)) } });
     $("#pvTot").innerHTML = `<div><span>Perfumes distintos</span><b>${d.filas.length}</b></div><div><span>Unidades</span><b>${u}</b></div>
-      <div><span>Total en dólares</span><b>USD ${pvUsd(usd)}${d.total ? (Math.abs(d.total-usd)<.02 ? " ✓" : ` <span style="color:var(--red)">(la lista dice ${pvUsd(d.total)})</span>`) : ""}</b></div>
+      <div><span>Total en dólares</span><b>USD ${pvUsd(usd)}${d.total ? (!pvTotalMal(d) ? " ✓" : ` <span style="color:var(--red)">(la lista dice ${pvUsd(d.total)})</span>`) : ""}</b></div>
       ${pvRecTxt() ? `<div><span>Total en dólares + ${pvRecTxt()}</span><b>USD ${pvUsd(d.filas.reduce((a,f)=>a+(+f.cant||0)*pvUsdFin(f.usd),0))}</b></div>` : ""}
       <div class="t"><span>Total en pesos</span><span>${dol ? fmt(pes) : "Poné el dólar"}</span></div>
       ${dol && nc ? `<div><span>Ganancia si vendés todo a precio mayorista (${nc} de ${d.filas.length} están en el catálogo)</span><b style="color:${gt>=0?"var(--ok)":"var(--red)"}">${fmt(gt)}</b></div>` : ""}
@@ -2305,7 +2370,7 @@ function pvMatch(nombre, prods){
   function pvHoja(){
     const d = PV.d, dol = pvNum(d.dolar);
     const filas = d.filas.filter(f=>f.nombre || f.usd);
-    const u = filas.reduce((a,f)=>a+(+f.cant||0),0), usd = filas.reduce((a,f)=>a+(+f.cant||0)*(+f.usd||0),0);
+    const u = filas.reduce((a,f)=>a+(+f.cant||0),0), usd = pvSuma({ filas });
     const pes = filas.reduce((a,f)=>a+(+f.cant||0)*pvC(f.usd,dol),0);
     return `<div class="pv-hoja"><h1>PERFU LUXE</h1>
       <div class="sub"><b>Ingreso de mercadería · Proveedor ${esc(PV_NOMBRES[PV.prov])}</b><span>${pvFecha(d.fecha)} · Dólar: $ ${fmtN(dol)}${pvRecTxt() ? " · +"+pvRecTxt()+" sobre USD" : ""}</span></div>
@@ -2319,7 +2384,7 @@ function pvMatch(nombre, prods){
     if(!window.jspdf) await cargarJs("https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js");
     if(!(window.jspdf.jsPDF.API||{}).autoTable) await cargarJs("https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js");
     const d = PV.d, dol = pvNum(d.dolar), filas = d.filas.filter(f=>f.nombre || f.usd);
-    const u = filas.reduce((a,f)=>a+(+f.cant||0),0), usd = filas.reduce((a,f)=>a+(+f.cant||0)*(+f.usd||0),0);
+    const u = filas.reduce((a,f)=>a+(+f.cant||0),0), usd = pvSuma({ filas });
     const pes = filas.reduce((a,f)=>a+(+f.cant||0)*pvC(f.usd,dol),0);
     const doc = new window.jspdf.jsPDF({ unit:"mm", format:"a4" });
     doc.setFont("helvetica","bold"); doc.setFontSize(18); doc.text("PERFU LUXE", 14, 16);
@@ -2391,7 +2456,10 @@ function pvMatch(nombre, prods){
           const r = await pvOCR(f);
           if(!r || !r.filas.length){ $("#pvMsg").style.color = "var(--red)"; $("#pvMsg").textContent = "No pude leer la lista. Probá con otro archivo o cargala a mano."; return }
           PV.d.filas = r.filas; PV.d.total = r.total; pvGuardar(); pvRender();
-          $("#pvMsg").style.color = "var(--ok)"; $("#pvMsg").textContent = `Listo: ${r.filas.length} perfumes leídos.` + (pvNum(PV.d.dolar) ? "" : " Poné el dólar del día.");
+          const malas = r.filas.filter(f=>f.rev).length, tMal = pvTotalMal(r), todas = r.filas.every(f=>f.sub);
+          $("#pvMsg").style.color = malas || tMal ? "#e0b060" : "var(--ok)";
+          $("#pvMsg").textContent = (malas || tMal ? `⚠️ ${r.filas.length} perfumes leídos.` + (malas ? ` ${malas} no cierra${malas>1?"n":""} (cantidad × precio): revisá lo que está en amarillo.` : "") + (tMal ? ` La suma da USD ${pvUsd(pvSuma(r))} y la lista dice ${pvUsd(r.total)}: fijate si falta algún perfume.` : "")
+            : `Listo: ${r.filas.length} perfumes leídos` + (todas ? " y controlados con el subtotal ✓" : ".")) + (pvNum(PV.d.dolar) ? "" : " Poné el dólar del día.");
         }catch(err){ $("#pvMsg").style.color = "var(--red)"; $("#pvMsg").textContent = "No pude leer el archivo (" + (err.message||err) + "). Revisá la conexión e intentá de nuevo." }
       });
       $("#pvTabla").addEventListener("input", e=>{
@@ -2399,7 +2467,7 @@ function pvMatch(nombre, prods){
         const f = PV.d.filas[+r.dataset.i];
         if(k==="cat") return;
         f[k] = k==="nombre" ? e.target.value : pvNum(e.target.value);
-        if(k==="nombre") delete f.pk;
+        if(k==="nombre") delete f.pk; else delete f.sub;
         if(f.rev){ f.rev = false; r.classList.remove("rev") }
         r.querySelector(".n").textContent = pvNum(PV.d.dolar) && f.usd ? fmt(pvC(f.usd,pvNum(PV.d.dolar))) : "—";
         if(k!=="nombre") r.querySelector(".pvcat").innerHTML = pvCatHtml(f, pvNum(PV.d.dolar));
