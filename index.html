@@ -291,20 +291,23 @@
   .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--gold);color:#1a1209;padding:10px 18px;border-radius:999px;font-weight:600;transition:.3s;z-index:50}
   .toast.on{transform:translateX(-50%) translateY(0)}
   /* cartel "Llega antes de Nochebuena" (hora límite en config.js, se apaga solo) */
-  .noche{background:linear-gradient(90deg,#2a2015,#3a2c17,#2a2015);border-bottom:1px solid var(--gold);color:var(--text);text-align:center;padding:9px 16px 10px;line-height:1.35}
-  .noche b{display:block;font-family:"Cormorant Garamond",serif;font-size:1.35rem;line-height:1.15;color:var(--gold2)}
-  .noche span{font-size:.88rem}
-  .noche strong{color:#fff}
-  .reloj{display:flex;justify-content:center;gap:8px;margin:7px 0 6px}
-  .reloj div{width:58px;padding:5px 0 4px;border:1px solid var(--gold);border-radius:10px;background:#0f0d0a}
+  .noche{position:relative;overflow:hidden;background:linear-gradient(100deg,#c9a45c,#f0dba6 50%,#c9a45c);color:#1a1209;text-align:center;padding:12px 16px 11px}
+  .noche::before{content:"";position:absolute;inset:0;width:40%;background:linear-gradient(90deg,#fff0,#fff9,#fff0);transform:translateX(-140%) skewX(-12deg);animation:brillo 4.5s ease-in-out infinite}
+  @keyframes brillo{55%,100%{transform:translateX(280%) skewX(-12deg)}}
+  @media(prefers-reduced-motion:reduce){.noche::before{display:none}}
+  .noche>*{position:relative}
+  .noche b{display:block;font-family:"Cormorant Garamond",serif;font-weight:700;font-size:1.5rem;line-height:1}
+  .noche b span{display:block;font-size:clamp(2.5rem,12.5vw,3.6rem);line-height:.95;letter-spacing:.03em;text-transform:uppercase}
+  .reloj{display:flex;justify-content:center;gap:8px;margin:8px 0 7px}
+  .reloj div{width:58px;padding:5px 0 4px;border-radius:10px;background:#0f0d0a}
   .reloj i{display:block;font-style:normal;font-weight:600;font-size:1.45rem;line-height:1.1;color:var(--gold2);font-variant-numeric:tabular-nums}
   .reloj em{display:block;font-style:normal;font-size:.68rem;line-height:1.2;color:#cbbfa9}
-  .noche small{display:block;font-size:.8rem;color:#cbbfa9;text-wrap:balance}
+  .noche small{display:block;font-size:.82rem;font-weight:600;text-wrap:balance}
 </style>
 </head>
 <body>
 
-<div class="noche" id="noche" hidden><b>Llega antes de Nochebuena</b><span>Pedí hasta <strong id="nocheHasta"></strong></span>
+<div class="noche" id="noche" hidden><b>Llega antes de <span>Nochebuena</span></b>
   <div class="reloj" role="timer" aria-label="Tiempo que queda para pedir"><div><i id="rjH">00</i><em>horas</em></div><div><i id="rjM">00</i><em>min</em></div><div><i id="rjS">00</i><em>seg</em></div></div>
   <small>Motomensajería a CABA, zona sur, norte y oeste, o retiro</small></div>
 <header>
@@ -1279,16 +1282,11 @@ $("#sendWa").addEventListener("click", onSend);
 ["#cName","#cAddress","#mAddr","#cNotes",...SHIP_FIELDS].forEach(sel=>$(sel).addEventListener("input", e=>{ e.target.classList.remove("bad"); if(!document.querySelector(".a-foot .bad") && /Completá|Poné/.test($("#minWarn").textContent)) $("#minWarn").hidden = true; updateWaLink() }));
 $("#cDelivery").addEventListener("change", updateShip);
 $("#talkBtn").href = `https://api.whatsapp.com/send/?phone=${CONFIG.WHATSAPP}&text=${encodeURIComponent("¡Hola PERFU LUXE! Quiero hacer una consulta.")}`;
-/* Cartel "Llega antes de Nochebuena": cuenta regresiva en vivo, dice hoy / mañana según la fecha de Buenos Aires y desaparece a la hora límite */
+/* Cartel "Llega antes de Nochebuena": cuenta regresiva en vivo; desaparece a la hora límite */
 function cartelNoche(){
-  const fin = new Date(CONFIG.NOCHEBUENA_HASTA || 0), ahora = Date.now(), tz = "America/Argentina/Buenos_Aires";
+  const fin = new Date(CONFIG.NOCHEBUENA_HASTA || 0), ahora = Date.now();
   $("#noche").hidden = !(ahora < fin);
   if(!(ahora < fin)) return;
-  const dia = t=>new Date(t).toLocaleDateString("en-CA", {timeZone:tz});
-  const fecha = fin.toLocaleDateString("es-AR", {timeZone:tz, weekday:"long", day:"numeric"}).replace(",","");
-  const hora = fin.toLocaleTimeString("es-AR", {timeZone:tz, hour:"2-digit", minute:"2-digit", hour12:false}).replace(":00","");
-  const cuando = dia(ahora)===dia(fin) ? "hoy" : dia(ahora+864e5)===dia(fin) ? `mañana ${fecha}` : `el ${fecha}`;
-  $("#nocheHasta").textContent = `${cuando} a las ${hora} hs`;
   const seg = Math.ceil((fin - ahora)/1000), dos = n=>String(n).padStart(2,"0");
   $("#rjH").textContent = dos(Math.floor(seg/3600)); $("#rjM").textContent = dos(Math.floor(seg/60)%60); $("#rjS").textContent = dos(seg%60);
 }
