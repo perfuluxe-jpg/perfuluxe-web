@@ -8,6 +8,10 @@ window.PL_CONFIG = {
   // Canal de WhatsApp (novedades y ofertas). Vacío = no se muestra.
   CANAL_WHATSAPP: "https://whatsapp.com/channel/0029VbCODueGzzKRoJJa9Q0r",
 
+  // Cartel "Llega antes de Nochebuena": hasta cuándo se toman pedidos (hora argentina).
+  // A esa hora desaparece solo. Vacío = no se muestra.
+  NOCHEBUENA_HASTA: "2026-12-24T16:00:00-03:00",
+
   // Datos de Supabase (Project Settings > API). Si quedan vacíos,
   // la tienda muestra el catálogo guardado dentro de index.html.
   SUPABASE_URL: "https://sxcbuwmqazwmjbdqrwwb.supabase.co",
