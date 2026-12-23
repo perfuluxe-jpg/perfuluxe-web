@@ -290,10 +290,17 @@
   footer{border-top:1px solid var(--line);text-align:center;color:var(--muted);font-size:.85rem;padding:24px}
   .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--gold);color:#1a1209;padding:10px 18px;border-radius:999px;font-weight:600;transition:.3s;z-index:50}
   .toast.on{transform:translateX(-50%) translateY(0)}
+  /* cartel "Llega antes de Nochebuena" (hora límite en config.js, se apaga solo) */
+  .noche{background:linear-gradient(90deg,#2a2015,#3a2c17,#2a2015);border-bottom:1px solid var(--gold);color:var(--text);text-align:center;padding:9px 16px 10px;line-height:1.35}
+  .noche b{display:block;font-family:"Cormorant Garamond",serif;font-size:1.35rem;line-height:1.15;color:var(--gold2)}
+  .noche span{font-size:.88rem}
+  .noche strong{color:#fff}
+  .noche small{display:block;font-size:.8rem;color:#cbbfa9;text-wrap:balance}
 </style>
 </head>
 <body>
 
+<div class="noche" id="noche" role="status" hidden><b>Llega antes de Nochebuena</b><span>Pedí hasta <strong id="nocheHasta"></strong></span><small>Motomensajería a CABA, zona sur, norte y oeste, o retiro</small></div>
 <header>
   <div class="bar">
     <a class="logo" id="storeName" href="#"><img src="logo-pl.png" alt="" width="44" height="48"><span>PERFU LUXE</span></a>
@@ -1266,6 +1273,19 @@ $("#sendWa").addEventListener("click", onSend);
 ["#cName","#cAddress","#mAddr","#cNotes",...SHIP_FIELDS].forEach(sel=>$(sel).addEventListener("input", e=>{ e.target.classList.remove("bad"); if(!document.querySelector(".a-foot .bad") && /Completá|Poné/.test($("#minWarn").textContent)) $("#minWarn").hidden = true; updateWaLink() }));
 $("#cDelivery").addEventListener("change", updateShip);
 $("#talkBtn").href = `https://api.whatsapp.com/send/?phone=${CONFIG.WHATSAPP}&text=${encodeURIComponent("¡Hola PERFU LUXE! Quiero hacer una consulta.")}`;
+/* Cartel "Llega antes de Nochebuena": dice hoy / mañana según la fecha de Buenos Aires y desaparece a la hora límite */
+function cartelNoche(){
+  const fin = new Date(CONFIG.NOCHEBUENA_HASTA || 0), ahora = Date.now(), tz = "America/Argentina/Buenos_Aires";
+  $("#noche").hidden = !(ahora < fin);
+  if(!(ahora < fin)) return;
+  const dia = t=>new Date(t).toLocaleDateString("en-CA", {timeZone:tz});
+  const fecha = fin.toLocaleDateString("es-AR", {timeZone:tz, weekday:"long", day:"numeric"}).replace(",","");
+  const hora = fin.toLocaleTimeString("es-AR", {timeZone:tz, hour:"2-digit", minute:"2-digit", hour12:false}).replace(":00","");
+  const cuando = dia(ahora)===dia(fin) ? "hoy" : dia(ahora+864e5)===dia(fin) ? `mañana ${fecha}` : `el ${fecha}`;
+  $("#nocheHasta").textContent = `${cuando} a las ${hora} hs`;
+}
+cartelNoche(); setInterval(cartelNoche, 30000);
+document.addEventListener("visibilitychange", cartelNoche);
 /* Canal de WhatsApp: botones en inicio, catálogo y después de enviar el pedido */
 if(CONFIG.CANAL_WHATSAPP){
   document.querySelectorAll("[data-canal]").forEach(a=>{ a.href = CONFIG.CANAL_WHATSAPP; a.hidden = false;
