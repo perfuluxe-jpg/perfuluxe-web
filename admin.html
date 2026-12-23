@@ -339,67 +339,17 @@
     .ph{width:70px;height:70px}
     .brand small{display:none}
   }
-  /* VENTAS Y COSTOS */
-  .choice.vnt b,.choice.cst b{font-size:1.7rem}
-  .vcrow{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-  .vcrow .choice{padding:18px}
-  .choice .vhoy{color:var(--ok);font-size:.85rem}
-  .vnhd{display:flex;gap:8px;flex-wrap:wrap}
-  .vntot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:6px 0 4px}
-  .vntot > div{border-radius:14px;padding:10px 8px;text-align:center;display:flex;flex-direction:column;gap:3px;border:1px solid var(--line);background:#120f0c}
-  .vntot span{font-size:.72rem;letter-spacing:.06em;color:var(--muted);text-transform:uppercase;font-weight:600}
-  .vntot b{font-size:1.25rem;color:var(--gold2);word-break:break-word}
-  .vntot .g{border-color:#8a6a3a}.vntot .ga{border-color:#7a2a2a;background:#2a1212}.vntot .ga b{color:#ff8a8a}
-  .vntot .fin{border-color:#3f8a52;background:#10241a}.vntot .fin b{color:#7dff9e}
-  .vntot .sub{grid-column:1/-1;flex-direction:row;flex-wrap:wrap;justify-content:center;gap:6px 14px;padding:8px;font-size:.82rem;color:var(--muted);background:transparent;border-style:dashed}
-  .vntot .sub b{font-size:.9rem;color:var(--text)}
-  .vntot .warn{grid-column:1/-1;background:#1f1a10;border-color:var(--gold);color:var(--gold2);font-size:.82rem;padding:8px}
-  .vntabs{margin-top:6px}
-  .vn2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.vn3{display:grid;grid-template-columns:.7fr 1fr 1fr;gap:8px}
-  .vngan{font-size:.95rem;color:var(--muted);min-height:1.3em}.vngan b.ok,.vnl b.ok,.csr b.ok{color:var(--ok)}.vngan b.mal,.vnl b.mal,.csr b.mal{color:var(--red)}
-  .vnday{font-size:.78rem;color:var(--gold);letter-spacing:.08em;text-transform:uppercase;margin:10px 0 4px;display:flex;justify-content:space-between}
-  .vnday:first-child{margin-top:0}
+  /* GASTOS */
+  .choice.gas b{font-size:1.7rem}
+  .choice .vhoy{color:#ff8a8a;font-size:.85rem}
+  .vntot{border:1px solid #7a2a2a;background:#2a1212;border-radius:14px;padding:12px;margin:6px 0 10px;text-align:center;display:flex;flex-direction:column;gap:3px}
+  .vntot span{font-size:.75rem;letter-spacing:.06em;color:var(--muted);text-transform:uppercase;font-weight:600}
+  .vntot b{font-size:1.5rem;color:#ff8a8a}
+  .vn2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   .vnl{display:flex;align-items:center;gap:8px;background:#0f0c08;border:1px solid #3a2f20;border-radius:10px;padding:8px 10px;margin-bottom:6px}
   .vnl .t{flex:1;min-width:0;font-size:.9rem}.vnl .t b{font-weight:600}.vnl .t small{display:block;color:var(--muted);font-size:.75rem}
-  .vnl .n{text-align:right;font-size:.85rem;flex:none}.vnl .n small{display:block;font-size:.78rem}
+  .vnl .n{text-align:right;font-size:.85rem;flex:none}
   .vnl .btn{min-height:34px;padding:4px 9px;font-size:.85rem}
-  .vntop{font-size:.82rem;color:var(--muted);margin-top:10px;border-top:1px dashed var(--line);padding-top:8px}
-  .vnimp textarea{margin-top:8px}
-  .vnimp table{width:100%;border-collapse:collapse;font-size:.8rem;margin-top:8px}.vnimp td,.vnimp th{border-bottom:1px solid var(--line);padding:4px;text-align:left}.vnimp td.no{color:var(--gold2)}
-  .cstools{margin-bottom:10px}
-  .csr{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:4px 10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
-  .csr .t{font-size:.92rem}.csr .t b{font-weight:600}.csr .t small{display:block;color:var(--muted);font-size:.75rem}
-  .csr input{text-align:right}
-  .csr{grid-template-columns:1fr !important}
-  .csr .ins{display:grid;grid-template-columns:1fr 1fr;gap:8px}.csr .ins label{display:flex;flex-direction:column;gap:2px;font-size:.72rem;color:var(--muted)}
-  .csr .g .cp{color:var(--gold2)}.csr .g .cp b{color:var(--gold2)}
-  .cscap{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
-  .cscap > div{background:#10241a;border:1px solid #3f8a52;border-radius:14px;padding:10px;text-align:center;display:flex;flex-direction:column;gap:2px}
-  .cscap span{font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600}.cscap b{font-size:1.35rem;color:#7dff9e}.cscap small{color:var(--muted);font-size:.75rem}
-  .cscap .warn{grid-column:1/-1;background:#1f1a10;border-color:var(--gold);color:var(--gold2);font-size:.82rem;text-align:left}
-  .cscap code{display:block;margin-top:6px;font-size:.75rem;word-break:break-all;background:#120f0c;padding:6px;border-radius:6px}
-  .csr .g{grid-column:1/-1;font-size:.8rem;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 14px}
-  .csr.sin{border-color:#5a4a2a}
-  @media(max-width:700px){.vntot b{font-size:1.02rem}.vntot span{font-size:.62rem}}
-  .vnadd{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end}
-  .vnlines{display:flex;flex-direction:column;gap:6px}
-  .vnli{background:#0f0c08;border:1px solid #3a2f20;border-radius:10px;padding:8px 10px;display:grid;grid-template-columns:1fr auto;gap:6px 8px}
-  .vnli .t{font-size:.9rem;min-width:0}.vnli .t b{font-weight:600}.vnli .t small{color:var(--muted);font-size:.75rem;margin-left:4px}
-  .vnli .x{background:none;border:0;color:var(--red);font-size:1rem;padding:0 4px;min-height:auto}
-  .vnli .f{grid-column:1/-1;display:grid;grid-template-columns:.55fr 1fr 1fr;gap:6px}
-  .vnli .f label{font-size:.7rem}.vnli .f input{padding:7px 9px}
-  .vnli .g{grid-column:1/-1;font-size:.8rem;color:var(--muted)}.vnli .g b.ok{color:var(--ok)}.vnli .g b.mal{color:var(--red)}
-  .vngrp{border:1px solid #3a2f20;background:#0f0c08;border-radius:12px;margin-bottom:6px}
-  .vngrp[open]{border-color:#5a4a2a;padding-bottom:6px}
-  .vngrp > summary{list-style:none;cursor:pointer;padding:10px 12px}.vngrp > summary::-webkit-details-marker{display:none}
-  .vngrp .fl{color:var(--gold);transition:transform .15s;flex:none}.vngrp[open] .fl{transform:rotate(90deg)}
-  .vngh .q{flex:1;min-width:0;color:var(--text);font-size:.92rem}.vngh .q small{display:block;color:var(--muted);font-size:.75rem}
-  .vngh .n{text-align:right;color:var(--text);font-size:.88rem;flex:none}.vngh .n small{display:block;font-size:.8rem}.vngh .n b.ok{color:var(--ok)}.vngh .n b.mal{color:var(--red)}
-  .vngrp .vnl{margin:0 6px 4px}.vndel{padding:2px 6px 0;text-align:right}.vndel .btn{min-height:34px;padding:4px 10px;font-size:.82rem}
-  .vngh{display:flex;align-items:center;gap:8px;font-size:.82rem;padding:2px 4px 6px;color:var(--gold2)}
-  .vngh span{flex:1;min-width:0}.vngh .btn{min-height:32px;padding:3px 9px;font-size:.8rem}
-  .vngrp .vnl{margin-bottom:4px}
-  #ventasP .mbtns .btn,#costos .mbtns .btn{white-space:normal;line-height:1.15}
 </style>
 </head>
 <body>
@@ -428,7 +378,7 @@
 
   <div class="msg" id="nubeAviso" hidden style="color:#e0b060;margin-bottom:8px">⚠️ Celu y compu todavía no se sincronizan: falta correr el SQL sql/sincronizar-panel.sql en Supabase.</div>
   <section id="pick" hidden>
-    <div class="vcrow"><button class="choice vnt" data-cat="ventas"><b>VENTAS</b><span class="vhoy" id="cntVen" hidden></span></button><button class="choice cst" data-cat="costos"><b>COSTOS</b></button></div>
+    <button class="choice gas" data-cat="gastos"><b>GASTOS</b><span class="vhoy" id="cntGas" hidden></span></button>
     <button class="choice may" data-cat="mayorista"><b>MAYORISTA</b><span id="cntMay" hidden></span></button>
     <button class="choice min" data-cat="minorista"><b>MINORISTA</b><span id="cntMin" hidden></span></button>
     <button class="choice ped" data-cat="pedidos"><b>PEDIDOS DE LA WEB<span class="nuevos" id="cntPed" hidden></span><span class="nuevos" id="cntCarr" hidden></span></b></button>
@@ -495,7 +445,6 @@
       <label class="stock" style="margin-top:8px"><input type="checkbox" id="rDup" checked> Imprimir original y duplicado (2 hojas)</label>
       <div class="rbtns">
         <button class="btn ghost" id="rWa">Copiar detalle para el cliente</button>
-        <button class="btn ghost" id="rVenta">💰 Pasar a ventas</button>
         <button class="btn ghost" id="rSave">Guardar sin imprimir</button>
         <button class="btn" id="rPrint">Guardar e imprimir remito</button>
       </div>
@@ -567,7 +516,6 @@
           <button class="btn danger" id="pDel">Borrar pedido</button>
           <button class="btn ghost" id="pCopy">Copiar detalle para el cliente</button>
           <button class="btn ghost" id="pRem">Pasar a remito</button>
-          <button class="btn ghost" id="pVenta">💰 Pasar a ventas</button>
           <button class="btn" id="pSave">Guardar cambios</button>
         </div>
         <div class="msg" id="pMsg"></div>
@@ -627,82 +575,28 @@
     </div>
   </section>
 
-  <section id="ventasP" hidden>
-    <div class="cathead"><h1>Ventas</h1><div class="vnhd"><button class="btn ghost" id="vnIrCostos">💲 Costos</button><button class="btn ghost" id="backPick8">← Volver</button></div></div>
-    <div class="sync" id="vnSql" hidden></div>
-    <div class="rchips" id="vnPer"><button type="button" data-vper="hoy" class="on">Hoy</button><button type="button" data-vper="ayer">Ayer</button><button type="button" data-vper="7">7 días</button><button type="button" data-vper="mes">Este mes</button><button type="button" data-vper="mesp">Mes pasado</button><button type="button" data-vper="rango">Elegir fechas</button></div>
-    <div class="trango" id="vnRango" hidden><label>Desde<input type="date" id="vnDesde"></label><label>Hasta<input type="date" id="vnHasta"></label></div>
-    <div class="vntot" id="vnTot"></div>
-    <div class="rchips vntabs"><button type="button" data-vtab="ventas" class="on">💰 Ventas</button><button type="button" data-vtab="gastos">💸 Gastos</button></div>
-    <div id="vnTabV">
-      <div class="mgrid">
-        <form class="rcard mform" id="vnForm" autocomplete="off">
-          <h3 id="vnFormT">Pasar venta</h3>
-          <div class="vn2"><label>Fecha<input type="date" id="vnFecha" required></label>
-            <label>Catálogo<select id="vnCat"><option value="mayorista">Mayorista</option><option value="minorista">Minorista</option><option value="">Otro</option></select></label></div>
-          <label>Cliente (opcional)<input id="vnCliente"></label>
-          <div class="vnadd"><label>Perfume<input id="vnProd" list="vnProdList" placeholder="Buscá y elegí el perfume…" enterkeyhint="done"></label><button type="button" class="btn" id="vnAddBtn">+ Agregar</button></div>
-          <div class="vnlines" id="vnLines"></div>
-          <div class="vngan" id="vnGan"></div>
-          <div class="mbtns"><button type="button" class="btn ghost" id="vnCancel" hidden>Cancelar</button><button class="btn" type="submit" id="vnGuardar">Guardar venta</button></div>
-          <div class="msg" id="vnMsg"></div>
-        </form>
-        <div class="rcard">
-          <h3>Ventas del período</h3>
-          <div id="vnList"><span class="rhint">Cargando…</span></div>
-          <div class="mbtns" style="margin-top:10px"><button class="btn ghost" id="vnPegarBtn">📋 Pegar ventas desde Excel</button><button class="btn ghost" id="vnCopy">📤 Copiar para Excel</button></div>
-          <div class="msg" id="vnMsg2"></div>
-        </div>
-      </div>
-      <div class="rcard vnimp" id="vnImp" hidden>
-        <h3>Pegar ventas desde Excel</h3>
-        <small class="rhint">En el Excel seleccioná las filas (con los títulos de arriba si los tenés: Fecha, Perfume, Cantidad, Precio, Costo), copiá y pegá acá.</small>
-        <textarea id="vnImpTxt" rows="6" placeholder="Pegá acá"></textarea>
-        <div id="vnImpPrev"></div>
-        <div class="rbtns"><button class="btn ghost" id="vnImpNo">Cancelar</button><button class="btn" id="vnImpOk" disabled>Cargar ventas</button></div>
-        <div class="msg" id="vnImpMsg"></div>
+  <section id="gastos" hidden>
+    <div class="cathead"><h1>Gastos</h1><button class="btn ghost" id="backPick8">← Volver</button></div>
+    <div class="sync" id="gaSql" hidden></div>
+    <div class="rchips" id="gaPer"><button type="button" data-gper="hoy" class="on">Hoy</button><button type="button" data-gper="ayer">Ayer</button><button type="button" data-gper="7">7 días</button><button type="button" data-gper="mes">Este mes</button><button type="button" data-gper="mesp">Mes pasado</button><button type="button" data-gper="rango">Elegir fechas</button></div>
+    <div class="trango" id="gaRango" hidden><label>Desde<input type="date" id="gaDesde"></label><label>Hasta<input type="date" id="gaHasta"></label></div>
+    <div class="vntot" id="gaTot"></div>
+    <div class="mgrid">
+      <form class="rcard mform" id="gaForm" autocomplete="off">
+        <h3 id="gaFormT">Pasar gasto</h3>
+        <div class="vn2"><label>Fecha<input type="date" id="gaFecha" required></label>
+          <label>Monto ($)<input id="gaMonto" inputmode="numeric" placeholder="0" required></label></div>
+        <label>Concepto<input id="gaConc" list="gaConcList" placeholder="Ej: Envíos, publicidad, bolsas…" required></label>
+        <div class="mbtns"><button type="button" class="btn ghost" id="gaCancel" hidden>Cancelar</button><button class="btn" type="submit" id="gaGuardar">Guardar gasto</button></div>
+        <div class="msg" id="gaMsg"></div>
+      </form>
+      <div class="rcard">
+        <h3>Gastos del período</h3>
+        <div id="gaList"><span class="rhint">Cargando…</span></div>
+        <div style="margin-top:10px"><button class="btn ghost" id="gaCopy" style="width:100%">📤 Copiar para Excel</button></div>
+        <div class="msg" id="gaMsg2"></div>
       </div>
     </div>
-    <div id="vnTabG" hidden>
-      <div class="mgrid">
-        <form class="rcard mform" id="gaForm" autocomplete="off">
-          <h3 id="gaFormT">Pasar gasto</h3>
-          <div class="vn2"><label>Fecha<input type="date" id="gaFecha" required></label>
-            <label>Monto ($)<input id="gaMonto" inputmode="numeric" placeholder="0" required></label></div>
-          <label>Concepto<input id="gaConc" list="gaConcList" placeholder="Ej: Envíos, publicidad, bolsas…" required></label>
-          <div class="mbtns"><button type="button" class="btn ghost" id="gaCancel" hidden>Cancelar</button><button class="btn" type="submit" id="gaGuardar">Guardar gasto</button></div>
-          <div class="msg" id="gaMsg"></div>
-        </form>
-        <div class="rcard">
-          <h3>Gastos del período</h3>
-          <div id="gaList"><span class="rhint">Cargando…</span></div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section id="costos" hidden>
-    <div class="cathead"><h1>Costos</h1><div class="vnhd"><button class="btn ghost" id="csIrVentas">💰 Ventas</button><button class="btn ghost" id="backPick9">← Volver</button></div></div>
-    <div class="sync" id="csSql" hidden></div>
-    <div class="tools">
-      <input id="csQ" type="search" placeholder="Buscar perfume…">
-      <select id="csMarca"><option value="">Todas las marcas</option></select>
-      <select id="csEst"><option value="">Todos</option><option value="sin">Sin costo</option><option value="con">Con costo</option><option value="unid">Con unidades</option></select>
-    </div>
-    <div class="mbtns cstools"><button class="btn ghost" id="csPegarBtn">📋 Pegar costos desde Excel</button><button class="btn ghost" id="csProvBtn">📦 Traer de Stock proveedores</button><button class="btn danger" id="csCero" style="grid-column:1/-1">Poner todas las unidades en 0</button></div>
-    <div class="cscap" id="csCap"></div>
-    <div class="sync" id="csProvBox" hidden></div>
-    <div class="rcard vnimp" id="csImp" hidden>
-      <h3>Pegar costos desde Excel</h3>
-      <small class="rhint">Copiá dos columnas del Excel (Perfume y Costo) y pegalas acá.</small>
-      <textarea id="csImpTxt" rows="6" placeholder="Pegá acá"></textarea>
-      <div id="csImpPrev"></div>
-      <div class="rbtns"><button class="btn ghost" id="csImpNo">Cancelar</button><button class="btn" id="csImpOk" disabled>Guardar costos</button></div>
-      <div class="msg" id="csImpMsg"></div>
-    </div>
-    <div class="stats" id="csStats"></div>
-    <div class="msg" id="csMsg"></div>
-    <div id="csList"><span class="rhint">Cargando…</span></div>
   </section>
 
   <section id="prov" hidden>
@@ -797,7 +691,7 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
      Todo lo que el panel guarda en el aparato (borradores, hojas, proveedores, Vía Cargo) se copia a Supabase
      (tabla panel_datos) y se baja en los otros aparatos. Gana el último cambio. */
   const NUBE = { ok:false, pend:new Map(), ts:{}, listo:false };
-  const nubeKey = k => !/^pl_prov_hist_/.test(k) && /^pl_(prov_|viacargo$|moto_borrador$|moto_hoja$|remito_borrador$|remitos$|no_agregar$|costos_semilla_1$)/.test(k);
+  const nubeKey = k => !/^pl_prov_hist_/.test(k) && /^pl_(prov_|viacargo$|moto_borrador$|moto_hoja$|remito_borrador$|remitos$|no_agregar$)/.test(k);
   try{ NUBE.ts = JSON.parse(localStorage.getItem("pl_sync_ts")||"{}") }catch(e){}
   const nubeTsGuarda = () => { try{ _lsSet.call(localStorage, "pl_sync_ts", JSON.stringify(NUBE.ts)) }catch(e){} };
   const _lsSet = Storage.prototype.setItem, _lsDel = Storage.prototype.removeItem;
@@ -855,7 +749,7 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
     const { data:{ session } } = await sb.auth.getSession();
     try{ if(session) localStorage.setItem("pl_admin","1") }catch(e){}
     $("#login").hidden = !!session; $("#logout").hidden = !session;
-    if(session){ try{ await nubeBajar() }catch(e){} route() } else { $("#app").hidden = true; $("#pick").hidden = true; $("#remito").hidden = true; $("#moto").hidden = true; $("#viacargo").hidden = true; $("#prov").hidden = true; $("#pedidos").hidden = true; $("#seguimiento").hidden = true; $("#ventasP").hidden = true; $("#costos").hidden = true }
+    if(session){ try{ await nubeBajar() }catch(e){} route() } else { $("#app").hidden = true; $("#pick").hidden = true; $("#remito").hidden = true; $("#moto").hidden = true; $("#viacargo").hidden = true; $("#prov").hidden = true; $("#pedidos").hidden = true; $("#seguimiento").hidden = true; $("#gastos").hidden = true }
   }
 
   $("#login").addEventListener("submit", async e=>{
@@ -885,9 +779,8 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
   /* Pantalla de entrada: elegir catálogo (#mayorista / #minorista en la dirección) */
   async function route(){
     const h = location.hash.replace("#","");
-    $("#remito").hidden = true; $("#moto").hidden = true; $("#viacargo").hidden = true; $("#prov").hidden = true; $("#pedidos").hidden = true; $("#seguimiento").hidden = true; $("#ventasP").hidden = true; $("#costos").hidden = true;
-    if(h==="ventas"){ $("#pick").hidden = true; $("#app").hidden = true; $("#ventasP").hidden = false; ventasInit(); window.scrollTo(0,0); return }
-    if(h==="costos"){ $("#pick").hidden = true; $("#app").hidden = true; $("#costos").hidden = false; costosInit(); window.scrollTo(0,0); return }
+    $("#remito").hidden = true; $("#moto").hidden = true; $("#viacargo").hidden = true; $("#prov").hidden = true; $("#pedidos").hidden = true; $("#seguimiento").hidden = true; $("#gastos").hidden = true;
+    if(h==="gastos"){ $("#pick").hidden = true; $("#app").hidden = true; $("#gastos").hidden = false; gastosInit(); window.scrollTo(0,0); return }
     if(h==="carritos"){ P.filtro = "carritos"; location.replace("#pedidos"); return }
     if(h==="seguimiento"){ $("#pick").hidden = true; $("#app").hidden = true; $("#seguimiento").hidden = false; segInit(); window.scrollTo(0,0); return }
     if(h==="pedidos" || h.startsWith("pedido-")){ $("#pick").hidden = true; $("#app").hidden = true; $("#pedidos").hidden = false; pedidosInit(h.startsWith("pedido-") ? +h.slice(7) : null); window.scrollTo(0,0); return }
@@ -902,7 +795,7 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
       loadItems();
     } else {
       $("#app").hidden = true; $("#pick").hidden = false;
-      cargarVisitas(); contarPedidosNuevos(); contarSeguimiento(); vcBotonHoy();
+      cargarVisitas(); contarPedidosNuevos(); contarSeguimiento(); gaBotonHoy();
       const { data } = await sb.from("productos").select("catalogo");
       if(data){ const n = c => data.filter(i=>catOf(i)===c).length;
         $("#cntMay").textContent = `${n("mayorista")} perfumes · pedido mínimo 3`;
@@ -1421,7 +1314,6 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
     };
     $("#rPrint").onclick = ()=>rGuardar(true);
     $("#rSave").onclick = ()=>rGuardar(false);
-    $("#rVenta").onclick = ()=>{ const d = rDatos(); if(d) vcPasarAVentas(d, "remito-" + (R.edit ? R.edit.numero : [d.cliente.nombre, d.total, isoAR()].join("|")), $("#rMsg")) };
     $("#rWa").onclick = async ()=>{
       const d = rDatos(); if(!d) return;
       const txt = rTexto(d, R.edit && R.edit.numero);
@@ -2018,7 +1910,6 @@ grant usage, select on sequence public.pedidos_id_seq to anon, authenticated;`;
       let ok = false; try{ await navigator.clipboard.writeText(txt); ok = true }catch(e){ try{ const t=$("#pCopyTxt"); t.focus(); t.select(); ok = document.execCommand("copy") }catch(e2){} }
       $("#pMsg").style.color = ok ? "var(--ok)" : "var(--gold2)"; $("#pMsg").textContent = ok ? "Detalle copiado ✓ Pegalo en el chat del cliente." : "Copiá el texto de abajo y pegalo en el chat del cliente.";
     };
-    $("#pVenta").onclick = ()=>{ const d = pDatos(); if(d) vcPasarAVentas(d, "pedido-" + P.cur.id, $("#pMsg")) };
     $("#pRem").onclick = ()=>{
       const d = pDatos(); if(!d) return;
       const c = d.cliente;
@@ -2753,34 +2644,9 @@ grant usage, select on sequence public.visitas_id_seq to anon, authenticated;`;
     visTimer = setTimeout(()=>{ if(!$("#pick").hidden) cargarVisitas() }, 60000);
   }
 
-  /* ================= VENTAS, GASTOS Y COSTOS =================
-     costos: costo de cada perfume (marca+nombre, igual en los dos catálogos).
-     ventas: cada línea vendida guarda el costo que tenía ese día; si no tenía, usa el costo actual del perfume.
-     gastos: fecha, concepto, monto. Ganancia final = ganancia de las ventas − gastos. */
-  const SQL_VC = `-- Ventas, gastos y costos (solo el admin los ve)
-create table if not exists public.costos (
-  marca text not null default '',
-  nombre text not null,
-  costo numeric not null default 0,
-  actualizado timestamptz not null default now(),
-  primary key (marca, nombre)
-);
-alter table public.costos add column if not exists unidades numeric not null default 0;
-create table if not exists public.ventas (
-  id bigint generated by default as identity primary key,
-  creado timestamptz not null default now(),
-  fecha date not null default (now() at time zone 'America/Argentina/Buenos_Aires')::date,
-  marca text not null default '',
-  nombre text not null,
-  detalle text,
-  cantidad numeric not null default 1,
-  precio numeric not null default 0,
-  costo numeric,
-  catalogo text,
-  cliente text,
-  ref text
-);
-create index if not exists ventas_fecha on public.ventas (fecha);
+  /* ================= GASTOS =================
+     tabla gastos: fecha, concepto, monto. Las ventas y los costos se llevan en Excel (se sacaron del panel el 23/12/2026). */
+  const SQL_GASTOS = `-- Gastos (solo el admin los ve)
 create table if not exists public.gastos (
   id bigint generated by default as identity primary key,
   creado timestamptz not null default now(),
@@ -2789,20 +2655,12 @@ create table if not exists public.gastos (
   monto numeric not null default 0
 );
 create index if not exists gastos_fecha on public.gastos (fecha);
-alter table public.costos enable row level security;
-alter table public.ventas enable row level security;
 alter table public.gastos enable row level security;
-drop policy if exists "costos admin" on public.costos;
-drop policy if exists "ventas admin" on public.ventas;
 drop policy if exists "gastos admin" on public.gastos;
-create policy "costos admin" on public.costos for all to authenticated using (true) with check (true);
-create policy "ventas admin" on public.ventas for all to authenticated using (true) with check (true);
 create policy "gastos admin" on public.gastos for all to authenticated using (true) with check (true);
-grant select, insert, update, delete on public.costos, public.ventas, public.gastos to authenticated;
-grant usage, select on sequence public.ventas_id_seq, public.gastos_id_seq to authenticated;`;
-  const VN = { abiertas:new Set(), per:"hoy", tab:"ventas", list:[], gastos:[], prods:[], byK:new Map(), byLabel:new Map(), costos:new Map(), base:false, ok:true, edit:null, gedit:null, imp:[], bind:false };
-  const vcKey = (marca, nombre) => (String(marca||"").trim() + "|" + String(nombre||"").trim()).toLowerCase();
-  const vcLabel = p => (p.marca ? p.marca + " · " : "") + p.nombre;
+grant select, insert, update, delete on public.gastos to authenticated;
+grant usage, select on sequence public.gastos_id_seq to authenticated;`;
+  const GA = { per:"hoy", list:[], edit:null, bind:false };
   const isoAR = (t = Date.now()) => new Date(t - 3*3600e3).toISOString().slice(0,10);
   const isoAdd = (iso, n) => { const x = new Date(iso + "T12:00:00Z"); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0,10) };
   const fechaTxt = iso => { const [y,m,d] = String(iso).split("-"); return `${d}/${m}/${y}` };
@@ -2816,252 +2674,54 @@ grant usage, select on sequence public.ventas_id_seq, public.gastos_id_seq to au
     else s = s.replace(/,/g,"");
     const n = Number(s); return isFinite(n) ? n : 0;
   }
-  const vcCosto = k => { const c = VN.costos.get(k); return c > 0 ? c : null };
-  /* costo de una línea vendida: el guardado ese día, o el actual del perfume. Descuentos (precio negativo) no tienen costo. */
-  const vnCostoDe = v => (+v.costo > 0) ? +v.costo : (+v.precio < 0 ? 0 : vcCosto(vcKey(v.marca, v.nombre)));
   async function vcTodo(q){
     let out = [], from = 0;
     for(;;){ const { data, error } = await q().range(from, from + 999); if(error) throw error;
       out = out.concat(data || []); if(!data || data.length < 1000) return out; from += 1000 }
   }
-  function vcSqlBox(sel, err){
-    $(sel).hidden = false;
-    $(sel).innerHTML = `<div><b>Falta un paso en Supabase para usar Ventas y Costos.</b><br><small>Abrí el SQL Editor, pegá esto y tocá Run. Después recargá esta página.</small></div>
+  const gaFaltaTabla = e => /relation|does not exist|schema cache/i.test((e && e.message) || "");
+  function gaSqlBox(err){
+    $("#gaSql").hidden = false;
+    $("#gaSql").innerHTML = `<div><b>Falta un paso en Supabase para usar Gastos.</b><br><small>Abrí el SQL Editor, pegá esto y tocá Run. Después recargá esta página.</small></div>
       <a class="btn ghost" href="https://supabase.com/dashboard/project/sxcbuwmqazwmjbdqrwwb/sql/new" target="_blank" rel="noopener" style="align-self:flex-start;text-decoration:none">Abrir SQL Editor</a>
-      <textarea readonly rows="8" style="font-size:.75rem;color:var(--gold2)" onclick="this.select()">${esc(SQL_VC)}</textarea>${err ? `<small>(${esc(err.message||err)})</small>` : ""}`;
+      <textarea readonly rows="8" style="font-size:.75rem;color:var(--gold2)" onclick="this.select()">${esc(SQL_GASTOS)}</textarea><small>(${esc(err.message||err)})</small>`;
   }
-  async function vcBase(forzar){
-    if(VN.base && !forzar) return VN.ok;
-    const prods = await vcTodo(()=>sb.from("productos").select("marca,nombre,precio,catalogo"));
-    const m = new Map();
-    for(const p of prods){
-      const k = vcKey(p.marca, p.nombre); let x = m.get(k);
-      if(!x){ x = { k, marca:p.marca||"", nombre:p.nombre||"", may:0, min:0 }; m.set(k, x) }
-      if(catOf(p)==="minorista") x.min = +p.precio || 0; else x.may = +p.precio || 0;
-    }
-    VN.prods = [...m.values()].sort((a,b)=>byName(a.marca,b.marca)||byName(a.nombre,b.nombre));
-    VN.byK = m; VN.byLabel = new Map(VN.prods.map(p=>[vcLabel(p).toLowerCase(), p]));
-    $("#vnProdList").innerHTML = VN.prods.map(p=>`<option value="${esc(vcLabel(p))}">`).join("");
-    try{
-      let cs; VN.conUnid = true;
-      try{ cs = await vcTodo(()=>sb.from("costos").select("marca,nombre,costo,unidades")) }
-      catch(e){ if(!/unidades/.test(e.message||"")) throw e; VN.conUnid = false; cs = await vcTodo(()=>sb.from("costos").select("marca,nombre,costo")) }
-      VN.costos = new Map(cs.map(c=>[vcKey(c.marca,c.nombre), +c.costo||0])); VN.unid = new Map(cs.map(c=>[vcKey(c.marca,c.nombre), +c.unidades||0])); VN.ok = true; VN.err = null }
-    catch(e){ VN.ok = false; VN.err = e }
-    if(VN.ok && !localStorage.getItem(VC_SEM_K)) try{ await vcSembrar() }catch(e){}
-    VN.base = true; return VN.ok;
-  }
-  /* lista de costos que mandó el dueño el 19/12 (nombres ya pasados a los del catálogo mayorista).
-     Se carga sola una vez (en todos los aparatos) y solo en los perfumes que todavía no tienen costo. */
-  const VC_SEMILLA = [["Lattafa","24 Carat Pure Gold EDP",22900],["Lattafa","24 Carat White EDP",23800],["Afnan","9AM EDP",42000],["Afnan","9AM Pour Femme EDP",50900],["Afnan","9AM Dive EDP",42500],["Afnan","9PM Elixir Parfum",53400],["Afnan","9PM Night Out Extrait DP",77200],["Afnan","9PM Pour Femme EDP",43500],["Afnan","9PM Rebel EDP",64300],["Afnan","9PM EDP",42600],["Lattafa","Adeeb EDP",26500],["French Avenue","Aether Extrait DP",52100],["Lattafa","Afeef EDP",98700],["Lattafa","Affection EDP",29400],["Lattafa","Ajayeb Dubai EDP",20500],["Lattafa","Ajwad EDP",28200],["Lattafa","Ajwad Pink To Pink EDP",25300],["Lattafa","Al Nashama Caprice EDP",35600],["Lattafa","Al Qiam Gold EDP",34800],["Lattafa","Al Qiam Silver EDP",37900],["Al Haramain","Amber Oud Aqua Extrait DP",69700],["Al Haramain","Amber Oud Dubai Night Extrait DP",73300],["Al Haramain","Amber Oud Gold Edition EDP",73100],["Al Haramain","Amber Oud Ruby Edition EDP",75600],["Lattafa","Ameer Al Oudh EDP",21400],["Lattafa","Ameerat Al Arab EDP",25900],["Lattafa","Ameerat Al Arab Prive Rose EDP",32700],["Lattafa","Amethyst EDP",27300],["Lattafa","Ana Abiyedh EDP",24900],["Lattafa","Ana Abiyedh Rouge EDP",21600],["Lattafa","Angham EDP",36300],["Lattafa","Angham Second Song EDP",34400],["Lattafa","Ansaam Gold EDP",34500],["Lattafa","Ansaam Silver EDP",40200],["Lattafa","Art Of Universe EDP",51000],["Lattafa","Asad EDP",39200],["Lattafa","Asad Bourbon EDP",57400],["Lattafa","Asad Elixir EDP",54200],["Lattafa","Asad Zanzibar EDP",33800],["Lattafa","Atlas EDP",57300],["Lattafa","Atlas Canyon EDP",61000],["Lattafa","Atlas Glacial Valley EDP",52600],["French Avenue","Azzure Aoud EDP",39300],["Maison Alhambra","Bad Femme EDP",26300],["Maison Alhambra","Bad Homme EDP",34900],["Armaf","Beach Party EDP",34800],["Bharara","Bharara Double Bleu EDP",62800],["Bharara","Bharara King EDP",74300],["Bharara","Bharara King Parfum",93200],["Bharara","Bharara King Soleil EDP",98000],["Bharara","Bharara Niche Parfum",60200],["Bharara","Bharara Niche Femme EDP",69500],["Bharara","Bharara Rey De Reyes EDP",94200],["Bharara","Bharara Rose EDP",67300],["Lattafa","Blue Sapphire EDP",36200],["Victoria's Secret","Amber Romance",25040],["Victoria's Secret","Aqua Kiss",25040],["Victoria's Secret","Bare Vainilla",25040],["Victoria's Secret","Coconut Passion",25040],["Victoria's Secret","Love Spell",25040],["Victoria's Secret","Pure Seduction",25040],["Victoria's Secret","Velvet Petals",25040],["Victoria's Secret","Amber Romance Shimmer",22100],["Victoria's Secret","Aqua Kiss Shimmer",22100],["Victoria's Secret","Bare Vainilla Shimmer",22100],["Victoria's Secret","Coconut Passion Shimmer",22100],["Victoria's Secret","Love Spell Shimmer",22100],["Victoria's Secret","Pure Seduction Shimmer",22100],["Victoria's Secret","Velvet Petals Shimmer",22100],["Valentino","Born In Roma Uomo Intense EDP",211200],["Maison Alhambra","Candid Tonight EDP",28000],["Al Haramain","Amber Oud Carbon Edition EDP",70600],["Maison Alhambra","Cassius EDP",26500],["Armaf","Club De Nuit Bling EDP",58100],["Armaf","Club De Nuit Elite EDP",77400],["Armaf","Club De Nuit Iconic EDP",59300],["Armaf","Club De Nuit Imperiale",52200],["Armaf","Club De Nuit Intense Man EDP",43800],["Armaf","Club De Nuit Lionheart Man EDP",54200],["Armaf","Club De Nuit Lionheart Woman EDP",53400],["Armaf","Club De Nuit Maleka",48600],["Armaf","Club De Nuit Milestone EDP",46800],["Armaf","Club De Nuit Oud Parfum",71100],["Armaf","Club De Nuit Intense Overdose Extrait DP",90800],["Armaf","Club De Nuit Precieux",76800],["Armaf","Club De Nuit Precieux IV Extrait DP",78500],["Armaf","Club De Nuit Sillage",53100],["Armaf","Club De Nuit Untold EDP",50800],["Armaf","Club De Nuit Urban Man EDP",43000],["Armaf","Club De Nuit Urban Man Elixir EDP",49000],["Armaf","Club De Nuit Woman EDP",46200],["Armaf","Club De Nuit Intense Woman EDP",38500],["French Avenue","Cocoa Morado EDP",38300],["Lattafa","Confidential Gold EDP",26000],["Victoria's Secret","Crema Aqua Kiss",25900],["Victoria's Secret","Crema Bare Vainilla",25900],["Maison Alhambra","Dark Aoud EDP",28200],["Maison Alhambra","Dark Door Intense EDP",31800],["Maison Alhambra","Dark Door Sport EDP",23800],["Maison Alhambra","Delilah Blanc EDP",34800],["Maison Alhambra","Delilah Pour Femme EDP",39500],["French Avenue","Divin Aoud EDP",50900],["Al Wataniah","Durrat Al Aros EDP",32700],["Lattafa","Dynasty EDP",33700],["French Avenue","Eclair Affair EDP",40200],["Lattafa","Eclaire EDP",60300],["Lattafa","Eclaire Banoffi EDP",35500],["Lattafa","Eclaire Pistache EDP",28900],["Lattafa","Emaan EDP",32900],["Lattafa","Emeer EDP",47900],["Lattafa","Eternal Oud EDP",39500],["Maison Alhambra","Exquisite Club EDP",29000],["Lattafa","Fakhar Gold EDP",35800],["Lattafa","Fakhar Platinum EDP",32900],["Lattafa","Fakhar Rose EDP",43300],["Lattafa","Fakhar Silver EDP",37800],["Lattafa","Fahad EDP",60700],["Zimaya","Fatima Pink Extrait DP",35700],["Paris Corner","Fayora EDP",41800],["Riffs","Freeze Extrait DP",67000],["Riffs","Freeze In Flames Extrait DP",57600],["Al Haramain","Freya EDP",46700],["Maison Alhambra","Galactic Men Intense EDP",23900],["Maison Alhambra","Glacier Bella EDP",26600],["Maison Alhambra","Glacier Bold EDP",25000],["Maison Alhambra","Glacier Gold EDP",28100],["Maison Alhambra","Glacier Ultra EDP",28200],["Lattafa","Habik EDP",28400],["Lattafa","Habik Pink EDP",42500],["Rasasi","Hawas Atlantis EDP",49000],["Rasasi","Hawas Black EDP",53100],["Rasasi","Hawas Chrome EDP",66300],["Rasasi","Hawas Diva EDP",56100],["Rasasi","Hawas Eclat EDP",44300],["Rasasi","Hawas Elixir EDP",49300],["Rasasi","Hawas Fire EDP",49000],["Rasasi","Hawas For Her EDP",31400],["Rasasi","Hawas For Him EDP",37500],["Rasasi","Hawas Ice EDP",47500],["Rasasi","Hawas Kobra EDP",49800],["Rasasi","Hawas London EDP",41800],["Rasasi","Hawas Malibu EDP",46000],["Rasasi","Hawas Pink EDP",49000],["Rasasi","Hawas Tropical EDP",46200],["Rasasi","Hawas Verde EDP",56800],["Lattafa","Haya Rose EDP",39100],["Lattafa","Hayaati Al Maleky EDP",33300],["Lattafa","Hayaati Black EDP",24200],["Lattafa","Hayaati Florence EDP",24700],["Lattafa","Her Confession EDP",49000],["Maison Alhambra","Hercules EDP",27800],["Lattafa","His Confession EDP",58000],["Lattafa","Honor y Glory EDP",34500],["Maison Alhambra","Jean Lowe Immortal EDP",34500],["Khadlaj","Island Extrait DP",45800],["Armaf","Island Bliss EDP",49100],["Armaf","Island Breeze EDP",50800],["Khadlaj","Island Vanilla Dunes Extrait DP",45800],["Lattafa","Ishq Al Shuyukh Silver EDP",38200],["Lattafa","Ishq Al Shuyukh Gold EDP",33900],["Lattafa","Jasoor EDP",33200],["Maison Alhambra","Jean Lowe Maitre EDP",29600],["Maison Alhambra","Jean Lowe Noir EDP",39000],["Maison Alhambra","Jean Lowe Vibe EDP",35700],["Maison Alhambra","Jorge Di Profumo EDP",26300],["Maison Alhambra","Jorge Di Profumo Aqua EDP",33200],["Maison Alhambra","Jorge Di Profumo Deep Blue EDP",30600],["Lattafa","Jouri EDP",35600],["Paris Corner","Khair Confection EDP",29600],["Paris Corner","Khair Fusion EDP",31400],["Paris Corner","Khair Pistacho EDP",29300],["Lattafa","Khamrah EDP",40700],["Lattafa","Khamrah Dukhan EDP",35600],["Lattafa","Khamrah Qahwa EDP",32100],["Lattafa","Khamrah Waha EDP",46300],["Maison Alhambra","Kismet Women EDP",29600],["Kits","Kit Bade Al Oud 4 Piezas",39900],["Kits","Kit Club De Nuit 10 Piezas",71000],["Kits","Kit Club De Nuit Woman 4 Piezas",64800],["Kits","Kit Haya Rose 3 Piezas",69000],["Kits","KIT King Of Arabia 4 Piezas",55500],["Kits","Kit Mandarin Sky 4 Piezas",66200],["Kits","Kit Mayar Cherry 3 Piezas",54500],["Kits","Kit Noble Blush 3 Piezas",65500],["Kits","Kit Odyssey Candee 4 Piezas",63000],["Kits","Kit Sublime 3 Piezas",45000],["Kits","KIT Yara Moi 3 Piezas",52900],["Lattafa","La Collection D'Antiques 1910 EDP",49000],["Maison Alhambra","La Rouge Baroque EDP",23000],["Maison Alhambra","La Vivacite EDP",30000],["Maison Alhambra","La Vivacite Intensa EDP",27900],["Maison Alhambra","Leonie EDP",38600],["French Avenue","Liquid Brun EDP",60700],["Lattafa","Maahir Black EDP",36200],["Lattafa","Maahir Gold EDP",34100],["Lattafa","Maahir Legacy EDP",39200],["Lattafa","Maharjan Silver EDP",37800],["Paris Corner","Marshmellow Blush EDP",50000],["Karseell","Mascarilla Capilar",11700],["Lattafa","Mayar Cherry EDP",30700],["Lattafa","Mayar Intense EDP",34500],["Lattafa","Mayar Pink EDP",28200],["French Avenue","Melingue EDP",43200],["Paris Corner","Minya EDP",48700],["Paris Corner","Molten Caramel EDP",38300],["Riffs","Momento Extrait DP",54800],["Lattafa","Musaman EDP",36400],["Lattafa","Musaman Black Intense EDP",53400],["Lattafa","Nebras EDP",40800],["Lattafa","Nebras Elixir EDP",39200],["Maison Alhambra","No 2 Men EDP",31500],["Lattafa","Noble Blush EDP",36300],["Armaf","Odyssey Aoud EDP",28800],["Armaf","Odyssey Aqua EDP",38600],["Armaf","Odyssey Artisto EDP",52600],["Armaf","Odyssey Bahamas EDP",31300],["Armaf","Odyssey Candee EDP",29600],["Armaf","Odyssey Dubai Chocolate EDP",19700],["Armaf","Odyssey Go Mango EDP",34800],["Armaf","Odyssey Homme Black EDP",33000],["Armaf","Odyssey Homme White EDP",48100],["Armaf","Odyssey Limoni EDP",29100],["Armaf","Odyssey Mandarin Sky EDP",36500],["Armaf","Odyssey Mandarin Sky Elixir EDP",49100],["Armaf","Odyssey Mandarin Sky Vintage EDP",67000],["Armaf","Odyssey Marshmellow EDP",37700],["Armaf","Odyssey Mega EDP",41500],["Armaf","Odyssey Nexus EDP",69300],["Armaf","Odyssey Revolution EDP",33700],["Armaf","Odyssey Spectra EDP",32100],["Armaf","Odyssey Tyrant EDP",28400],["Karseell","Oleo",10000],["Maison Alhambra","Olivia EDP",30600],["Lattafa","Opulent Dubai EDP",35700],["Lattafa","Oud For Glory EDP",34500],["Maison Alhambra","Pacific Blue EDP",30000],["Maison Alhambra","Panther EDP",25000],["Decants","Perfumero Recargable (5ml)",900],["Maison Alhambra","Perseus EDP",24500],["Maison Alhambra","Perseus Exclusif EDP",24500],["Lattafa","Petra EDP",32900],["Maison Alhambra","Philos Opus Noir EDP",21500],["Maison Alhambra","Philos Pura EDP",25000],["Maison Alhambra","Philos Rosso EDP",29000],["Maison Alhambra","Philos Shine",26500],["Maison Alhambra","Pink Velvet EDP",25000],["Lattafa","Pisa EDP",59600],["Lattafa","Qaed Al Fursan Black EDP",30300],["Lattafa","Qaed Al Fursan Unlimited EDP",23000],["Lattafa","Qaed Al Fursan Untamed EDP",23000],["Lattafa","Qimmah For Men EDP",24700],["Lattafa","Qimmah For Women EDP",26600],["Lattafa","Ramz Gold EDP",21800],["Lattafa","Ramz Silver EDP",23000],["Lattafa","Rave Now Black EDP",30800],["Lattafa","Rave Now Pink EDP",32600],["Lattafa","Rave Now White EDP",29000],["Rayhaan","Rayhaan Ayka EDP",39000],["Rayhaan","Rayhaan Elixir EDP",41400],["Rayhaan","Rayhaan Italia EDP",74100],["Rayhaan","Rayhaan Jungle Vibe EDP",39500],["Rayhaan","Rayhaan Lion EDP",34800],["Rayhaan","Rayhaan Nocturno EDP",40000],["Rayhaan","Rayhaan Nocturno Elixir EDP",43300],["Rayhaan","Rayhaan Obsidian EDP",39000],["Rayhaan","Rayhaan Pacific Aura EDP",40700],["Rayhaan","Rayhaan Pacific Pour Homme EDP",37000],["Rayhaan","Rayhaan Pharaoh EDP",39000],["Rayhaan","Rayhaan Valhalla EDP",39800],["Rayhaan","Rayhaan Vibe Tropical EDP",43100],["Rayhaan","Rayhaan Wolf EDP",44400],["Lattafa","Remas EDP",45500],["Maison Alhambra","Reyna EDP",29300],["Paris Corner","Rifaaqat EDP",41500],["Paris Corner","Rifaaqat Adorn EDP",49600],["Bharara","Mast Rome Extradose Pour Femme EDP",54900],["Bharara","Mast Rome Extradose Pour Homme EDP",52600],["Maison Alhambra","Rose Origami EDP",30900],["Maison Alhambra","Rose Seduction EDP",39100],["Lattafa","Royal Sapphire EDP",36500],["Al Wataniah","Sabah Al Ward EDP",29000],["Al Wataniah","Sabah Al Ward Sugar EDP",27500],["Al Wataniah","Sabah Al Ward Valentine EDP",35700],["Lattafa","Sakeena EDP",33300],["Maison Alhambra","Salvo EDP",40700],["Maison Alhambra","Salvo Elixir EDP",35600],["Maison Alhambra","Salvo Intense EDP",34300],["Maison Alhambra","Sceptre Amazonite EDP",26500],["Maison Alhambra","Sceptre Malachite EDP",34800],["Lattafa","Sehr EDP",36000],["Maison Alhambra","Sensual Vainilla (EDP)",26700],["Al Wataniah","Shagaf Al Ward EDP",24600],["Lattafa","Shaheen Gold EDP",33200],["Lattafa","Shaheen Silver EDP",33500],["Maison Alhambra","Smooky Touch EDP",27900],["Maison Alhambra","So Candid Pour Femme EDP",26500],["French Avenue","Ghost Spectre EDP",56500],["Emper","Stallion 53 EDP",32600],["Lattafa","Sublime EDP",32600],["Afnan","Supremacy Collector's Edition EDP",86300],["Afnan","Supremacy Silver EDP",44200],["Lattafa","Sutoor EDP",29600],["Al Wataniah","Thahaani EDP",26700],["Paris Corner","Taskeen Lactea EDP",33000],["Lattafa","Teriaq EDP",39000],["Lattafa","Teriaq Intense EDP",46000],["Lattafa","Tharwah Gold EDP",71300],["Lattafa","Tharwah Silver EDP",59700],["Lattafa","The Kingdom EDP",44100],["Lattafa","The Kingdom Women EDP",40200],["Afnan","Thurathi Blue EDP",48300],["Afnan","Thurathi Brown EDP",44700],["Afnan","Thurathi Electric EDP",48900],["Afnan","Thurathi Purple EDP",48300],["Afnan","Thurathi Red EDP",48300],["Zimaya","Tiramisu Caramel EDP",36300],["Zimaya","Tiramisu Coco EDP",36600],["Maison Alhambra","Toro EDP",28600],["Al Haramain","Amber Oud Ultra Violet EDP",70900],["French Avenue","Veneno Bianco EDP",58700],["French Avenue","Veneno Scarlet Extrait DP",58100],["Lattafa","Victoria EDP",40000],["Maison Alhambra","Victorioso EDP",29650],["Lattafa","Vintage Radio EDP",34700],["French Avenue","Vulcan Baie EDP",44200],["French Avenue","Vulcan Black Friday EDP",59000],["French Avenue","Vulcan Feu EDP",56200],["French Avenue","Vulcan Sable EDP",44800],["Lattafa","Winners Trophy Gold EDP",37800],["Lattafa","Winners Trophy Silver EDP",37800],["Lattafa","Yara Candy EDP",41500],["Lattafa","Yara Elixir EDP",41000],["Lattafa","Yara Moi EDP",32700],["Lattafa","Yara EDP",40000],["Lattafa","Yara Tous EDP",31600],["Maison Alhambra","Yeah Man! EDP",25900],["Maison Alhambra","Yeah! Parfum",28300],["Maison Alhambra","Your Touch EDP",35100],["Maison Alhambra","Your Touch Amber EDP",26900],["Maison Alhambra","Your Touch Extrait EDP",26900],["Maison Alhambra","Your Touch Intense EDP",32400],["Maison Alhambra","Your Touch Leather EDP",20000],["Armaf","Yum Yum EDP",48900],["Karseell","Acondicionador & Shampoo",27600],["Karseell","Combo Oleo + Mascarilla",21700]];
-  const VC_SEMILLA_TXT = [["212 Men (100ml)",97100],["212 Vip Men",95200],["212 vip rose",116500],["Acondicionador Karseell (500ml)",13400],["Aether Atlantis",54800],["Ajayeb Black",23300],["Alive Now",30600],["Alpine Homme Sport",28675],["Amber D or (100ml)",41300],["Amber Oud Bleu Edition",67400],["Amber Oud Private Edition",89200],["Amber Rouge (100ml)",85100],["Ana Abiyedh Scarlet",21600],["Arabians Tonka",172700],["Atheeri (100ml)",56727],["Azure Fantasy (100ml)",106300],["Berry On Top",45800],["Body Splash + Lotion (Aqua Kiss)",44100],["Body Splash + Lotion (Love Spell)",44100],["Body Splash + Lotion (Velvet Petals)",44100],["Bon Bon",49800],["Born In Roma Donna Coral Fantasy EDT (100ml)",154500],["Born In Roma Donna Intense",195750],["Born In Roma Uomo Yellow EDT (100ml)",124900],["Calvin Klein Be (200ml)",46437],["Calvin Klein One (200ml)",54963],["Camisetas ARG",14250],["Campera Negra 01",22000],["Candid (100ml)",29400],["Choco Overdose",45800],["Cookie Crave",45800],["Dania",106400],["Decant Propio (10ml)",400],["Decant Propio (2ml)",500],["Decant propio (3ml)",550],["Decant Propio (5ml)",600],["Decant Propio Tapa Dorada (5ml)",1000],["Desodorantes (Facundo Proveedor)",7900],["Dunescape",74900],["Erba Pura (100ml)",229300],["Essence De Blanc (100ml)",53610],["Euphoria EDP (125ml)",61500],["Fayora Oshino",41800],["Forever Wanted Elixir",150300],["Hayaati Gold Elixir (100ml)",21600],["Invictus (100ml)",83800],["Khanjar",66500],["King of Arabia (100ml)",55000],["Kit 9AM",47600],["Kit Al Qiam Gold",44900],["Kit Art Of Universe",58800],["Kit Asad Collection",54900],["Kit bade Al Oud 5en1 (5ml)",22900],["Kit Club De Nuit Intense",64800],["Kit Completo Pure Seduction + Velvet Petals",58800],["Kit Hawas For Him",54500],["Kit her Confesion",74500],["Kit Honor Y Glory",55100],["Kit Isqh al shuyunk silver",41200],["Kit Nebras",58800],["Kit Pisa",70200],["Kit Pride Box 02",53900],["Kit Pride Box 04",53900],["Kit The Kingdom",42900],["Kit Vintage Radio",59600],["Kit Yara 4en1 (25ml)",41300],["La Vie Est Belle",129500],["La Voie",30000],["Lady Million (80ml)",111000],["Le beau",120000],["Le Male Elixir Parfum (125ml)",148000],["Mallow Madness",45800],["Mashrabya (100ml)",26000],["Maybelline Bubble Colossal",27540],["Maybelline Firework",24480],["Maybelline Sky High Negro",22950],["Medicube PDRN COLLAGEN CAPSULE CREAM",31800],["Mindset",40700],["Mughal Fort",46400],["Musaman White (100ml)",57200],["Naxos EDP (100ml)",272900],["New York",61200],["Nitro Red Pour Homme (100ml)",54000],["Odyssey Black Forest (100ml)",56000],["Odyssey Eau de Montagne (100ml)",35000],["Odyssey Femme",33700],["Odyssey Femme White",33300],["Odyssey Pink Pop",73200],["Odyssey Toffee Coffee (100ml)",56000],["Odyssey Wild One Gold Edition (100ml)",33800],["Opera Rouge",24800],["OPhidiab Mango Bliss (100ml)",61651],["Pinnace (100ml)",61651],["Prodigy",49800],["Prodigy Noir",49800],["Qissa (100ml)",39939],["Rayhaan Aquatica",80400],["Rose Eclat",99000],["Sauvage (100ml)",136600],["Scandal (80ml)",124300],["Scandal Le Parfum Intense (100ml)",146700],["Shampoo Karseell (500ml)",14200],["So Candid",39600],["So candid Pour homme",43100],["Stronger With You (100ml)",111000],["Supremacy Not Only Intense",60700],["Supremacy Pink (100ml)",46000],["The Most Wanted Intense EDP (100ml)",115700],["The Most Wanted Parfum (100ml)",115600],["Toleen",45300],["Tropical Kiss (80ml)",61651],["Tubito Arabe 35ml",1445],["Vainilla Freak",45800],["Vaper Elfbar",18500],["vaper geek bar",12780],["Veneno Negro",52100],["Versus Ocean (100ml)",31900],["Voux Violette",49800],["Wanted By Night",124900],["Wazeer (100ml)",32500],["Whipped Pleasure",47700],["World Cup",146400],["Asrar Rey",61600]];
-  const VC_SEM_K = "pl_costos_semilla_1";
-  async function vcSembrar(){
-    const rows = [], ya = k => vcCosto(k) || rows.some(r=>vcKey(r.marca,r.nombre)===k);
-    for(const [marca, nombre, costo] of VC_SEMILLA){ const p = VN.byK.get(vcKey(marca, nombre)); if(p && !ya(p.k)) rows.push({ marca:p.marca, nombre:p.nombre, costo }) }
-    for(const [t, costo] of VC_SEMILLA_TXT){ const m = vmMatch(t, VN.prods); if(m && !ya(m.p.k)) rows.push({ marca:m.p.marca, nombre:m.p.nombre, costo }) }
-    if(rows.length){
-      const { error } = await sb.from("costos").upsert(rows.map(r=>({ ...r, actualizado:new Date().toISOString() })), { onConflict:"marca,nombre" });
-      if(error) return;
-      rows.forEach(r=>VN.costos.set(vcKey(r.marca,r.nombre), r.costo));
-    }
-    try{ localStorage.setItem(VC_SEM_K, "1") }catch(e){}
-    VN.sembrados = rows.length;
-  }
-  /* perfume escrito o elegido -> producto del catálogo (o null si no está). Estricto: todas las palabras tienen que coincidir
-     (acepta errores de tipeo como Fackhar/Fakhar), así "Women" nunca cae en "Man" ni "Kit X" en el perfume X. */
-  const vmNorm = s => String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/&/g," y ")
-    .replace(/\(\s*\d+\s*ml\s*\)|\b\d+\s*ml\b/g," ").replace(/eau de parfum|eau de toilette/g," ").replace(/\bcdn\b/g,"club de nuit").replace(/[^a-z0-9]+/g," ").trim().split(" ").filter(Boolean);
-  const VM_FUERA = new Set(["edp","edt","dp","extrait","de","y","the","al","el","la","for","pour"]);
-  const VM_DEBIL = new Set(["parfum","mast","piezas","edition","edicion","kit"]);
-  function vmSim(a,b){ if(a===b) return 1; if(/^\d+$/.test(a)||/^\d+$/.test(b)) return 0; if(Math.min(a.length,b.length)<4) return 0;
-    const d=[...Array(b.length+1).keys()]; for(let i=1;i<=a.length;i++){ let p=d[0]; d[0]=i; for(let j=1;j<=b.length;j++){ const t=d[j]; d[j]=Math.min(d[j]+1,d[j-1]+1,p+(a[i-1]===b[j-1]?0:1)); p=t } }
-    const r = 1 - d[b.length]/Math.max(a.length,b.length); return r >= .7 ? r : 0 }
-  function vmScore(txt, p){
-    const A = vmNorm(txt).filter(t=>!VM_FUERA.has(t)), marca = vmNorm(p.marca), B = vmNorm(p.nombre).filter(t=>!VM_FUERA.has(t));
-    const libres = B.slice(); let sum = 0, pen = 0;
-    for(const a of A){
-      let bi = -1, bs = 0; libres.forEach((b,i)=>{ const s = vmSim(a,b); if(s > bs){ bs = s; bi = i } });
-      if(bi >= 0){ sum += bs; libres.splice(bi,1) }
-      else if(marca.some(m=>vmSim(a,m))) pen += .05;
-      else if(/^\d+$/.test(a) && B.includes("piezas")) pen += .1;
-      else return 0;
-    }
-    for(const b of libres){ if(VM_DEBIL.has(b)) pen += .15; else if(/^\d+$/.test(b) && B.includes("piezas")) pen += .05; else return 0 }
-    return A.length ? sum/A.length - pen : 0;
-  }
-  function vmMatch(txt, prods){
-    let best = null, seg = 0;
-    for(const p of prods){ const s = vmScore(txt, p); if(s > (best ? best.s : 0)){ seg = best ? best.s : 0; best = { p, s } } else if(s > seg) seg = s }
-    return best && best.s >= .75 && best.s - seg > .01 ? best : null;
-  }
-  function vcProd(txt){
-    const t = String(txt||"").trim(); if(!t) return null;
-    const p = VN.byLabel.get(t.toLowerCase()); if(p) return p;
-    const m = vmMatch(t, VN.prods); return m ? m.p : null;
-  }
-  async function vcGuardarCosto(marca, nombre, costo){
-    if(costo > 0){
-      const { error } = await sb.from("costos").upsert({ marca, nombre, costo, actualizado:new Date().toISOString() }, { onConflict:"marca,nombre" });
-      if(!error) VN.costos.set(vcKey(marca,nombre), costo); return error;
-    }
-    const { error } = await sb.from("costos").upsert({ marca, nombre, costo:0, actualizado:new Date().toISOString() }, { onConflict:"marca,nombre" });
-    if(!error) VN.costos.delete(vcKey(marca,nombre)); return error;
-  }
-  const vcUnid = k => (VN.unid && VN.unid.get(k)) || 0;
-  async function vcGuardarUnid(marca, nombre, unidades){
-    const { error } = await sb.from("costos").upsert({ marca, nombre, unidades, actualizado:new Date().toISOString() }, { onConflict:"marca,nombre" });
-    if(!error) VN.unid.set(vcKey(marca,nombre), unidades); return error;
-  }
-
-  /* ---------- período ---------- */
-  function vnRango(){
-    const h = isoAR();
-    switch(VN.per){
+  function gaRango(){
+    const h = isoAR(), mes = h.slice(0,8) + "01";
+    switch(GA.per){
       case "hoy": return [h, h];
       case "ayer": return [isoAdd(h,-1), isoAdd(h,-1)];
       case "7": return [isoAdd(h,-6), h];
-      case "mes": return [h.slice(0,8) + "01", h];
-      case "mesp": { const ini = isoAdd(h.slice(0,8) + "01", -1).slice(0,8) + "01"; return [ini, isoAdd(h.slice(0,8) + "01", -1)] }
-      default: { let a = $("#vnDesde").value || h, b = $("#vnHasta").value || h; if(a > b) [a,b] = [b,a]; return [a, b] }
+      case "mes": return [mes, h];
+      case "mesp": return [isoAdd(mes,-1).slice(0,8) + "01", isoAdd(mes,-1)];
+      default: { let a = $("#gaDesde").value || h, b = $("#gaHasta").value || h; if(a > b) [a,b] = [b,a]; return [a, b] }
     }
   }
-  async function vnCargar(){
-    const [a, b] = vnRango();
-    $("#vnList").innerHTML = `<span class="rhint">Cargando…</span>`; $("#gaList").innerHTML = `<span class="rhint">Cargando…</span>`;
+  async function gaCargar(){
+    const [a, b] = gaRango(), n = GA.pedido = (GA.pedido||0) + 1;
+    $("#gaList").innerHTML = `<span class="rhint">Cargando…</span>`;
     try{
-      const [v, g] = await Promise.all([
-        vcTodo(()=>sb.from("ventas").select("*").gte("fecha", a).lte("fecha", b).order("fecha",{ascending:false}).order("id",{ascending:false})),
-        vcTodo(()=>sb.from("gastos").select("*").gte("fecha", a).lte("fecha", b).order("fecha",{ascending:false}).order("id",{ascending:false})) ]);
-      VN.list = v; VN.gastos = g; $("#vnSql").hidden = true;
-    }catch(e){ VN.list = []; VN.gastos = []; vcSqlBox("#vnSql", e) }
-    vnPintar();
-  }
-  function vnCalc(list, gastos){
-    let vend = 0, costo = 0, gan = 0, uni = 0, sinC = 0;
-    for(const v of list){
-      const c = vnCostoDe(v), cant = +v.cantidad || 0, t = (+v.precio || 0) * cant;
-      vend += t; if(+v.precio > 0) uni += cant;
-      if(c == null){ sinC++; continue }
-      costo += c * cant; gan += t - c * cant;
+      const g = await vcTodo(()=>sb.from("gastos").select("*").gte("fecha", a).lte("fecha", b).order("fecha",{ascending:false}).order("id",{ascending:false}));
+      if(n !== GA.pedido) return;   // ya se eligió otro período
+      GA.list = g; $("#gaSql").hidden = true; gaPintar(a, b);
+    }catch(e){
+      if(n !== GA.pedido) return;
+      GA.list = []; $("#gaTot").innerHTML = `<span>Gastos</span><b>—</b>`;
+      $("#gaList").innerHTML = `<span class="rhint">No se pudieron leer los gastos. Recargá la página.</span>`;
+      if(gaFaltaTabla(e)) gaSqlBox(e);
     }
-    const gas = gastos.reduce((s,g)=>s + (+g.monto || 0), 0);
-    return { vend, costo, gan, uni, sinC, gas, fin: gan - gas };
   }
-  function vnPintar(){
-    const [a, b] = vnRango(), t = vnCalc(VN.list, VN.gastos);
-    const per = a===b ? diaTxt(a) : `${fechaTxt(a)} al ${fechaTxt(b)}`;
-    $("#vnTot").innerHTML = `<div class="g"><span>Ganancia sin gastos</span><b>${fmt(t.gan)}</b></div>
-      <div class="ga"><span>Gastos</span><b>${fmt(t.gas)}</b></div>
-      <div class="fin"><span>Ganancia final</span><b>${fmt(t.fin)}</b></div>
-      <div class="sub"><span>${esc(per)}</span><span>Vendido <b>${fmt(t.vend)}</b></span><span>Costo <b>${fmt(t.costo)}</b></span><span>Unidades <b>${fmtN(t.uni)}</b></span></div>
-      ${t.sinC ? `<div class="warn">⚠️ ${t.sinC} ${t.sinC===1?"venta no tiene":"ventas no tienen"} costo cargado y no ${t.sinC===1?"suma":"suman"} a la ganancia. Cargalo en 💲 Costos o tocá ✏️ en la venta.</div>` : ""}`;
-    /* ventas agrupadas por día */
-    const dias = new Map(); VN.list.forEach(v=>{ if(!dias.has(v.fecha)) dias.set(v.fecha, []); dias.get(v.fecha).push(v) });
-    const fila = (v, enGrupo) => { const c = vnCostoDe(v), cant = +v.cantidad || 0, tot = (+v.precio||0) * cant, g = c == null ? null : tot - c*cant;
-        const sub = [v.marca, v.detalle, !enGrupo && v.catalogo ? (v.catalogo==="mayorista"?"May.":"Min.") : "", enGrupo ? "" : v.cliente].filter(Boolean).map(esc).join(" · ");
-        return `<div class="vnl" data-vid="${v.id}"><div class="t"><b>${cant!==1?fmtN(cant)+" × ":""}${esc(v.nombre)}</b><small>${sub}${cant!==1?` · ${fmt(v.precio)} c/u`:""}</small></div>
-          <div class="n">${fmt(tot)}<small>${g==null ? `<b style="color:var(--gold2)">sin costo</b>` : `<b class="${g>=0?"ok":"mal"}">${g>=0?"+":""}${fmt(g)}</b>`}</small></div>
-          <button type="button" class="btn ghost" data-vedit title="Editar">✏️</button><button type="button" class="btn danger" data-vdel title="Borrar">🗑️</button></div>` };
-    /* las ventas de varios perfumes (mismo ref) van juntas */
-    const agrupar = vs => { const out = [], idx = new Map();
-      vs.forEach(v=>{ const r = v.ref && v.ref!=="excel" ? v.ref : null; if(r && idx.has(r)) out[idx.get(r)].push(v); else { if(r) idx.set(r, out.length); out.push([v]) } }); return out };
-    $("#vnList").innerHTML = [...dias].map(([d, vs])=>{ const td = vnCalc(vs, []);
-      return `<div class="vnday"><span>${esc(diaTxt(d))}</span><span>Ganancia ${fmt(td.gan)}</span></div>` + agrupar(vs).map(gr=>{
-        const t = vnCalc(gr, []), uno = gr.length === 1, k = uno ? "id-" + gr[0].id : gr[0].ref;
-        const quien = gr[0].cliente || (uno ? gr[0].nombre : /^pedido-/.test(gr[0].ref) ? "Pedido web" : /^remito-/.test(gr[0].ref) ? "Remito" : "Venta");
-        const u = gr.reduce((a,v)=>a + (+v.precio > 0 ? +v.cantidad||0 : 0), 0);
-        const sinC = gr.some(v=>vnCostoDe(v)==null);
-        return `<details class="vngrp" data-vk="${esc(k)}"${VN.abiertas.has(k)?" open":""}><summary class="vngh"><span class="fl">▸</span><span class="q"><b>${esc(quien)}</b><small>${fmtN(u)} ${u===1?"unidad":"unidades"}</small></span><span class="n">${fmt(t.vend)}<small>${sinC && !t.costo ? `<b style="color:var(--gold2)">sin costo</b>` : `<b class="${t.gan>=0?"ok":"mal"}">${t.gan>=0?"+":""}${fmt(t.gan)}</b>`}</small></span></summary>
-          ${gr.slice().sort((x,y)=>x.id-y.id).map(v=>fila(v, true)).join("")}${uno ? "" : `<div class="vndel"><button type="button" class="btn danger" data-vdelref="${esc(gr[0].ref)}">🗑️ Borrar la venta entera</button></div>`}</details>` }).join("") }).join("")
-      || `<span class="rhint">No hay ventas en estas fechas.</span>`;
-    /* los más vendidos del período */
-    if(VN.list.length > 1){
-      const top = new Map(); VN.list.filter(v=>+v.precio>0).forEach(v=>{ const k = vcKey(v.marca,v.nombre); const x = top.get(k) || { n:v.nombre, u:0 }; x.u += +v.cantidad||0; top.set(k, x) });
-      const l = [...top.values()].sort((x,y)=>y.u-x.u).slice(0,5);
-      if(l.length > 1) $("#vnList").insertAdjacentHTML("beforeend", `<div class="vntop">🏆 Más vendidos: ${l.map(x=>`${esc(x.n)} (<b>${fmtN(x.u)}</b>)`).join(" · ")}</div>`);
-    }
-    $("#gaList").innerHTML = VN.gastos.map(g=>`<div class="vnl" data-gid="${g.id}"><div class="t"><b>${esc(g.concepto)}</b><small>${esc(diaTxt(g.fecha))}</small></div>
+  function gaPintar(a, b){
+    const tot = GA.list.reduce((s,g)=>s + (+g.monto || 0), 0);
+    $("#gaTot").innerHTML = `<span>Gastos · ${esc(a===b ? diaTxt(a) : `${fechaTxt(a)} al ${fechaTxt(b)}`)}</span><b>${fmt(tot)}</b>`;
+    $("#gaList").innerHTML = GA.list.map(g=>`<div class="vnl" data-gid="${g.id}"><div class="t"><b>${esc(g.concepto)}</b><small>${esc(diaTxt(g.fecha))}</small></div>
         <div class="n"><b style="color:#ff8a8a">${fmt(g.monto)}</b></div>
         <button type="button" class="btn ghost" data-gedit title="Editar">✏️</button><button type="button" class="btn danger" data-gdel title="Borrar">🗑️</button></div>`).join("")
       || `<span class="rhint">No hay gastos en estas fechas.</span>`;
-    const conc = [...new Set(VN.gastos.map(g=>g.concepto))]; try{ JSON.parse(localStorage.getItem("pl_gastos_conc")||"[]").forEach(c=>{ if(!conc.includes(c)) conc.push(c) }) }catch(e){}
+    const conc = [...new Set(GA.list.map(g=>g.concepto))]; try{ JSON.parse(localStorage.getItem("pl_gastos_conc")||"[]").forEach(c=>{ if(!conc.includes(c)) conc.push(c) }) }catch(e){}
     $("#gaConcList").innerHTML = conc.slice(0,40).map(c=>`<option value="${esc(c)}">`).join("");
   }
-  /* ---------- formulario de venta: varios perfumes (hasta 50) ---------- */
-  const VN_MAX = 50;
-  VN.lines = [];
-  const vnPrecioCat = p => p ? ($("#vnCat").value==="minorista" ? (p.min || p.may) : (p.may || p.min)) : 0;
-  function vnAgregar(txt){
-    txt = String(txt ?? $("#vnProd").value).trim(); if(!txt) return;
-    const msg = $("#vnMsg"); msg.style.color = "";
-    const p = vcProd(txt);
-    const ya = p && VN.lines.find(l=>l.p && l.p.k===p.k);
-    if(ya){ ya.cant += 1 }
-    else {
-      if(VN.lines.length >= VN_MAX){ msg.textContent = `Máximo ${VN_MAX} perfumes por venta. Guardá esta y pasá otra.`; return }
-      VN.lines.push({ p, txt:p ? p.nombre : txt, cant:1, precio:vnPrecioCat(p), costo:p ? (vcCosto(p.k) || 0) : 0, tocado:false });
-    }
-    msg.textContent = ""; $("#vnProd").value = ""; vnLineas(); $("#vnProd").focus();
-  }
-  function vnLineaG(l){
-    const t = l.precio * l.cant;
-    if(!l.precio) return `<span style="color:var(--gold2)">Poné el precio</span>`;
-    if(!l.costo) return `Total ${fmt(t)} · <b style="color:var(--gold2)">sin costo</b>`;
-    const g = (l.precio - l.costo) * l.cant; return `Total ${fmt(t)} · Ganancia <b class="${g>=0?"ok":"mal"}">${g>=0?"+":""}${fmt(g)}</b>`;
-  }
-  function vnLineas(){
-    $("#vnLines").innerHTML = VN.lines.map((l,i)=>`<div class="vnli" data-i="${i}"><div class="t"><b>${esc(l.txt)}</b><small>${l.p ? esc(l.p.marca) : "no está en el catálogo"}</small></div><button type="button" class="x" data-x title="Quitar">✕</button>
-      <div class="f"><label>Cant.<input data-k="cant" inputmode="numeric" value="${fmtN(l.cant)}"></label><label>Precio c/u<input data-k="precio" inputmode="numeric" value="${l.precio ? fmtN(l.precio) : ""}" placeholder="0"></label><label>Costo c/u<input data-k="costo" inputmode="numeric" value="${l.costo ? fmtN(l.costo) : ""}" placeholder="Sin costo"></label></div>
-      <div class="g">${vnLineaG(l)}</div></div>`).join("");
-    vnPreview();
-  }
-  function vnPreview(){
-    const L = VN.lines; if(!L.length){ $("#vnGan").innerHTML = `<small>Agregá los perfumes de la venta (hasta ${VN_MAX}).</small>`; return }
-    const u = L.reduce((s,l)=>s+l.cant,0), tot = L.reduce((s,l)=>s+l.precio*l.cant,0), con = L.filter(l=>l.costo>0), g = con.reduce((s,l)=>s+(l.precio-l.costo)*l.cant,0);
-    $("#vnGan").innerHTML = `<b>${L.length} ${L.length===1?"perfume":"perfumes"}</b> · ${fmtN(u)} unidades · Total <b>${fmt(tot)}</b> · Ganancia <b class="${g>=0?"ok":"mal"}">${fmt(g)}</b>${con.length<L.length ? ` <small style="color:var(--gold2)">(${L.length-con.length} sin costo)</small>` : ""}`;
-  }
-  function vnLimpiar(dejarFecha){
-    VN.edit = null; VN.lines = []; $("#vnProd").value = "";
-    if(!dejarFecha){ $("#vnFecha").value = isoAR(); $("#vnCliente").value = "" }
-    $("#vnFormT").textContent = "Pasar venta"; $("#vnGuardar").textContent = "Guardar venta"; $("#vnCancel").hidden = true; vnLineas();
-  }
-  function vnEditar(v){
-    VN.edit = v; const p = VN.byK.get(vcKey(v.marca, v.nombre)) || null;
-    $("#vnFecha").value = v.fecha; $("#vnCat").value = v.catalogo || ""; $("#vnCliente").value = v.cliente || "";
-    VN.lines = [{ p, txt:v.nombre, cant:+v.cantidad||1, precio:+v.precio||0, costo:vnCostoDe(v)||0, tocado:true }];
-    $("#vnFormT").textContent = "Editar venta"; $("#vnGuardar").textContent = "Guardar cambios"; $("#vnCancel").hidden = false; $("#vnMsg").textContent = "";
-    vnLineas(); $("#vnForm").scrollIntoView({ behavior:"smooth", block:"start" });
-  }
-  async function vnGuardar(e){
-    e.preventDefault(); const msg = $("#vnMsg"); msg.style.color = "";
-    if($("#vnProd").value.trim()) vnAgregar();
-    const L = VN.lines; if(!L.length){ msg.textContent = "Agregá al menos un perfume."; return $("#vnProd").focus() }
-    const mal = L.findIndex(l=>!l.cant || !l.precio);
-    if(mal >= 0){ msg.textContent = `Falta ${!L[mal].cant ? "la cantidad" : "el precio"} de ${L[mal].txt}.`; const r = $(`#vnLines [data-i="${mal}"] [data-k="${!L[mal].cant?"cant":"precio"}"]`); if(r) r.focus(); return }
-    const base = { fecha:$("#vnFecha").value || isoAR(), catalogo:$("#vnCat").value || null, cliente:$("#vnCliente").value.trim() || null };
-    const fila = l => ({ ...base, marca:l.p ? l.p.marca : "", nombre:l.p ? l.p.nombre : l.txt, cantidad:l.cant, precio:l.precio, costo:l.costo > 0 ? l.costo : null });
-    $("#vnGuardar").disabled = true; msg.textContent = "Guardando…";
-    let error;
-    if(VN.edit){
-      const ref = VN.edit.ref || (L.length > 1 ? "venta-" + Date.now() : null);
-      ({ error } = await sb.from("ventas").update({ ...fila(L[0]), detalle:VN.edit.detalle || null, ref }).eq("id", VN.edit.id));
-      if(!error && L.length > 1) ({ error } = await sb.from("ventas").insert(L.slice(1).map(l=>({ ...fila(l), ref }))));
-    } else {
-      const ref = L.length > 1 ? "venta-" + Date.now() : null;
-      ({ error } = await sb.from("ventas").insert(L.map(l=>({ ...fila(l), ref }))));
-    }
-    $("#vnGuardar").disabled = false;
-    if(error){ msg.textContent = "No se pudo guardar: " + error.message; if(/relation|does not exist|schema cache/i.test(error.message)) vcSqlBox("#vnSql", error); return }
-    /* el costo escrito a mano queda guardado para ese perfume si todavía no tenía */
-    const nuevos = L.filter(l=>l.p && l.costo > 0 && !vcCosto(l.p.k));
-    for(const l of nuevos) await vcGuardarCosto(l.p.marca, l.p.nombre, l.costo);
-    const g = L.filter(l=>l.costo>0).reduce((s,l)=>s+(l.precio-l.costo)*l.cant,0);
-    msg.style.color = "var(--ok)"; msg.textContent = (VN.edit ? "Venta modificada ✓" : `Venta guardada ✓ (${L.length} ${L.length===1?"perfume":"perfumes"})`) + ` Ganancia ${fmt(g)}`;
-    vnLimpiar(true); $("#vnCliente").value = ""; vnCargar();
-  }
-  /* ---------- gastos ---------- */
-  function gaLimpiar(){ VN.gedit = null; $("#gaMonto").value = ""; $("#gaConc").value = ""; $("#gaFecha").value = isoAR(); $("#gaFormT").textContent = "Pasar gasto"; $("#gaGuardar").textContent = "Guardar gasto"; $("#gaCancel").hidden = true }
+  function gaLimpiar(){ GA.edit = null; $("#gaMonto").value = ""; $("#gaConc").value = ""; $("#gaFecha").value = isoAR(); $("#gaFormT").textContent = "Pasar gasto"; $("#gaGuardar").textContent = "Guardar gasto"; $("#gaCancel").hidden = true }
   async function gaGuardar(e){
     e.preventDefault(); const msg = $("#gaMsg"); msg.style.color = "";
     const monto = vcNum($("#gaMonto").value), concepto = $("#gaConc").value.trim();
@@ -3069,269 +2729,47 @@ grant usage, select on sequence public.ventas_id_seq, public.gastos_id_seq to au
     if(!concepto){ msg.textContent = "Escribí en qué se gastó."; return $("#gaConc").focus() }
     const row = { fecha:$("#gaFecha").value || isoAR(), concepto, monto };
     $("#gaGuardar").disabled = true; msg.textContent = "Guardando…";
-    const { error } = await (VN.gedit ? sb.from("gastos").update(row).eq("id", VN.gedit.id) : sb.from("gastos").insert(row));
+    const { error } = await (GA.edit ? sb.from("gastos").update(row).eq("id", GA.edit.id) : sb.from("gastos").insert(row));
     $("#gaGuardar").disabled = false;
-    if(error){ msg.textContent = "No se pudo guardar: " + error.message; if(/relation|does not exist|schema cache/i.test(error.message)) vcSqlBox("#vnSql", error); return }
+    if(error){ msg.textContent = "No se pudo guardar: " + error.message; if(gaFaltaTabla(error)) gaSqlBox(error); return }
     try{ const l = JSON.parse(localStorage.getItem("pl_gastos_conc")||"[]").filter(c=>c!==concepto); l.unshift(concepto); localStorage.setItem("pl_gastos_conc", JSON.stringify(l.slice(0,30))) }catch(_){}
-    msg.style.color = "var(--ok)"; msg.textContent = VN.gedit ? "Gasto modificado ✓" : "Gasto guardado ✓"; gaLimpiar(); vnCargar();
+    msg.style.color = "var(--ok)"; msg.textContent = GA.edit ? "Gasto modificado ✓" : "Gasto guardado ✓"; gaLimpiar(); gaCargar();
   }
   /* borrar con doble toque */
-  async function vcBorrar(btn, tabla, id, ref){
+  async function gaBorrar(btn, id){
     const txt = btn.textContent;
     if(!btn.classList.contains("sure")){ btn.classList.add("sure"); btn.textContent = "¿Seguro?"; setTimeout(()=>{ btn.classList.remove("sure"); btn.textContent = txt }, 4000); return }
-    btn.disabled = true; const { error } = await (ref ? sb.from(tabla).delete().eq("ref", ref) : sb.from(tabla).delete().eq("id", id));
-    if(error){ btn.disabled = false; $("#vnMsg2").style.color = "var(--red)"; $("#vnMsg2").textContent = "No se pudo borrar: " + error.message; return }
-    vnCargar();
+    btn.disabled = true; const { error } = await sb.from("gastos").delete().eq("id", id);
+    if(error){ btn.disabled = false; $("#gaMsg2").style.color = "var(--red)"; $("#gaMsg2").textContent = "No se pudo borrar: " + error.message; return }
+    if(GA.edit && GA.edit.id === id) gaLimpiar();
+    gaCargar();
   }
-  /* ---------- pegar ventas desde Excel ---------- */
-  const vcSinAcento = s => String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim();
-  function vcFecha(s, def){
-    s = String(s||"").trim(); if(!s) return def;
-    let m;
-    if((m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))) return `${m[1]}-${m[2].padStart(2,"0")}-${m[3].padStart(2,"0")}`;
-    if((m = s.match(/^(\d{1,2})[\/\-.](\d{1,2})(?:[\/\-.](\d{2,4}))?/))){ let y = m[3] ? +m[3] : +isoAR().slice(0,4); if(y < 100) y += 2000; return `${y}-${m[2].padStart(2,"0")}-${m[1].padStart(2,"0")}` }
-    if(/^\d{5}$/.test(s)){ const d = new Date(Date.UTC(1899,11,30) + (+s)*864e5); return d.toISOString().slice(0,10) }  // número de fecha de Excel
-    return null;
-  }
-  function vnParse(txt){
-    const rows = txt.split(/\r?\n/).map(l=>l.split("\t").map(c=>c.trim())).filter(r=>r.some(Boolean)); if(!rows.length) return [];
-    const h = rows[0].map(vcSinAcento), idx = re => h.findIndex(c=>re.test(c));
-    let ix = { f:idx(/fecha|^dia/), p:idx(/perfume|producto|articulo|nombre|detalle|item|descrip/), c:idx(/cant|unid/), co:idx(/cost/), cl:idx(/cliente/) };
-    ix.pr = h.findIndex((c,i)=>i!==ix.co && /precio|venta|importe|cobr|monto|total|vendi/.test(c));
-    const hayTit = ix.p >= 0 && (ix.pr >= 0 || ix.c >= 0);
-    const totalCol = hayTit && ix.pr >= 0 && /total|importe/.test(h[ix.pr]) && !/unit|c\/u|c\.u/.test(h[ix.pr]);
-    if(hayTit) rows.shift();
-    else {
-      /* sin títulos: Fecha, Perfume, Cantidad, Precio, Costo (la fecha es opcional) */
-      const conFecha = !!vcFecha(rows[0][0]) && /[a-z]/i.test(rows[0][1] || "");
-      ix = conFecha ? { f:0, p:1, c:2, pr:3, co:4, cl:-1 } : { f:-1, p:0, c:1, pr:2, co:3, cl:-1 };
-    }
-    const def = isoAR();
-    return rows.map(r=>{
-      const nombre = r[ix.p] || ""; if(!nombre) return null;
-      const cant = ix.c >= 0 ? (vcNum(r[ix.c]) || 1) : 1; let precio = ix.pr >= 0 ? vcNum(r[ix.pr]) : 0; if(totalCol && cant) precio = precio / cant;
-      const p = vcProd(nombre), cx = ix.co >= 0 ? vcNum(r[ix.co]) : 0;
-      return { fecha:ix.f >= 0 ? (vcFecha(r[ix.f], def) || def) : def, txt:nombre, p, cantidad:cant, precio:Math.round(precio*100)/100,
-        costo:cx > 0 ? cx : (p ? vcCosto(p.k) : null), cliente:ix.cl >= 0 ? r[ix.cl] || null : null };
-    }).filter(x=>x && x.precio);
-  }
-  function vnImpPrev(){
-    const l = VN.imp = vnParse($("#vnImpTxt").value);
-    $("#vnImpOk").disabled = !l.length; $("#vnImpOk").textContent = l.length ? `Cargar ${l.length} ${l.length===1?"venta":"ventas"}` : "Cargar ventas";
-    if(!l.length){ $("#vnImpPrev").innerHTML = $("#vnImpTxt").value.trim() ? `<p class="rhint" style="margin-top:8px">No encontré ventas en lo que pegaste. Tiene que tener al menos el perfume y el precio.</p>` : ""; return }
-    const t = vnCalc(l.map(x=>({ ...x, marca:x.p?x.p.marca:"", nombre:x.p?x.p.nombre:x.txt })), []);
-    $("#vnImpPrev").innerHTML = `<p class="rhint" style="margin-top:8px">Vendido ${fmt(t.vend)} · Ganancia ${fmt(t.gan)}${t.sinC?` · ${t.sinC} sin costo`:""}. Los que dicen "no está en el catálogo" se cargan igual con ese nombre.</p>
-      <div style="overflow-x:auto"><table><tr><th>Fecha</th><th>Perfume</th><th>Cant.</th><th>Precio</th><th>Costo</th></tr>${l.slice(0,300).map(x=>`<tr><td>${fechaTxt(x.fecha)}</td><td${x.p?"":` class="no"`}>${esc(x.p ? vcLabel(x.p) : x.txt + " (no está en el catálogo)")}</td><td>${fmtN(x.cantidad)}</td><td>${fmt(x.precio)}</td><td>${x.costo ? fmt(x.costo) : "—"}</td></tr>`).join("")}</table></div>`;
-  }
-  async function vnImportar(){
-    const l = VN.imp; if(!l.length) return; const msg = $("#vnImpMsg"); msg.style.color = ""; msg.textContent = "Cargando…"; $("#vnImpOk").disabled = true;
-    const rows = l.map(x=>({ fecha:x.fecha, marca:x.p ? x.p.marca : "", nombre:x.p ? x.p.nombre : x.txt, cantidad:x.cantidad, precio:x.precio, costo:x.costo || null, cliente:x.cliente, ref:"excel" }));
-    for(let i = 0; i < rows.length; i += 500){
-      const { error } = await sb.from("ventas").insert(rows.slice(i, i+500));
-      if(error){ msg.textContent = `Se cargaron ${i} y falló el resto: ${error.message}`; $("#vnImpOk").disabled = false; return }
-    }
-    msg.style.color = "var(--ok)"; msg.textContent = `Listo ✓ ${rows.length} ventas cargadas.`; $("#vnImpTxt").value = ""; VN.imp = []; vnImpPrev();
-    /* que se vean: período que cubra todas las fechas cargadas */
-    const fs = rows.map(r=>r.fecha).sort(); VN.per = "rango"; $("#vnDesde").value = fs[0]; $("#vnHasta").value = fs[fs.length-1] > isoAR() ? fs[fs.length-1] : isoAR(); vnChips(); vnCargar();
-  }
-  function vnChips(){ document.querySelectorAll("[data-vper]").forEach(x=>x.classList.toggle("on", x.dataset.vper===VN.per)); $("#vnRango").hidden = VN.per!=="rango" }
-  function vnBind(){
-    VN.bind = true;
-    $("#backPick8").onclick = ()=>{ location.hash = "" }; $("#vnIrCostos").onclick = ()=>{ location.hash = "costos" };
-    $("#vnPer").addEventListener("click", e=>{ const b = e.target.closest("[data-vper]"); if(!b) return; VN.per = b.dataset.vper;
-      if(VN.per==="rango" && !$("#vnDesde").value){ const h = isoAR(); $("#vnDesde").value = h.slice(0,8) + "01"; $("#vnHasta").value = h }
-      vnChips(); vnCargar() });
-    $("#vnRango").addEventListener("change", ()=>vnCargar());
-    document.querySelector(".vntabs").addEventListener("click", e=>{ const b = e.target.closest("[data-vtab]"); if(!b) return; VN.tab = b.dataset.vtab;
-      document.querySelectorAll("[data-vtab]").forEach(x=>x.classList.toggle("on", x===b)); $("#vnTabV").hidden = VN.tab!=="ventas"; $("#vnTabG").hidden = VN.tab!=="gastos" });
-    $("#vnProd").addEventListener("input", ()=>{ const v = $("#vnProd").value.trim(); if(VN.byLabel.has(v.toLowerCase())) vnAgregar(v) });
-    $("#vnProd").addEventListener("keydown", e=>{ if(e.key==="Enter"){ e.preventDefault(); vnAgregar() } });
-    $("#vnAddBtn").onclick = ()=>vnAgregar();
-    $("#vnCat").addEventListener("change", ()=>{ VN.lines.forEach(l=>{ if(!l.tocado && l.p){ const pr = vnPrecioCat(l.p); if(pr) l.precio = pr } }); vnLineas() });
-    $("#vnLines").addEventListener("input", e=>{ const r = e.target.closest("[data-i]"), k = e.target.dataset.k; if(!r || !k) return;
-      const l = VN.lines[+r.dataset.i]; l[k] = vcNum(e.target.value); if(k==="precio") l.tocado = true; r.querySelector(".g").innerHTML = vnLineaG(l); vnPreview() });
-    $("#vnLines").addEventListener("keydown", e=>{ if(e.key==="Enter" && e.target.dataset.k){ e.preventDefault(); e.target.blur() } });
-    $("#vnLines").addEventListener("click", e=>{ if(!e.target.closest("[data-x]")) return; VN.lines.splice(+e.target.closest("[data-i]").dataset.i, 1); vnLineas() });
-    $("#vnForm").addEventListener("submit", vnGuardar); $("#vnCancel").onclick = ()=>{ vnLimpiar(); $("#vnMsg").textContent = "" };
-    $("#vnList").addEventListener("click", e=>{ const r = e.target.closest("[data-vid]"); if(!r) return; const v = VN.list.find(x=>x.id==r.dataset.vid); if(!v) return;
-      if(e.target.closest("[data-vedit]")) vnEditar(v); else if(e.target.closest("[data-vdel]")) vcBorrar(e.target.closest("[data-vdel]"), "ventas", v.id) });
-    $("#vnList").addEventListener("click", e=>{ const b = e.target.closest("[data-vdelref]"); if(b) vcBorrar(b, "ventas", null, b.dataset.vdelref) });
-    $("#vnList").addEventListener("toggle", e=>{ const d = e.target.closest && e.target.closest("[data-vk]"); if(d) d.open ? VN.abiertas.add(d.dataset.vk) : VN.abiertas.delete(d.dataset.vk) }, true);
+  function gaChips(){ document.querySelectorAll("[data-gper]").forEach(x=>x.classList.toggle("on", x.dataset.gper===GA.per)); $("#gaRango").hidden = GA.per!=="rango" }
+  function gaBind(){
+    GA.bind = true;
+    $("#backPick8").onclick = ()=>{ location.hash = "" };
+    $("#gaPer").addEventListener("click", e=>{ const b = e.target.closest("[data-gper]"); if(!b) return; GA.per = b.dataset.gper;
+      if(GA.per==="rango" && !$("#gaDesde").value){ const h = isoAR(); $("#gaDesde").value = h.slice(0,8) + "01"; $("#gaHasta").value = h }
+      gaChips(); gaCargar() });
+    $("#gaRango").addEventListener("change", ()=>gaCargar());
     $("#gaForm").addEventListener("submit", gaGuardar); $("#gaCancel").onclick = ()=>{ gaLimpiar(); $("#gaMsg").textContent = "" };
-    $("#gaList").addEventListener("click", e=>{ const r = e.target.closest("[data-gid]"); if(!r) return; const g = VN.gastos.find(x=>x.id==r.dataset.gid); if(!g) return;
-      if(e.target.closest("[data-gedit]")){ VN.gedit = g; $("#gaFecha").value = g.fecha; $("#gaMonto").value = fmtN(g.monto); $("#gaConc").value = g.concepto; $("#gaFormT").textContent = "Editar gasto"; $("#gaGuardar").textContent = "Guardar cambios"; $("#gaCancel").hidden = false; $("#gaForm").scrollIntoView({ behavior:"smooth", block:"start" }) }
-      else if(e.target.closest("[data-gdel]")) vcBorrar(e.target.closest("[data-gdel]"), "gastos", g.id) });
-    $("#vnPegarBtn").onclick = ()=>{ $("#vnImp").hidden = false; $("#vnImpMsg").textContent = ""; $("#vnImp").scrollIntoView({ behavior:"smooth" }); $("#vnImpTxt").focus() };
-    $("#vnImpNo").onclick = ()=>{ $("#vnImp").hidden = true; $("#vnImpTxt").value = ""; vnImpPrev() };
-    $("#vnImpTxt").addEventListener("input", vnImpPrev); $("#vnImpOk").onclick = vnImportar;
-    $("#vnCopy").onclick = async ()=>{
-      const L = ["Fecha\tPerfume\tMarca\tCantidad\tPrecio c/u\tTotal\tCosto c/u\tGanancia\tCliente"].concat(VN.list.slice().reverse().map(v=>{ const c = vnCostoDe(v), t = v.precio*v.cantidad;
-        return [fechaTxt(v.fecha), v.nombre + (v.detalle?" — "+v.detalle:""), v.marca, v.cantidad, v.precio, t, c ?? "", c == null ? "" : t - c*v.cantidad, v.cliente||""].join("\t") }));
-      VN.gastos.slice().reverse().forEach(g=>L.push([fechaTxt(g.fecha), "GASTO: " + g.concepto, "", "", "", -g.monto, "", -g.monto, ""].join("\t")));
-      try{ await navigator.clipboard.writeText(L.join("\n")); $("#vnMsg2").style.color = "var(--ok)"; $("#vnMsg2").textContent = "Copiado. Pegalo en el Excel." }
-      catch(e){ $("#vnMsg2").style.color = "var(--red)"; $("#vnMsg2").textContent = "No se pudo copiar en este navegador." }
+    $("#gaList").addEventListener("click", e=>{ const r = e.target.closest("[data-gid]"); if(!r) return; const g = GA.list.find(x=>x.id==r.dataset.gid); if(!g) return;
+      if(e.target.closest("[data-gedit]")){ GA.edit = g; $("#gaMsg").textContent = ""; $("#gaFecha").value = g.fecha; $("#gaMonto").value = fmtN(g.monto); $("#gaConc").value = g.concepto; $("#gaFormT").textContent = "Editar gasto"; $("#gaGuardar").textContent = "Guardar cambios"; $("#gaCancel").hidden = false; $("#gaForm").scrollIntoView({ behavior:"smooth", block:"start" }) }
+      else if(e.target.closest("[data-gdel]")) gaBorrar(e.target.closest("[data-gdel]"), g.id) });
+    $("#gaCopy").onclick = async ()=>{
+      const L = ["Fecha\tConcepto\tMonto"].concat(GA.list.slice().reverse().map(g=>[fechaTxt(g.fecha), g.concepto, String(g.monto).replace(".",",")].join("\t")));
+      try{ await navigator.clipboard.writeText(L.join("\n")); $("#gaMsg2").style.color = "var(--ok)"; $("#gaMsg2").textContent = "Copiado. Pegalo en el Excel." }
+      catch(e){ $("#gaMsg2").style.color = "var(--red)"; $("#gaMsg2").textContent = "No se pudo copiar en este navegador." }
     };
   }
-  async function ventasInit(){
-    if(!VN.bind){ vnBind(); vnLimpiar(); gaLimpiar() }
-    try{ await vcBase(true) }catch(e){}
-    if(!VN.ok) vcSqlBox("#vnSql", VN.err);
-    if(VN.sembrados){ $("#vnMsg").style.color = "var(--ok)"; $("#vnMsg").textContent = `Se cargaron ${VN.sembrados} costos de tu lista ✓`; VN.sembrados = 0 }
-    vnChips(); vnCargar();
+  function gastosInit(){
+    if(!GA.bind){ gaBind(); gaLimpiar() }
+    gaChips(); gaCargar();
   }
-
-  /* ---------- COSTOS ---------- */
-  const CS = { bind:false, imp:[] };
-  function csGan(precio, costo){ if(!precio || !costo) return ""; const g = precio - costo; return `<b class="${g>=0?"ok":"mal"}">${g>=0?"+":""}${fmt(g)} (${Math.round(g/costo*100)}%)</b>` }
-  function csPintar(){
-    const q = vcSinAcento($("#csQ").value), m = $("#csMarca").value, est = $("#csEst").value;
-    const l = VN.prods.filter(p=>(!m || p.marca===m) && (!q || vcSinAcento(p.marca+" "+p.nombre).includes(q)) && (!est || (est==="unid" ? vcUnid(p.k) > 0 : (est==="sin") === !vcCosto(p.k))));
-    csCapital();
-    const con = VN.prods.filter(p=>vcCosto(p.k)).length;
-    $("#csStats").textContent = `${con} de ${VN.prods.length} perfumes con costo cargado` + (l.length !== VN.prods.length ? ` · mostrando ${l.length}` : "");
-    $("#csList").innerHTML = l.slice(0, 400).map(p=>{ const c = vcCosto(p.k);
-      return `<div class="csr${c?"":" sin"}" data-k="${esc(p.k)}"><div class="t"><b>${esc(p.nombre)}</b><small>${esc(p.marca)}</small></div>
-        <div class="ins"><label>Costo $<input data-f="costo" inputmode="numeric" placeholder="Sin costo" value="${c ? fmtN(c) : ""}"></label><label>Unidades<input data-f="unid" inputmode="numeric" placeholder="0" value="${vcUnid(p.k) ? fmtN(vcUnid(p.k)) : ""}"></label></div>
-        <div class="g">${csG(p, c)}</div></div>` }).join("")
-      || `<div class="empty">No hay perfumes con ese filtro.</div>`;
-    if(l.length > 400) $("#csList").insertAdjacentHTML("beforeend", `<p class="rhint">Hay ${l.length - 400} más: usá el buscador o elegí una marca.</p>`);
-  }
-  const csG = (p, c) => `${p.may ? `<span>Mayorista ${fmt(p.may)} ${csGan(p.may, c)}</span>` : ""}${p.min ? `<span>Minorista ${fmt(p.min)} ${csGan(p.min, c)}</span>` : ""}${vcUnid(p.k) ? `<span class="cp">📦 ${fmtN(vcUnid(p.k))} u. = <b>${c ? fmt(c*vcUnid(p.k)) : "sin costo"}</b></span>` : ""}`;
-  /* capital: unidades × costo de todos los perfumes */
-  function csCapital(){
-    let cap = 0, u = 0, uSin = 0, n = 0;
-    for(const p of VN.prods){ const un = vcUnid(p.k); if(!un) continue; n++; u += un; const c = vcCosto(p.k); if(c) cap += c*un; else uSin += un }
-    $("#csCap").innerHTML = !VN.conUnid ? `<div class="warn">Para cargar unidades falta un paso en Supabase: corré esto en el <a href="https://supabase.com/dashboard/project/sxcbuwmqazwmjbdqrwwb/sql/new" target="_blank" rel="noopener" style="color:var(--gold2)">SQL Editor</a>:<br><code onclick="getSelection().selectAllChildren(this)">alter table public.costos add column if not exists unidades numeric not null default 0;</code></div>`
-      : `<div><span>Capital en perfumes</span><b>${fmt(cap)}</b></div><div><span>Unidades</span><b>${fmtN(u)}</b><small>${n} perfumes</small></div>${uSin ? `<div class="warn">⚠️ ${fmtN(uSin)} unidades sin costo cargado no suman al capital.</div>` : ""}`;
-  }
-  async function csGuardarUnid(inp){
-    const row = inp.closest("[data-k]"), p = VN.byK.get(row.dataset.k); if(!p) return;
-    const v = Math.max(0, vcNum(inp.value)); if(vcUnid(p.k) === v){ inp.value = v ? fmtN(v) : ""; return }
-    $("#csMsg").style.color = "var(--muted)"; $("#csMsg").textContent = "Guardando…";
-    const error = await vcGuardarUnid(p.marca, p.nombre, v);
-    if(error){ $("#csMsg").style.color = "var(--red)"; $("#csMsg").textContent = "No se pudo guardar: " + error.message; return }
-    $("#csMsg").style.color = "var(--ok)"; $("#csMsg").textContent = `${p.nombre}: ${fmtN(v)} unidades ✓`;
-    inp.value = v ? fmtN(v) : ""; row.querySelector(".g").innerHTML = csG(p, vcCosto(p.k)); csCapital();
-  }
-  async function csGuardarFila(inp){
-    if(inp.dataset.f === "unid") return csGuardarUnid(inp);
-    const row = inp.closest("[data-k]"), p = VN.byK.get(row.dataset.k); if(!p) return;
-    const v = vcNum(inp.value); if((vcCosto(p.k)||0) === v) return;
-    $("#csMsg").style.color = "var(--muted)"; $("#csMsg").textContent = "Guardando…";
-    const error = await vcGuardarCosto(p.marca, p.nombre, v);
-    if(error){ $("#csMsg").style.color = "var(--red)"; $("#csMsg").textContent = "No se pudo guardar: " + error.message; if(/relation|does not exist|schema cache/i.test(error.message)) vcSqlBox("#csSql", error); return }
-    $("#csMsg").style.color = "var(--ok)"; $("#csMsg").textContent = `Costo de ${p.nombre} guardado ✓`;
-    row.querySelector(".g").innerHTML = csG(p, v); csCapital();
-    row.classList.toggle("sin", !v); inp.value = v ? fmtN(v) : "";
-  }
-  function csParse(txt){
-    const rows = txt.split(/\r?\n/).map(l=>l.split("\t").map(c=>c.trim())).filter(r=>r.some(Boolean)); if(!rows.length) return [];
-    const h = rows[0].map(vcSinAcento); let ip = h.findIndex(c=>/perfume|producto|articulo|nombre|detalle|item|descrip/.test(c)), ic = h.findIndex(c=>/cost/.test(c));
-    if(ip >= 0 && ic >= 0) rows.shift(); else { ip = -1; ic = -1 }
-    return rows.map(r=>{
-      const txt = ip >= 0 ? r[ip] : r.find(c=>/[a-z]/i.test(c)) || "";
-      const costo = ic >= 0 ? vcNum(r[ic]) : vcNum([...r].reverse().find(c=>c && !/[a-z]/i.test(c) && vcNum(c) > 0) || "");
-      if(!txt || !(costo > 0)) return null; return { txt, costo, p:vcProd(txt) };
-    }).filter(Boolean);
-  }
-  function csImpPrev(){
-    const l = CS.imp = csParse($("#csImpTxt").value), ok = l.filter(x=>x.p);
-    $("#csImpOk").disabled = !ok.length; $("#csImpOk").textContent = ok.length ? `Guardar ${ok.length} costos` : "Guardar costos";
-    $("#csImpPrev").innerHTML = !l.length ? "" : `<p class="rhint" style="margin-top:8px">${ok.length} encontrados en el catálogo${l.length-ok.length ? ` · ${l.length-ok.length} no (se saltean)` : ""}.</p>
-      <div style="overflow-x:auto"><table><tr><th>Del Excel</th><th>En el catálogo</th><th>Costo</th></tr>${l.map(x=>`<tr><td>${esc(x.txt)}</td><td${x.p?"":` class="no"`}>${x.p ? esc(vcLabel(x.p)) : "No está"}</td><td>${fmt(x.costo)}</td></tr>`).join("")}</table></div>`;
-  }
-  async function csImportar(){
-    const m = new Map(); CS.imp.filter(x=>x.p).forEach(x=>m.set(x.p.k, x));   // si se repite, queda el último
-    const rows = [...m.values()].map(x=>({ marca:x.p.marca, nombre:x.p.nombre, costo:x.costo, actualizado:new Date().toISOString() }));
-    if(!rows.length) return; $("#csImpMsg").style.color = ""; $("#csImpMsg").textContent = "Guardando…";
-    const { error } = await sb.from("costos").upsert(rows, { onConflict:"marca,nombre" });
-    if(error){ $("#csImpMsg").textContent = "No se pudo guardar: " + error.message; return }
-    rows.forEach(r=>VN.costos.set(vcKey(r.marca,r.nombre), r.costo));
-    $("#csImpMsg").style.color = "var(--ok)"; $("#csImpMsg").textContent = `Listo ✓ ${rows.length} costos guardados.`; $("#csImpTxt").value = ""; csImpPrev(); csPintar();
-  }
-  /* costos desde Stock proveedores: el ingreso más nuevo de cada perfume (USD × dólar de ese día) */
-  async function csDeProveedores(){
-    const box = $("#csProvBox"); box.hidden = false; box.innerHTML = `<small>Buscando ingresos guardados…</small>`;
-    const { data, error } = await sb.from("ingresos_proveedor").select("proveedor,fecha,dolar,filas").order("fecha", { ascending:true });
-    if(error || !data || !data.length){ box.innerHTML = `<div>No encontré ingresos guardados en Stock proveedores${error ? " (" + esc(error.message) + ")" : ""}.</div>`; return }
-    const nuevos = new Map(), mayProds = VN.prods.filter(p=>p.may);
-    for(const ing of data){
-      const dol = +ing.dolar || 0; if(!dol) continue;
-      for(const f of (ing.filas || [])){
-        const usd = +f.usd || 0; if(!usd || f.pk==="-") continue;
-        let p = f.pk ? VN.byK.get(f.pk.toLowerCase()) : null; if(!p && !f.pk){ const mm = pvMatch(f.nombre, mayProds); p = mm ? mm.p : null }
-        if(p) nuevos.set(p.k, { p, costo:Math.round(usd * dol), fecha:ing.fecha, prov:ing.proveedor });
-      }
-    }
-    const cambios = [...nuevos.values()].filter(x=>vcCosto(x.p.k) !== x.costo);
-    if(!cambios.length){ box.innerHTML = `<div>Los costos ya están iguales a los ingresos de proveedores ✓</div>`; return }
-    box.innerHTML = `<div><b>${cambios.length} costos para actualizar</b> <small>(del ingreso más nuevo de cada perfume: USD × dólar de ese día)</small></div>
-      <div style="max-height:220px;overflow:auto;font-size:.82rem">${cambios.map(x=>`<div>${esc(vcLabel(x.p))}: ${vcCosto(x.p.k) ? fmt(vcCosto(x.p.k)) + " → " : ""}<b>${fmt(x.costo)}</b> <small>(${esc(x.prov)} ${fechaTxt(x.fecha)})</small></div>`).join("")}</div>
-      <div class="row2"><button class="btn ghost" id="csProvNo">Cancelar</button><button class="btn" id="csProvOk">Actualizar ${cambios.length} costos</button></div>`;
-    $("#csProvNo").onclick = ()=>{ box.hidden = true };
-    $("#csProvOk").onclick = async ()=>{
-      $("#csProvOk").disabled = true;
-      const { error } = await sb.from("costos").upsert(cambios.map(x=>({ marca:x.p.marca, nombre:x.p.nombre, costo:x.costo, actualizado:new Date().toISOString() })), { onConflict:"marca,nombre" });
-      if(error){ box.insertAdjacentHTML("beforeend", `<small style="color:var(--red)">No se pudo guardar: ${esc(error.message)}</small>`); $("#csProvOk").disabled = false; return }
-      cambios.forEach(x=>VN.costos.set(x.p.k, x.costo)); box.innerHTML = `<div style="color:var(--ok)">Listo ✓ ${cambios.length} costos actualizados.</div>`; csPintar();
-    };
-  }
-  async function costosInit(){
-    if(!CS.bind){ CS.bind = true;
-      $("#backPick9").onclick = ()=>{ location.hash = "" }; $("#csIrVentas").onclick = ()=>{ location.hash = "ventas" };
-      $("#csQ").addEventListener("input", csPintar); $("#csMarca").addEventListener("change", csPintar); $("#csEst").addEventListener("change", csPintar);
-      $("#csList").addEventListener("change", e=>{ if(e.target.tagName==="INPUT") csGuardarFila(e.target) });
-      $("#csList").addEventListener("keydown", e=>{ if(e.target.tagName==="INPUT" && e.key==="Enter") e.target.blur() });
-      $("#csPegarBtn").onclick = ()=>{ $("#csImp").hidden = false; $("#csImpMsg").textContent = ""; $("#csImpTxt").focus() };
-      $("#csImpNo").onclick = ()=>{ $("#csImp").hidden = true; $("#csImpTxt").value = ""; csImpPrev() };
-      $("#csImpTxt").addEventListener("input", csImpPrev); $("#csImpOk").onclick = csImportar; $("#csProvBtn").onclick = csDeProveedores;
-      $("#csCero").onclick = async e=>{
-        const b = e.currentTarget, t0 = "Poner todas las unidades en 0";
-        if(!VN.conUnid){ csCapital(); return }
-        if(!b.classList.contains("sure")){ b.classList.add("sure"); b.textContent = "¿Seguro? Tocá otra vez y quedan todas en 0"; setTimeout(()=>{ b.classList.remove("sure"); b.textContent = t0 }, 4000); return }
-        b.classList.remove("sure"); b.textContent = "Poniendo en 0…"; b.disabled = true;
-        const { error } = await sb.from("costos").update({ unidades:0 }).neq("unidades", 0);
-        b.disabled = false; b.textContent = t0;
-        if(error){ $("#csMsg").style.color = "var(--red)"; $("#csMsg").textContent = "No se pudo: " + error.message; return }
-        VN.unid = new Map(); $("#csMsg").style.color = "var(--ok)"; $("#csMsg").textContent = "Todas las unidades quedaron en 0 ✓ Ya podés cargar cada perfume."; csPintar();
-      };
-    }
-    $("#csList").innerHTML = `<span class="rhint">Cargando…</span>`; $("#csProvBox").hidden = true;
-    try{ await vcBase(true) }catch(e){ $("#csList").innerHTML = `<div class="empty">No se pudo leer la base de datos: ${esc(e.message||e)}</div>`; return }
-    if(!VN.ok) vcSqlBox("#csSql", VN.err); else $("#csSql").hidden = true;
-    if(VN.sembrados){ $("#csMsg").style.color = "var(--ok)"; $("#csMsg").textContent = `Se cargaron ${VN.sembrados} costos de tu lista ✓`; VN.sembrados = 0 }
-    const cur = $("#csMarca").value, marcas = [...new Set(VN.prods.map(p=>p.marca))].sort(byName);
-    $("#csMarca").innerHTML = `<option value="">Todas las marcas</option>` + marcas.map(m=>`<option ${m===cur?"selected":""}>${esc(m)}</option>`).join("");
-    csPintar();
-  }
-
-  /* ---------- pasar un pedido o remito a ventas ---------- */
-  async function vcPasarAVentas(d, ref, msg){
-    msg.style.color = "var(--muted)"; msg.textContent = "Pasando a ventas…";
-    try{ await vcBase() }catch(e){}
-    const { data:ya, error:e1 } = await sb.from("ventas").select("id").eq("ref", ref).limit(1);
-    if(e1){ msg.style.color = "var(--red)"; msg.textContent = /relation|does not exist|schema cache/i.test(e1.message) ? "Falta correr el SQL de Ventas: entrá a VENTAS y seguí los pasos." : "No se pudo: " + e1.message; return }
-    if(ya.length && msg.dataset.ref !== ref){ msg.dataset.ref = ref; msg.style.color = "var(--gold2)"; msg.textContent = "Este ya está pasado a ventas. Si lo querés pasar otra vez, tocá de nuevo."; setTimeout(()=>{ delete msg.dataset.ref }, 6000); return }
-    delete msg.dataset.ref;
-    const fecha = isoAR(), cliente = (d.cliente && d.cliente.nombre) || null, cat = d.catalogo || null;
-    const rows = (d.items || []).filter(it=>+it.cant > 0).map(it=>({ fecha, marca:it.marca||"", nombre:it.nombre||"", detalle:it.aroma || null, cantidad:+it.cant, precio:+it.precio||0,
-      costo:vcCosto(vcKey(it.marca, it.nombre)), catalogo:cat, cliente, ref }));
-    if(+d.descuento > 0) rows.push({ fecha, marca:"", nombre:"Descuento", cantidad:1, precio:-(+d.descuento), costo:0, catalogo:cat, cliente, ref });
-    if(!rows.length){ msg.style.color = "var(--red)"; msg.textContent = "No hay perfumes para pasar."; return }
-    const { error } = await sb.from("ventas").insert(rows);
-    if(error){ msg.style.color = "var(--red)"; msg.textContent = "No se pudo: " + error.message; return }
-    const t = vnCalc(rows, []);
-    msg.style.color = "var(--ok)"; msg.innerHTML = `Pasado a ventas ✓ Ganancia ${fmt(t.gan)}${t.sinC ? ` (${t.sinC} sin costo cargado)` : ""}. <a href="#ventas" style="color:var(--gold2)">Ver ventas</a>`;
-  }
-  /* ganancia de hoy en el botón VENTAS */
-  async function vcBotonHoy(){
-    const el = $("#cntVen"); if(!el) return;
-    try{
-      await vcBase(); const h = isoAR();
-      const [v, g] = await Promise.all([ sb.from("ventas").select("marca,nombre,cantidad,precio,costo").eq("fecha", h), sb.from("gastos").select("monto").eq("fecha", h) ]);
-      if(v.error) throw v.error; const t = vnCalc(v.data || [], g.data || []);
-      el.hidden = !(v.data||[]).length && !(g.data||[]).length; el.textContent = `Hoy ${fmt(t.fin)}`;
-    }catch(e){ el.hidden = true }
+  /* gastos de hoy en el botón GASTOS */
+  async function gaBotonHoy(){
+    const el = $("#cntGas"), { data, error } = await sb.from("gastos").select("monto").eq("fecha", isoAR());
+    el.hidden = !!error || !data.length; if(!el.hidden) el.textContent = `Hoy ${fmt(data.reduce((s,g)=>s + (+g.monto || 0), 0))}`;
   }
 
   boot();
