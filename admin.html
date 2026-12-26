@@ -350,6 +350,18 @@
   .vnl .t{flex:1;min-width:0;font-size:.9rem}.vnl .t b{font-weight:600}.vnl .t small{display:block;color:var(--muted);font-size:.75rem}
   .vnl .n{text-align:right;font-size:.85rem;flex:none}
   .vnl .btn{min-height:34px;padding:4px 9px;font-size:.85rem}
+  /* DEUDAS */
+  .choice.deu{border-color:#a8683a;background:linear-gradient(135deg,#26180e,#160f09)}
+  .choice.deu b{font-size:1.7rem}
+  .dul{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr) auto;gap:10px;align-items:center;background:#0f0c08;border:1px solid #3a2f20;border-radius:10px;padding:10px;margin-bottom:6px;font-size:.9rem}
+  .dul small{display:block;color:var(--muted);font-size:.75rem}
+  .dul .q b{font-weight:600;overflow-wrap:anywhere}.dul .q .i{display:block;color:#ff8a8a;margin-top:2px}
+  .dul .d{align-self:stretch;border-left:1px solid #3a2f20;padding-left:10px;white-space:pre-line;overflow-wrap:anywhere;font-size:.85rem}
+  .dul .vp{grid-column:1/-1;display:flex;align-items:center;gap:8px;border-top:1px solid #3a2f20;padding-top:8px;min-height:34px;color:var(--muted);cursor:pointer}
+  .dul .vp input{width:20px;height:20px;margin:0;accent-color:#4f9a66}
+  .dul .vp:has(:checked){color:var(--ok);font-weight:600}
+  .dul .a{display:flex;flex-direction:column;gap:6px}
+  .dul .btn{min-height:34px;padding:4px 9px;font-size:.85rem}
 </style>
 </head>
 <body>
@@ -379,6 +391,7 @@
   <div class="msg" id="nubeAviso" hidden style="color:#e0b060;margin-bottom:8px">⚠️ Celu y compu todavía no se sincronizan: falta correr el SQL sql/sincronizar-panel.sql en Supabase.</div>
   <section id="pick" hidden>
     <button class="choice gas" data-cat="gastos"><b>GASTOS</b><span class="vhoy" id="cntGas" hidden></span></button>
+    <button class="choice deu" data-cat="deudas"><b>DEUDAS</b><span class="vhoy" id="cntDeu" hidden></span></button>
     <button class="choice may" data-cat="mayorista"><b>MAYORISTA</b><span id="cntMay" hidden></span></button>
     <button class="choice min" data-cat="minorista"><b>MINORISTA</b><span id="cntMin" hidden></span></button>
     <button class="choice ped" data-cat="pedidos"><b>PEDIDOS DE LA WEB<span class="nuevos" id="cntPed" hidden></span><span class="nuevos" id="cntCarr" hidden></span></b></button>
@@ -599,6 +612,28 @@
     </div>
   </section>
 
+  <section id="deudas" hidden>
+    <div class="cathead"><h1>Deudas</h1><button class="btn ghost" id="backPick9">← Volver</button></div>
+    <div class="sync" id="duSql" hidden></div>
+    <div class="vntot" id="duTot"></div>
+    <div class="mgrid">
+      <form class="rcard mform" id="duForm" autocomplete="off">
+        <h3 id="duFormT">Anotar deuda</h3>
+        <div class="vn2"><label>Fecha de la deuda<input type="date" id="duFecha" required></label>
+          <label>Importe ($)<input id="duImporte" inputmode="decimal" placeholder="0" required></label></div>
+        <label>Nombre de la persona<input id="duNombre" required></label>
+        <label>Detalles<textarea id="duDetalles" rows="3"></textarea></label>
+        <div class="mbtns"><button type="button" class="btn ghost" id="duCancel" hidden>Cancelar</button><button class="btn" type="submit" id="duGuardar">Guardar deuda</button></div>
+        <div class="msg" id="duMsg"></div>
+      </form>
+      <div class="rcard">
+        <h3>Lista de deudas</h3>
+        <div id="duList"><span class="rhint">Cargando…</span></div>
+        <div class="msg" id="duMsg2"></div>
+      </div>
+    </div>
+  </section>
+
   <section id="prov" hidden>
     <div class="cathead"><h1 id="pvTitle">Stock proveedores</h1><button class="btn ghost" id="backPick7">← Volver</button></div>
     <div id="pvPick" class="pvpick">
@@ -749,7 +784,7 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
     const { data:{ session } } = await sb.auth.getSession();
     try{ if(session) localStorage.setItem("pl_admin","1") }catch(e){}
     $("#login").hidden = !!session; $("#logout").hidden = !session;
-    if(session){ try{ await nubeBajar() }catch(e){} route() } else { $("#app").hidden = true; $("#pick").hidden = true; $("#remito").hidden = true; $("#moto").hidden = true; $("#viacargo").hidden = true; $("#prov").hidden = true; $("#pedidos").hidden = true; $("#seguimiento").hidden = true; $("#gastos").hidden = true }
+    if(session){ try{ await nubeBajar() }catch(e){} route() } else { $("#app").hidden = true; $("#pick").hidden = true; $("#remito").hidden = true; $("#moto").hidden = true; $("#viacargo").hidden = true; $("#prov").hidden = true; $("#pedidos").hidden = true; $("#seguimiento").hidden = true; $("#gastos").hidden = true; $("#deudas").hidden = true }
   }
 
   $("#login").addEventListener("submit", async e=>{
@@ -779,8 +814,9 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
   /* Pantalla de entrada: elegir catálogo (#mayorista / #minorista en la dirección) */
   async function route(){
     const h = location.hash.replace("#","");
-    $("#remito").hidden = true; $("#moto").hidden = true; $("#viacargo").hidden = true; $("#prov").hidden = true; $("#pedidos").hidden = true; $("#seguimiento").hidden = true; $("#gastos").hidden = true;
+    $("#remito").hidden = true; $("#moto").hidden = true; $("#viacargo").hidden = true; $("#prov").hidden = true; $("#pedidos").hidden = true; $("#seguimiento").hidden = true; $("#gastos").hidden = true; $("#deudas").hidden = true;
     if(h==="gastos"){ $("#pick").hidden = true; $("#app").hidden = true; $("#gastos").hidden = false; gastosInit(); window.scrollTo(0,0); return }
+    if(h==="deudas"){ $("#pick").hidden = true; $("#app").hidden = true; $("#deudas").hidden = false; deudasInit(); window.scrollTo(0,0); return }
     if(h==="carritos"){ P.filtro = "carritos"; location.replace("#pedidos"); return }
     if(h==="seguimiento"){ $("#pick").hidden = true; $("#app").hidden = true; $("#seguimiento").hidden = false; segInit(); window.scrollTo(0,0); return }
     if(h==="pedidos" || h.startsWith("pedido-")){ $("#pick").hidden = true; $("#app").hidden = true; $("#pedidos").hidden = false; pedidosInit(h.startsWith("pedido-") ? +h.slice(7) : null); window.scrollTo(0,0); return }
@@ -795,7 +831,7 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
       loadItems();
     } else {
       $("#app").hidden = true; $("#pick").hidden = false;
-      cargarVisitas(); contarPedidosNuevos(); contarSeguimiento(); gaBotonHoy();
+      cargarVisitas(); contarPedidosNuevos(); contarSeguimiento(); gaBotonHoy(); duBoton();
       const { data } = await sb.from("productos").select("catalogo");
       if(data){ const n = c => data.filter(i=>catOf(i)===c).length;
         $("#cntMay").textContent = `${n("mayorista")} perfumes · pedido mínimo 3`;
@@ -2680,12 +2716,13 @@ grant usage, select on sequence public.gastos_id_seq to authenticated;`;
       out = out.concat(data || []); if(!data || data.length < 1000) return out; from += 1000 }
   }
   const gaFaltaTabla = e => /relation|does not exist|schema cache/i.test((e && e.message) || "");
-  function gaSqlBox(err){
-    $("#gaSql").hidden = false;
-    $("#gaSql").innerHTML = `<div><b>Falta un paso en Supabase para usar Gastos.</b><br><small>Abrí el SQL Editor, pegá esto y tocá Run. Después recargá esta página.</small></div>
+  function faltaSqlBox(box, nombre, sql, err){
+    box.hidden = false;
+    box.innerHTML = `<div><b>Falta un paso en Supabase para usar ${nombre}.</b><br><small>Abrí el SQL Editor, pegá esto y tocá Run. Después recargá esta página.</small></div>
       <a class="btn ghost" href="https://supabase.com/dashboard/project/sxcbuwmqazwmjbdqrwwb/sql/new" target="_blank" rel="noopener" style="align-self:flex-start;text-decoration:none">Abrir SQL Editor</a>
-      <textarea readonly rows="8" style="font-size:.75rem;color:var(--gold2)" onclick="this.select()">${esc(SQL_GASTOS)}</textarea><small>(${esc(err.message||err)})</small>`;
+      <textarea readonly rows="8" style="font-size:.75rem;color:var(--gold2)" onclick="this.select()">${esc(sql)}</textarea><small>(${esc(err.message||err)})</small>`;
   }
+  const gaSqlBox = err => faltaSqlBox($("#gaSql"), "Gastos", SQL_GASTOS, err);
   function gaRango(){
     const h = isoAR(), mes = h.slice(0,8) + "01";
     switch(GA.per){
@@ -2770,6 +2807,94 @@ grant usage, select on sequence public.gastos_id_seq to authenticated;`;
   async function gaBotonHoy(){
     const el = $("#cntGas"), { data, error } = await sb.from("gastos").select("monto").eq("fecha", isoAR());
     el.hidden = !!error || !data.length; if(!el.hidden) el.textContent = `Hoy ${fmt(data.reduce((s,g)=>s + (+g.monto || 0), 0))}`;
+  }
+
+  /* ================= DEUDAS =================
+     tabla deudas: fecha, nombre, importe, detalles. */
+  const SQL_DEUDAS = `-- Deudas (solo el admin las ve)
+create table if not exists public.deudas (
+  id bigint generated by default as identity primary key,
+  creado timestamptz not null default now(),
+  fecha date not null default (now() at time zone 'America/Argentina/Buenos_Aires')::date,
+  nombre text not null,
+  importe numeric not null default 0,
+  detalles text not null default '',
+  venta_pasada boolean not null default false
+);
+alter table public.deudas enable row level security;
+drop policy if exists "deudas admin" on public.deudas;
+create policy "deudas admin" on public.deudas for all to authenticated using (true) with check (true);
+grant select, insert, update, delete on public.deudas to authenticated;
+grant usage, select on sequence public.deudas_id_seq to authenticated;`;
+  const DU = { list:[], edit:null, bind:false };
+  const duSuma = l => l.reduce((s,d)=>s + (+d.importe || 0), 0);
+  const duLeer = cols => vcTodo(()=>sb.from("deudas").select(cols).order("fecha",{ascending:false}).order("id",{ascending:false}));
+  async function duCargar(){
+    const n = DU.pedido = (DU.pedido||0) + 1;
+    try{
+      const l = await duLeer("*"); if(n !== DU.pedido) return;
+      DU.list = l; $("#duSql").hidden = true;
+      $("#duTot").innerHTML = `<span>Total de deudas</span><b>${fmt(duSuma(l))}</b>`;
+      $("#duList").innerHTML = l.map(d=>`<div class="dul" data-did="${d.id}"><div class="q"><small>${esc(fechaTxt(d.fecha))}</small><b>${esc(d.nombre)}</b><b class="i">${fmt(d.importe)}</b></div>
+          <div class="d"><small>Detalles</small>${esc(d.detalles) || "—"}</div>
+          <div class="a"><button type="button" class="btn ghost" data-dedit title="Editar">✏️</button><button type="button" class="btn danger" data-ddel title="Borrar">🗑️</button></div>
+          <label class="vp"><input type="checkbox" data-dvp ${d.venta_pasada ? "checked" : ""}>Venta pasada</label></div>`).join("")
+        || `<span class="rhint">No hay deudas anotadas.</span>`;
+    }catch(e){
+      if(n !== DU.pedido) return;
+      DU.list = []; $("#duTot").innerHTML = `<span>Total de deudas</span><b>—</b>`;
+      $("#duList").innerHTML = `<span class="rhint">No se pudieron leer las deudas. Recargá la página.</span>`;
+      if(gaFaltaTabla(e)) faltaSqlBox($("#duSql"), "Deudas", SQL_DEUDAS, e);
+    }
+  }
+  function duLimpiar(){ DU.edit = null; $("#duForm").reset(); $("#duFecha").value = isoAR(); $("#duFormT").textContent = "Anotar deuda"; $("#duGuardar").textContent = "Guardar deuda"; $("#duCancel").hidden = true }
+  async function duGuardar(e){
+    e.preventDefault(); const msg = $("#duMsg"); msg.style.color = "";
+    const importe = vcNum($("#duImporte").value), nombre = $("#duNombre").value.trim();
+    if(!(importe > 0)){ msg.textContent = "Poné el importe."; return $("#duImporte").focus() }
+    if(!nombre){ msg.textContent = "Poné el nombre de la persona."; return $("#duNombre").focus() }
+    const row = { fecha:$("#duFecha").value || isoAR(), nombre, importe, detalles:$("#duDetalles").value.trim() };
+    $("#duGuardar").disabled = true; msg.textContent = "Guardando…";
+    const { error } = await (DU.edit ? sb.from("deudas").update(row).eq("id", DU.edit.id) : sb.from("deudas").insert(row));
+    $("#duGuardar").disabled = false;
+    if(error){ msg.textContent = "No se pudo guardar: " + error.message; if(gaFaltaTabla(error)) faltaSqlBox($("#duSql"), "Deudas", SQL_DEUDAS, error); return }
+    msg.style.color = "var(--ok)"; msg.textContent = DU.edit ? "Deuda modificada ✓" : "Deuda guardada ✓"; duLimpiar(); duCargar();
+  }
+  function duEditar(d){
+    DU.edit = d; $("#duMsg").textContent = ""; $("#duFecha").value = d.fecha; $("#duImporte").value = String(d.importe).replace(".",","); $("#duNombre").value = d.nombre; $("#duDetalles").value = d.detalles;
+    $("#duFormT").textContent = "Editar deuda"; $("#duGuardar").textContent = "Guardar cambios"; $("#duCancel").hidden = false; $("#duForm").scrollIntoView({ behavior:"smooth", block:"start" });
+  }
+  /* borrar con doble toque */
+  async function duBorrar(btn, id){
+    if(!btn.classList.contains("sure")){ btn.classList.add("sure"); btn.textContent = "¿Seguro?"; setTimeout(()=>{ btn.classList.remove("sure"); btn.textContent = "🗑️" }, 4000); return }
+    btn.disabled = true; $("#duMsg2").textContent = "";
+    const { error } = await sb.from("deudas").delete().eq("id", id);
+    if(error){ btn.disabled = false; $("#duMsg2").style.color = "var(--red)"; $("#duMsg2").textContent = "No se pudo borrar: " + error.message; return }
+    if(DU.edit && DU.edit.id === id) duLimpiar();
+    duCargar();
+  }
+  async function duPasada(chk, d){
+    chk.disabled = true; $("#duMsg2").textContent = "";
+    const { error } = await sb.from("deudas").update({ venta_pasada:chk.checked }).eq("id", d.id);
+    chk.disabled = false;
+    if(error){ chk.checked = !chk.checked; $("#duMsg2").style.color = "var(--red)"; $("#duMsg2").textContent = "No se pudo guardar el tilde: " + error.message; return }
+    d.venta_pasada = chk.checked;
+  }
+  function deudasInit(){
+    if(!DU.bind){
+      DU.bind = true; duLimpiar();
+      $("#backPick9").onclick = ()=>{ location.hash = "" };
+      $("#duForm").addEventListener("submit", duGuardar); $("#duCancel").onclick = ()=>{ duLimpiar(); $("#duMsg").textContent = "" };
+      $("#duList").addEventListener("click", e=>{ const r = e.target.closest("[data-did]"), d = r && DU.list.find(x=>x.id==r.dataset.did); if(!d) return;
+        const del = e.target.closest("[data-ddel]"); if(del) duBorrar(del, d.id); else if(e.target.closest("[data-dedit]")) duEditar(d) });
+      $("#duList").addEventListener("change", e=>{ const c = e.target.closest("[data-dvp]"), d = c && DU.list.find(x=>x.id==c.closest("[data-did]").dataset.did); if(d) duPasada(c, d) });
+    }
+    duCargar();
+  }
+  /* total en el botón DEUDAS */
+  async function duBoton(){
+    const el = $("#cntDeu");
+    try{ const l = await duLeer("importe"); el.hidden = !l.length; el.textContent = `Total ${fmt(duSuma(l))}` }catch(e){ el.hidden = true }
   }
 
   boot();
