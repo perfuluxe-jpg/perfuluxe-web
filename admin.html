@@ -2871,13 +2871,13 @@ function doPost(e) {
 function totales() {
   const ss = SpreadsheetApp.getActiveSpreadsheet(), hoja = ss.getSheetByName("VENTAS");
   if (!hoja) throw new Error("No encuentro la hoja VENTAS");
-  const v = hoja.getDataRange().getValues(), tz = ss.getSpreadsheetTimeZone(), vistos = {};
+  const v = hoja.getDataRange().getValues();
   const txt = x => String(x).trim().toLowerCase();
-  const dia = x => {
-    if (x instanceof Date) { const t = x.getTime(); return vistos[t] || (vistos[t] = Utilities.formatDate(x, tz, "yyyy-MM-dd")); }
-    const m = String(x).trim().match(/^(\\d{1,2})[\\/-](\\d{1,2})[\\/-](\\d{4})$/);
+  // las fechas se leen como se ven en la planilla (26/12/2026)
+  const fechas = col => hoja.getRange(1, col + 1, v.length, 1).getDisplayValues().map(f => {
+    const m = f[0].trim().match(/^(\\d{1,2})[\\/-](\\d{1,2})[\\/-](\\d{4})$/);
     return m ? m[3] + "-" + m[2].padStart(2, "0") + "-" + m[1].padStart(2, "0") : "";
-  };
+  });
   const colG = v[0].findIndex(x => txt(x).startsWith("ganancia"));
   if (colG < 0) throw new Error("No encuentro la columna Ganancia en la hoja VENTAS");
   let filaT = -1, colF = -1, colI = -1;
@@ -2887,17 +2887,17 @@ function totales() {
   }
   if (colI < 0) throw new Error("No encuentro la lista de gastos (Fecha / Producto / Importe) en la hoja VENTAS");
   const ganancias = {}, gastos = {}, revisar = {};
-  const sumar = (en, fecha, n) => {
+  const sumar = (en, d, n) => {
     if (n === "" || n === null) return;
-    const d = dia(fecha);
     if (typeof n === "number" && d) en[d] = (en[d] || 0) + n;
     else if (n !== 0) revisar[d] = (revisar[d] || 0) + 1;
   };
+  const diaV = fechas(0), diaG = fechas(colF);
   for (let i = 1; i < v.length; i++) {
-    sumar(ganancias, v[i][0], v[i][colG]);
-    if (i > filaT) sumar(gastos, v[i][colF], v[i][colI]);
+    sumar(ganancias, diaV[i], v[i][colG]);
+    if (i > filaT) sumar(gastos, diaG[i], v[i][colI]);
   }
-  return { ganancias, gastos, revisar };
+  return { version: 2, libro: ss.getName(), ganancias, gastos, revisar };
 }
 ` }
   const GN = { per:"hoy", datos:null, bind:false };
@@ -2945,8 +2945,10 @@ function totales() {
     $("#gnList").innerHTML = dias.length ? `<table class="gnt"><thead><tr><th>Día</th><th>Ganancia</th><th>Gastos</th><th>Queda</th></tr></thead><tbody>${dias.map(k=>{ const p = d.ganancias[k]||0, q = d.gastos[k]||0;
         return `<tr><td>${esc(fechaTxt(k).slice(0,5))}${k.slice(0,4)===isoAR().slice(0,4) ? "" : "/" + k.slice(2,4)}</td><td>${fmt(p)}</td><td>${q ? fmt(q) : "—"}</td><td class="${p-q<0?"neg":""}">${fmt(p-q)}</td></tr>` }).join("")}</tbody></table>`
       : `<span class="rhint">No hay ventas ni gastos en estas fechas.</span>`;
+    const ult = Object.keys(d.ganancias).sort().pop();
     $("#gnMsg").style.color = mal ? "#e0b060" : "var(--muted)";
-    $("#gnMsg").textContent = (mal ? `⚠️ ${mal} ${mal===1?"fila tiene":"filas tienen"} un error en la planilla en estas fechas y no se ${mal===1?"sumó":"sumaron"}. ` : "") + `Planilla leída a las ${GN.hora}.`;
+    $("#gnMsg").textContent = (mal ? `⚠️ ${mal} ${mal===1?"fila tiene":"filas tienen"} un error en la planilla en estas fechas y no se ${mal===1?"sumó":"sumaron"}. ` : "") + `Planilla${d.libro ? ` "${d.libro}"` : ""} leída a las ${GN.hora}. ` + (ult ? `Última venta: ${fechaTxt(ult)}.` : "No encontré ventas con fecha.");
+    if(!(d.version >= 2)){ $("#gnMsg").style.color = "#e0b060"; $("#gnMsg").textContent += " ⚠️ El código de tu planilla es el anterior: tocá Volver a conectar, copiá el nuevo y pegalo." }
   }
   function gnBind(){
     GN.bind = true;
