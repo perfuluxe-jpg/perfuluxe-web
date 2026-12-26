@@ -2938,11 +2938,14 @@ function totales() {
     if(d.error || !d.ganancias || !d.gastos) throw new Error(d.error || "La planilla contestó algo que no entiendo.");
     return d;
   }
-  async function gnCargar(){
+  /* solo = actualización automática: no avisa "Leyendo…" y, si falla, deja los números que ya estaban */
+  async function gnCargar(solo){
+    solo = solo === true;
     const c = gnCfg(), n = GN.pedido = (GN.pedido||0) + 1;
-    $("#gnConectar").hidden = !!c.url; $("#gnVer").hidden = !c.url;
+    if(!solo){ $("#gnConectar").hidden = !!c.url; $("#gnVer").hidden = !c.url }
     if(!c.url) return;
-    $("#gnMsg").textContent = "Leyendo la planilla…"; $("#gnMsg").style.color = "var(--muted)";
+    if(!solo){ $("#gnMsg").textContent = "Leyendo la planilla…"; $("#gnMsg").style.color = "var(--muted)" }
+    GN.leyendo = Date.now();
     try{
       /* desde el corte, los gastos son los de la pantalla GASTOS */
       const [d, gp] = await Promise.all([gnPedir(c.url, c.clave), vcTodo(()=>sb.from("gastos").select("fecha,monto").gte("fecha", GN_CORTE).order("id")).catch(()=>null)]);
@@ -2950,9 +2953,10 @@ function totales() {
       d.sinGastosPanel = !gp;
       Object.keys(d.gastos).forEach(k=>{ if(k >= GN_CORTE) delete d.gastos[k] });
       (gp||[]).forEach(x=>{ d.gastos[x.fecha] = (d.gastos[x.fecha]||0) + (+x.monto || 0) });
-      GN.datos = d; GN.hora = new Date().toLocaleTimeString("es-AR", { hour:"2-digit", minute:"2-digit", hour12:false }); gnPintar();
+      GN.datos = d; GN.hora = new Date().toLocaleTimeString("es-AR", { hour:"2-digit", minute:"2-digit", second:"2-digit", hour12:false }); gnPintar();
     }catch(e){
       if(n !== GN.pedido) return;
+      if(solo && GN.datos){ $("#gnMsg").style.color = "#e0b060"; $("#gnMsg").textContent = `Ahora no se pudo actualizar. Estos números son de las ${GN.hora}. Se vuelve a intentar solo.`; return }
       GN.datos = null; gnPintar(); $("#gnMsg").style.color = "var(--red)"; $("#gnMsg").textContent = e.message;
     }
   }
@@ -2973,7 +2977,7 @@ function totales() {
       : `<span class="rhint">No hay ventas ni gastos en estas fechas.</span>`;
     const ult = Object.keys(d.ganancias).sort().pop();
     $("#gnMsg").style.color = mal || otra ? "#e0b060" : "var(--muted)";
-    $("#gnMsg").textContent = (mal ? `⚠️ ${mal} ${mal===1?"fila tiene":"filas tienen"} un error en la planilla en estas fechas y no se ${mal===1?"sumó":"sumaron"}. ` : "") + (otra ? `⚠️ ${otra} ${otra===1?"venta está":"ventas están"} en la hoja equivocada y no se ${otra===1?"sumó":"sumaron"}: desde el ${fechaTxt(GN_CORTE)} van en la segunda hoja. ` : "") + `Planilla${d.libro ? ` "${d.libro}"` : ""} leída a las ${GN.hora}. ` + (ult ? `Última venta: ${fechaTxt(ult)}.` : "No encontré ventas con fecha.");
+    $("#gnMsg").textContent = (mal ? `⚠️ ${mal} ${mal===1?"fila tiene":"filas tienen"} un error en la planilla en estas fechas y no se ${mal===1?"sumó":"sumaron"}. ` : "") + (otra ? `⚠️ ${otra} ${otra===1?"venta está":"ventas están"} en la hoja equivocada y no se ${otra===1?"sumó":"sumaron"}: desde el ${fechaTxt(GN_CORTE)} van en la segunda hoja. ` : "") + `Planilla${d.libro ? ` "${d.libro}"` : ""} leída a las ${GN.hora} (se actualiza sola). ` + (ult ? `Última venta: ${fechaTxt(ult)}.` : "No encontré ventas con fecha.");
     if(!(d.version >= 3)){ $("#gnMsg").style.color = "#e0b060"; $("#gnMsg").textContent += " ⚠️ El código de tu planilla es el anterior: tocá Volver a conectar, copiá el nuevo y pegalo." }
   }
   function gnBind(){
@@ -3001,6 +3005,11 @@ function totales() {
       btn.disabled = false;
     };
   }
+  /* tiempo real: con GANANCIAS a la vista se vuelve a leer cada 20 s y al volver a la pestaña */
+  const GN_CADA = 20000;
+  const gnAuto = () => { if(!document.hidden && !$("#ganancias").hidden && $("#gnConectar").hidden && gnCfg().url && Date.now() - (GN.leyendo||0) >= GN_CADA) gnCargar(true) };
+  setInterval(gnAuto, 5000);
+  document.addEventListener("visibilitychange", gnAuto);
   function gananciasInit(){ if(!GN.bind) gnBind(); gnPintar(); gnCargar() }
 
   /* ================= DEUDAS =================
