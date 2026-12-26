@@ -635,7 +635,7 @@
       <ol class="gnpasos">
         <li>Abrí tu planilla de Google y tocá <b>Extensiones → Apps Script</b>.</li>
         <li>Borrá lo que aparezca, pegá este código y guardá (💾).<br><button type="button" class="btn" id="gnCopiar" style="margin-top:6px">📋 Copiar código</button><div class="msg" id="gnMsgCod"></div><textarea id="gnCodigo" rows="6" readonly hidden style="width:100%;font-size:.75rem" onclick="this.select()"></textarea></li>
-        <li>Tocá <b>Implementar → Nueva implementación</b>, elegí el tipo <b>Aplicación web</b> (en la ruedita ⚙️). En "Ejecutar como" poné <b>Yo</b> y en "Quién tiene acceso", <b>Cualquier persona</b>. Tocá <b>Implementar</b> y aceptá los permisos.</li>
+        <li>Tocá <b>Implementar → Nueva implementación</b>, elegí el tipo <b>Aplicación web</b> (en la ruedita ⚙️). En "Ejecutar como" poné <b>Yo</b> y en "Quién tiene acceso", <b>Cualquier persona</b> (no la que dice "con cuenta de Google"). Tocá <b>Implementar</b> y aceptá los permisos.</li>
         <li>Copiá la URL que termina en <b>/exec</b> y pegala acá:<br><input id="gnUrl" type="url" inputmode="url" autocomplete="off" placeholder="https://script.google.com/macros/s/…/exec" style="width:100%;margin-top:6px"></li>
       </ol>
       <div class="row2"><button type="button" class="btn" id="gnConecta">Conectar</button></div>
@@ -2905,9 +2905,16 @@ function totales() {
   const gnGuardar = c => localStorage.setItem("pl_ganancias", JSON.stringify(c));
   /* texto plano = pedido simple, sin preflight (Apps Script no contesta OPTIONS) */
   async function gnPedir(url, clave){
-    let d;
-    try{ d = await (await fetch(url, { method:"POST", body:clave })).json() }
-    catch(e){ throw new Error("La planilla no contestó. Fijate la conexión y que en \"Quién tiene acceso\" diga Cualquier persona.") }
+    let d, res;
+    try{ res = await fetch(url, { method:"POST", body:clave }) }
+    catch(e){
+      /* el navegador no dice por qué falló: si sin leer la respuesta sí llega, Google contesta pero no deja entrar (pide cuenta) */
+      let llega = false; try{ await fetch(url, { mode:"no-cors", cache:"no-store" }); llega = true }catch(_){}
+      throw new Error(llega ? "Google contesta, pero no deja entrar al panel. En Apps Script: Implementar → Administrar implementaciones → ✏️, y en \"Quién tiene acceso\" elegí la opción que NO nombra una cuenta de Google. Después tocá Implementar."
+        : "No se pudo llegar a Google desde este navegador. Fijate la conexión, o si hay un bloqueador de publicidad, apagalo en esta página.");
+    }
+    try{ d = await res.json() }
+    catch(e){ throw new Error(`Google contestó con un error (${res.status}) en lugar de los números. Fijate que el código esté pegado completo y hacé otra implementación.`) }
     if(d.error === "clave") throw new Error("La clave del código no coincide. Copiá el código de nuevo, pegalo en Apps Script y hacé otra implementación.");
     if(d.error || !d.ganancias || !d.gastos) throw new Error(d.error || "La planilla contestó algo que no entiendo.");
     return d;
