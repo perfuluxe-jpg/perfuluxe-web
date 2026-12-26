@@ -350,6 +350,21 @@
   .vnl .t{flex:1;min-width:0;font-size:.9rem}.vnl .t b{font-weight:600}.vnl .t small{display:block;color:var(--muted);font-size:.75rem}
   .vnl .n{text-align:right;font-size:.85rem;flex:none}
   .vnl .btn{min-height:34px;padding:4px 9px;font-size:.85rem}
+  /* GANANCIAS */
+  .choice.gan{border-color:#4f9a66;background:linear-gradient(135deg,#122019,#0d1510)}
+  .choice.gan b{font-size:1.7rem}
+  .gntot{border:1px solid #4f9a66;background:#122019;border-radius:14px;padding:14px 12px;margin:6px 0 10px;text-align:center}
+  .gntot>span{font-size:.75rem;letter-spacing:.06em;color:var(--muted);text-transform:uppercase;font-weight:600}
+  .gntot>b{display:block;font-size:2rem;color:var(--ok);margin-top:2px}
+  .gntot.mal{border-color:#7a2a2a;background:#2a1212}.gntot.mal>b{color:#ff8a8a}
+  .gntot .cta{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;border-top:1px solid #3a2f20;padding-top:10px;font-size:.8rem;color:var(--muted)}
+  .gntot .cta b{display:block;font-size:1.05rem;color:var(--ok)}.gntot .cta .g b{color:#ff8a8a}
+  .gnt{width:100%;border-collapse:collapse;font-size:.85rem;font-variant-numeric:tabular-nums}
+  .gnt th{color:var(--muted);font-weight:600;font-size:.75rem}
+  .gnt th,.gnt td{text-align:right;padding:8px 4px;border-bottom:1px solid #2e2720;white-space:nowrap}
+  .gnt th:first-child,.gnt td:first-child{text-align:left}
+  .gnt td:last-child{font-weight:600;color:var(--ok)}.gnt td.neg{color:#ff8a8a!important}
+  .gnpasos{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:10px;font-size:.92rem}
   /* DEUDAS */
   .choice.deu{border-color:#a8683a;background:linear-gradient(135deg,#26180e,#160f09)}
   .choice.deu b{font-size:1.7rem}
@@ -391,6 +406,7 @@
   <div class="msg" id="nubeAviso" hidden style="color:#e0b060;margin-bottom:8px">⚠️ Celu y compu todavía no se sincronizan: falta correr el SQL sql/sincronizar-panel.sql en Supabase.</div>
   <section id="pick" hidden>
     <button class="choice gas" data-cat="gastos"><b>GASTOS</b><span class="vhoy" id="cntGas" hidden></span></button>
+    <button class="choice gan" data-cat="ganancias"><b>GANANCIAS</b></button>
     <button class="choice deu" data-cat="deudas"><b>DEUDAS</b><span class="vhoy" id="cntDeu" hidden></span></button>
     <button class="choice may" data-cat="mayorista"><b>MAYORISTA</b><span id="cntMay" hidden></span></button>
     <button class="choice min" data-cat="minorista"><b>MINORISTA</b><span id="cntMin" hidden></span></button>
@@ -612,6 +628,30 @@
     </div>
   </section>
 
+  <section id="ganancias" hidden>
+    <div class="cathead"><h1>Ganancias</h1><button class="btn ghost" id="backPick10">← Volver</button></div>
+    <div class="sync" id="gnConectar" hidden>
+      <b>Conectar con tu planilla (una sola vez, desde la compu)</b>
+      <ol class="gnpasos">
+        <li>Abrí tu planilla de Google y tocá <b>Extensiones → Apps Script</b>.</li>
+        <li>Borrá lo que aparezca, pegá este código y guardá (💾).<br><button type="button" class="btn" id="gnCopiar" style="margin-top:6px">📋 Copiar código</button><div class="msg" id="gnMsgCod"></div><textarea id="gnCodigo" rows="6" readonly hidden style="width:100%;font-size:.75rem" onclick="this.select()"></textarea></li>
+        <li>Tocá <b>Implementar → Nueva implementación</b>, elegí el tipo <b>Aplicación web</b> (en la ruedita ⚙️). En "Ejecutar como" poné <b>Yo</b> y en "Quién tiene acceso", <b>Cualquier persona</b>. Tocá <b>Implementar</b> y aceptá los permisos.</li>
+        <li>Copiá la URL que termina en <b>/exec</b> y pegala acá:<br><input id="gnUrl" type="url" inputmode="url" autocomplete="off" placeholder="https://script.google.com/macros/s/…/exec" style="width:100%;margin-top:6px"></li>
+      </ol>
+      <div class="row2"><button type="button" class="btn" id="gnConecta">Conectar</button></div>
+      <div class="msg" id="gnMsgCon"></div>
+      <small>El código lleva una clave que solo tiene tu panel: sin ella, esa URL no muestra ningún número.</small>
+    </div>
+    <div id="gnVer" hidden>
+      <div class="rchips" id="gnPer"><button type="button" data-nper="hoy">Hoy</button><button type="button" data-nper="ayer">Ayer</button><button type="button" data-nper="7">7 días</button><button type="button" data-nper="mes">Este mes</button><button type="button" data-nper="mesp">Mes pasado</button><button type="button" data-nper="rango">Elegir fechas</button></div>
+      <div class="trango" id="gnRango" hidden><label>Desde<input type="date" id="gnDesde"></label><label>Hasta<input type="date" id="gnHasta"></label></div>
+      <div class="gntot" id="gnTot"></div>
+      <div class="msg" id="gnMsg"></div>
+      <div class="rcard"><h3>Día por día</h3><div id="gnList"></div></div>
+      <div class="mbtns" style="margin-top:10px"><button type="button" class="btn ghost" id="gnActualizar">🔄 Actualizar</button><button type="button" class="btn ghost" id="gnCambiar">Volver a conectar</button></div>
+    </div>
+  </section>
+
   <section id="deudas" hidden>
     <div class="cathead"><h1>Deudas</h1><button class="btn ghost" id="backPick9">← Volver</button></div>
     <div class="sync" id="duSql" hidden></div>
@@ -726,7 +766,7 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
      Todo lo que el panel guarda en el aparato (borradores, hojas, proveedores, Vía Cargo) se copia a Supabase
      (tabla panel_datos) y se baja en los otros aparatos. Gana el último cambio. */
   const NUBE = { ok:false, pend:new Map(), ts:{}, listo:false };
-  const nubeKey = k => !/^pl_prov_hist_/.test(k) && /^pl_(prov_|viacargo$|moto_borrador$|moto_hoja$|remito_borrador$|remitos$|no_agregar$)/.test(k);
+  const nubeKey = k => !/^pl_prov_hist_/.test(k) && /^pl_(prov_|viacargo$|moto_borrador$|moto_hoja$|remito_borrador$|remitos$|no_agregar$|ganancias$)/.test(k);
   try{ NUBE.ts = JSON.parse(localStorage.getItem("pl_sync_ts")||"{}") }catch(e){}
   const nubeTsGuarda = () => { try{ _lsSet.call(localStorage, "pl_sync_ts", JSON.stringify(NUBE.ts)) }catch(e){} };
   const _lsSet = Storage.prototype.setItem, _lsDel = Storage.prototype.removeItem;
@@ -784,7 +824,7 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
     const { data:{ session } } = await sb.auth.getSession();
     try{ if(session) localStorage.setItem("pl_admin","1") }catch(e){}
     $("#login").hidden = !!session; $("#logout").hidden = !session;
-    if(session){ try{ await nubeBajar() }catch(e){} route() } else { $("#app").hidden = true; $("#pick").hidden = true; $("#remito").hidden = true; $("#moto").hidden = true; $("#viacargo").hidden = true; $("#prov").hidden = true; $("#pedidos").hidden = true; $("#seguimiento").hidden = true; $("#gastos").hidden = true; $("#deudas").hidden = true }
+    if(session){ try{ await nubeBajar() }catch(e){} route() } else { $("#app").hidden = true; $("#pick").hidden = true; $("#remito").hidden = true; $("#moto").hidden = true; $("#viacargo").hidden = true; $("#prov").hidden = true; $("#pedidos").hidden = true; $("#seguimiento").hidden = true; $("#gastos").hidden = true; $("#ganancias").hidden = true; $("#deudas").hidden = true }
   }
 
   $("#login").addEventListener("submit", async e=>{
@@ -814,8 +854,9 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
   /* Pantalla de entrada: elegir catálogo (#mayorista / #minorista en la dirección) */
   async function route(){
     const h = location.hash.replace("#","");
-    $("#remito").hidden = true; $("#moto").hidden = true; $("#viacargo").hidden = true; $("#prov").hidden = true; $("#pedidos").hidden = true; $("#seguimiento").hidden = true; $("#gastos").hidden = true; $("#deudas").hidden = true;
+    $("#remito").hidden = true; $("#moto").hidden = true; $("#viacargo").hidden = true; $("#prov").hidden = true; $("#pedidos").hidden = true; $("#seguimiento").hidden = true; $("#gastos").hidden = true; $("#ganancias").hidden = true; $("#deudas").hidden = true;
     if(h==="gastos"){ $("#pick").hidden = true; $("#app").hidden = true; $("#gastos").hidden = false; gastosInit(); window.scrollTo(0,0); return }
+    if(h==="ganancias"){ $("#pick").hidden = true; $("#app").hidden = true; $("#ganancias").hidden = false; gananciasInit(); window.scrollTo(0,0); return }
     if(h==="deudas"){ $("#pick").hidden = true; $("#app").hidden = true; $("#deudas").hidden = false; deudasInit(); window.scrollTo(0,0); return }
     if(h==="carritos"){ P.filtro = "carritos"; location.replace("#pedidos"); return }
     if(h==="seguimiento"){ $("#pick").hidden = true; $("#app").hidden = true; $("#seguimiento").hidden = false; segInit(); window.scrollTo(0,0); return }
@@ -2723,17 +2764,19 @@ grant usage, select on sequence public.gastos_id_seq to authenticated;`;
       <textarea readonly rows="8" style="font-size:.75rem;color:var(--gold2)" onclick="this.select()">${esc(sql)}</textarea><small>(${esc(err.message||err)})</small>`;
   }
   const gaSqlBox = err => faltaSqlBox($("#gaSql"), "Gastos", SQL_GASTOS, err);
-  function gaRango(){
+  /* período elegido en los botones (Gastos y Ganancias) -> [desde, hasta] */
+  function perRango(per, desde, hasta){
     const h = isoAR(), mes = h.slice(0,8) + "01";
-    switch(GA.per){
+    switch(per){
       case "hoy": return [h, h];
       case "ayer": return [isoAdd(h,-1), isoAdd(h,-1)];
       case "7": return [isoAdd(h,-6), h];
       case "mes": return [mes, h];
       case "mesp": return [isoAdd(mes,-1).slice(0,8) + "01", isoAdd(mes,-1)];
-      default: { let a = $("#gaDesde").value || h, b = $("#gaHasta").value || h; if(a > b) [a,b] = [b,a]; return [a, b] }
+      default: { let a = desde || h, b = hasta || h; if(a > b) [a,b] = [b,a]; return [a, b] }
     }
   }
+  const gaRango = () => perRango(GA.per, $("#gaDesde").value, $("#gaHasta").value);
   async function gaCargar(){
     const [a, b] = gaRango(), n = GA.pedido = (GA.pedido||0) + 1;
     $("#gaList").innerHTML = `<span class="rhint">Cargando…</span>`;
@@ -2808,6 +2851,122 @@ grant usage, select on sequence public.gastos_id_seq to authenticated;`;
     const el = $("#cntGas"), { data, error } = await sb.from("gastos").select("monto").eq("fecha", isoAR());
     el.hidden = !!error || !data.length; if(!el.hidden) el.textContent = `Hoy ${fmt(data.reduce((s,g)=>s + (+g.monto || 0), 0))}`;
   }
+
+  /* ================= GANANCIAS =================
+     Ganancia menos gastos entre dos fechas. Los datos salen de la hoja VENTAS de la planilla de Google:
+     "Ganancia $" con la fecha de la columna A, y la lista GASTOS (Fecha / Producto / Importe) de la misma hoja.
+     Un Apps Script pegado en la planilla devuelve los totales por día solo si recibe la clave.
+     URL y clave quedan en pl_ganancias (panel_datos, solo el admin). */
+  function gnScript(clave){ return `/** @OnlyCurrentDoc */
+// PERFU LUXE: totales por día de la hoja VENTAS para el panel. No modifica la planilla.
+const CLAVE = "${clave}";
+
+function doPost(e) {
+  let r;
+  try { r = e.postData.contents === CLAVE ? totales() : { error: "clave" }; }
+  catch (err) { r = { error: String(err.message || err) }; }
+  return ContentService.createTextOutput(JSON.stringify(r)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function totales() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet(), hoja = ss.getSheetByName("VENTAS");
+  if (!hoja) throw new Error("No encuentro la hoja VENTAS");
+  const v = hoja.getDataRange().getValues(), tz = ss.getSpreadsheetTimeZone(), vistos = {};
+  const txt = x => String(x).trim().toLowerCase();
+  const dia = x => {
+    if (x instanceof Date) { const t = x.getTime(); return vistos[t] || (vistos[t] = Utilities.formatDate(x, tz, "yyyy-MM-dd")); }
+    const m = String(x).trim().match(/^(\\d{1,2})[\\/-](\\d{1,2})[\\/-](\\d{4})$/);
+    return m ? m[3] + "-" + m[2].padStart(2, "0") + "-" + m[1].padStart(2, "0") : "";
+  };
+  const colG = v[0].findIndex(x => txt(x).startsWith("ganancia"));
+  if (colG < 0) throw new Error("No encuentro la columna Ganancia en la hoja VENTAS");
+  let filaT = -1, colF = -1, colI = -1;
+  for (let i = 0; i < Math.min(5, v.length) && colI < 0; i++) {
+    const f = v[i].findIndex((x, c) => c > colG && txt(x) === "fecha"), m = v[i].findIndex((x, c) => c > f && txt(x) === "importe");
+    if (f >= 0 && m >= 0) { filaT = i; colF = f; colI = m; }
+  }
+  if (colI < 0) throw new Error("No encuentro la lista de gastos (Fecha / Producto / Importe) en la hoja VENTAS");
+  const ganancias = {}, gastos = {}, revisar = {};
+  const sumar = (en, fecha, n) => {
+    if (n === "" || n === null) return;
+    const d = dia(fecha);
+    if (typeof n === "number" && d) en[d] = (en[d] || 0) + n;
+    else if (n !== 0) revisar[d] = (revisar[d] || 0) + 1;
+  };
+  for (let i = 1; i < v.length; i++) {
+    sumar(ganancias, v[i][0], v[i][colG]);
+    if (i > filaT) sumar(gastos, v[i][colF], v[i][colI]);
+  }
+  return { ganancias, gastos, revisar };
+}
+` }
+  const GN = { per:"hoy", datos:null, bind:false };
+  const gnCfg = () => { try{ return JSON.parse(localStorage.getItem("pl_ganancias")||"{}") || {} }catch(e){ return {} } };
+  const gnGuardar = c => localStorage.setItem("pl_ganancias", JSON.stringify(c));
+  /* texto plano = pedido simple, sin preflight (Apps Script no contesta OPTIONS) */
+  async function gnPedir(url, clave){
+    let d;
+    try{ d = await (await fetch(url, { method:"POST", body:clave })).json() }
+    catch(e){ throw new Error("La planilla no contestó. Fijate la conexión y que en \"Quién tiene acceso\" diga Cualquier persona.") }
+    if(d.error === "clave") throw new Error("La clave del código no coincide. Copiá el código de nuevo, pegalo en Apps Script y hacé otra implementación.");
+    if(d.error || !d.ganancias || !d.gastos) throw new Error(d.error || "La planilla contestó algo que no entiendo.");
+    return d;
+  }
+  async function gnCargar(){
+    const c = gnCfg(), n = GN.pedido = (GN.pedido||0) + 1;
+    $("#gnConectar").hidden = !!c.url; $("#gnVer").hidden = !c.url;
+    if(!c.url) return;
+    $("#gnMsg").textContent = "Leyendo la planilla…"; $("#gnMsg").style.color = "var(--muted)";
+    try{
+      const d = await gnPedir(c.url, c.clave); if(n !== GN.pedido) return;
+      GN.datos = d; GN.hora = new Date().toLocaleTimeString("es-AR", { hour:"2-digit", minute:"2-digit", hour12:false }); gnPintar();
+    }catch(e){
+      if(n !== GN.pedido) return;
+      GN.datos = null; gnPintar(); $("#gnMsg").style.color = "var(--red)"; $("#gnMsg").textContent = e.message;
+    }
+  }
+  function gnPintar(){
+    document.querySelectorAll("[data-nper]").forEach(x=>x.classList.toggle("on", x.dataset.nper===GN.per)); $("#gnRango").hidden = GN.per!=="rango";
+    const [a, b] = perRango(GN.per, $("#gnDesde").value, $("#gnHasta").value), d = GN.datos;
+    const tit = esc(a===b ? diaTxt(a) : `${fechaTxt(a)} al ${fechaTxt(b)}`), tot = $("#gnTot");
+    if(!d){ tot.classList.remove("mal"); tot.innerHTML = `<span>Te queda · ${tit}</span><b>—</b>`; $("#gnList").innerHTML = ""; return }
+    const en = o => Object.keys(o).filter(k=>k >= a && k <= b), suma = o => en(o).reduce((s,k)=>s + o[k], 0);
+    const g = suma(d.ganancias), x = suma(d.gastos), mal = suma(d.revisar || {});
+    tot.classList.toggle("mal", g - x < 0);
+    tot.innerHTML = `<span>Te queda · ${tit}</span><b>${fmt(g - x)}</b><div class="cta"><div>Ganancia<b>${fmt(g)}</b></div><div class="g">Gastos<b>${x ? "−" : ""}${fmt(x)}</b></div></div>`;
+    const dias = [...new Set([...en(d.ganancias), ...en(d.gastos)])].filter(k=>d.ganancias[k] || d.gastos[k]).sort().reverse();
+    $("#gnList").innerHTML = dias.length ? `<table class="gnt"><thead><tr><th>Día</th><th>Ganancia</th><th>Gastos</th><th>Queda</th></tr></thead><tbody>${dias.map(k=>{ const p = d.ganancias[k]||0, q = d.gastos[k]||0;
+        return `<tr><td>${esc(fechaTxt(k).slice(0,5))}${k.slice(0,4)===isoAR().slice(0,4) ? "" : "/" + k.slice(2,4)}</td><td>${fmt(p)}</td><td>${q ? fmt(q) : "—"}</td><td class="${p-q<0?"neg":""}">${fmt(p-q)}</td></tr>` }).join("")}</tbody></table>`
+      : `<span class="rhint">No hay ventas ni gastos en estas fechas.</span>`;
+    $("#gnMsg").style.color = mal ? "#e0b060" : "var(--muted)";
+    $("#gnMsg").textContent = (mal ? `⚠️ ${mal} ${mal===1?"fila tiene":"filas tienen"} un error en la planilla en estas fechas y no se ${mal===1?"sumó":"sumaron"}. ` : "") + `Planilla leída a las ${GN.hora}.`;
+  }
+  function gnBind(){
+    GN.bind = true;
+    $("#backPick10").onclick = ()=>{ location.hash = "" };
+    $("#gnPer").addEventListener("click", e=>{ const b = e.target.closest("[data-nper]"); if(!b) return; GN.per = b.dataset.nper;
+      if(GN.per==="rango" && !$("#gnDesde").value){ const h = isoAR(); $("#gnDesde").value = h.slice(0,8) + "01"; $("#gnHasta").value = h }
+      gnPintar() });
+    $("#gnRango").addEventListener("change", gnPintar);
+    $("#gnActualizar").onclick = gnCargar;
+    $("#gnCambiar").onclick = ()=>{ $("#gnUrl").value = gnCfg().url || ""; $("#gnConectar").hidden = false; $("#gnConectar").scrollIntoView({ behavior:"smooth", block:"start" }) };
+    $("#gnCopiar").onclick = async ()=>{
+      const c = gnCfg(); if(!c.clave){ c.clave = [...crypto.getRandomValues(new Uint8Array(24))].map(x=>x.toString(16).padStart(2,"0")).join(""); gnGuardar(c) }
+      const t = gnScript(c.clave), m = $("#gnMsgCod");
+      try{ await navigator.clipboard.writeText(t); m.style.color = "var(--ok)"; m.textContent = "Código copiado ✓" }
+      catch(e){ $("#gnCodigo").hidden = false; $("#gnCodigo").value = t; $("#gnCodigo").select(); m.style.color = "var(--muted)"; m.textContent = "Copiá el código de este cuadro:" }
+    };
+    $("#gnConecta").onclick = async ()=>{
+      const url = $("#gnUrl").value.trim(), c = gnCfg(), m = $("#gnMsgCon"), btn = $("#gnConecta"); m.style.color = "var(--red)";
+      if(!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(url)){ m.textContent = "Pegá la URL completa: empieza con https://script.google.com y termina en /exec."; return }
+      if(!c.clave){ m.textContent = "Primero copiá el código del paso 2 y pegalo en la planilla."; return }
+      btn.disabled = true; m.style.color = "var(--muted)"; m.textContent = "Probando…";
+      try{ await gnPedir(url, c.clave); gnGuardar({ ...c, url }); m.textContent = ""; gnCargar() }
+      catch(e){ m.style.color = "var(--red)"; m.textContent = e.message }
+      btn.disabled = false;
+    };
+  }
+  function gananciasInit(){ if(!GN.bind) gnBind(); gnPintar(); gnCargar() }
 
   /* ================= DEUDAS =================
      tabla deudas: fecha, nombre, importe, detalles. */
