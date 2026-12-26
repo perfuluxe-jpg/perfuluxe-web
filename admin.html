@@ -353,6 +353,7 @@
   /* GANANCIAS */
   .choice.gan{border-color:#4f9a66;background:linear-gradient(135deg,#122019,#0d1510)}
   .choice.gan b{font-size:1.7rem}
+  .choice.gan .vhoy{color:var(--ok)}.choice.gan .vhoy.neg{color:#ff8a8a}
   .gntot{border:1px solid #4f9a66;background:#122019;border-radius:14px;padding:14px 12px;margin:6px 0 10px;text-align:center}
   .gntot>span{font-size:.75rem;letter-spacing:.06em;color:var(--muted);text-transform:uppercase;font-weight:600}
   .gntot>b{display:block;font-size:2rem;color:var(--ok);margin-top:2px}
@@ -406,7 +407,7 @@
   <div class="msg" id="nubeAviso" hidden style="color:#e0b060;margin-bottom:8px">⚠️ Celu y compu todavía no se sincronizan: falta correr el SQL sql/sincronizar-panel.sql en Supabase.</div>
   <section id="pick" hidden>
     <button class="choice gas" data-cat="gastos"><b>GASTOS</b><span class="vhoy" id="cntGas" hidden></span></button>
-    <button class="choice gan" data-cat="ganancias"><b>GANANCIAS</b></button>
+    <button class="choice gan" data-cat="ganancias"><b>GANANCIAS</b><span class="vhoy" id="cntGan" hidden></span></button>
     <button class="choice deu" data-cat="deudas"><b>DEUDAS</b><span class="vhoy" id="cntDeu" hidden></span></button>
     <button class="choice may" data-cat="mayorista"><b>MAYORISTA</b><span id="cntMay" hidden></span></button>
     <button class="choice min" data-cat="minorista"><b>MINORISTA</b><span id="cntMin" hidden></span></button>
@@ -872,7 +873,7 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
       loadItems();
     } else {
       $("#app").hidden = true; $("#pick").hidden = false;
-      cargarVisitas(); contarPedidosNuevos(); contarSeguimiento(); gaBotonHoy(); duBoton();
+      cargarVisitas(); contarPedidosNuevos(); contarSeguimiento(); gnBotones(); duBoton();
       const { data } = await sb.from("productos").select("catalogo");
       if(data){ const n = c => data.filter(i=>catOf(i)===c).length;
         $("#cntMay").textContent = `${n("mayorista")} perfumes · pedido mínimo 3`;
@@ -2846,12 +2847,6 @@ grant usage, select on sequence public.gastos_id_seq to authenticated;`;
     if(!GA.bind){ gaBind(); gaLimpiar() }
     gaChips(); gaCargar();
   }
-  /* gastos de hoy en el botón GASTOS */
-  async function gaBotonHoy(){
-    const el = $("#cntGas"), { data, error } = await sb.from("gastos").select("monto").eq("fecha", isoAR());
-    el.hidden = !!error || !data.length; if(!el.hidden) el.textContent = `Hoy ${fmt(data.reduce((s,g)=>s + (+g.monto || 0), 0))}`;
-  }
-
   /* ================= GANANCIAS =================
      Ganancia menos gastos entre dos fechas. Los datos salen de la hoja VENTAS de la planilla de Google:
      "Ganancia $" con la fecha de la columna A, y la lista GASTOS (Fecha / Producto / Importe) de la misma hoja.
@@ -2919,6 +2914,7 @@ function totales() {
   return { version: 3, libro: ss.getName(), ganancias, gastos, revisar, otraHoja };
 }
 ` }
+  const gnHora = () => new Date().toLocaleTimeString("es-AR", { hour:"2-digit", minute:"2-digit", second:"2-digit", hour12:false });
   const GN = { per:"hoy", datos:null, bind:false };
   const gnCfg = () => { try{ return JSON.parse(localStorage.getItem("pl_ganancias")||"{}") || {} }catch(e){ return {} } };
   const gnGuardar = c => localStorage.setItem("pl_ganancias", JSON.stringify(c));
@@ -2938,6 +2934,32 @@ function totales() {
     if(d.error || !d.ganancias || !d.gastos) throw new Error(d.error || "La planilla contestó algo que no entiendo.");
     return d;
   }
+  /* planilla + gastos del panel (desde el corte, los gastos son los de la pantalla GASTOS) */
+  async function gnLeer(c){
+    const [d, gp] = await Promise.all([gnPedir(c.url, c.clave), vcTodo(()=>sb.from("gastos").select("fecha,monto").gte("fecha", GN_CORTE).order("id")).catch(()=>null)]);
+    d.sinGastosPanel = !gp;
+    Object.keys(d.gastos).forEach(k=>{ if(k >= GN_CORTE) delete d.gastos[k] });
+    (gp||[]).forEach(x=>{ d.gastos[x.fecha] = (d.gastos[x.fecha]||0) + (+x.monto || 0) });
+    return d;
+  }
+  const gnSuma = (o, a, b) => Object.keys(o).reduce((t,k)=>k >= a && k <= b ? t + o[k] : t, 0);
+  /* totales del mes en los botones GANANCIAS (lo que queda) y GASTOS */
+  async function gnBotones(){
+    const c = gnCfg(), [a, b] = perRango("mes"), eg = $("#cntGan"), ex = $("#cntGas"), n = GN.boton = (GN.boton||0) + 1;
+    const mes = new Date(a + "T12:00:00Z").toLocaleDateString("es-AR", { month:"long", timeZone:"UTC" }).replace(/^./, x=>x.toUpperCase());
+    const poner = (el, v) => { el.hidden = v === null; if(v !== null){ el.textContent = `${mes} ${fmt(v)}`; el.classList.toggle("neg", v < 0) } };
+    if(c.url && !GN.datos && eg.hidden){ eg.hidden = false; eg.classList.remove("neg"); eg.textContent = `${mes} …` }
+    if(c.url && !GN.datos && ex.hidden){ ex.hidden = false; ex.textContent = `${mes} …` }
+    GN.leyendo = Date.now();
+    let d = null, gastos = null;
+    if(c.url) try{ d = GN.datos = await gnLeer(c); GN.hora = gnHora() }catch(e){}
+    if(d && !(d.sinGastosPanel && b >= GN_CORTE)) gastos = gnSuma(d.gastos, a, b);
+    else if(a >= GN_CORTE) try{ gastos = (await vcTodo(()=>sb.from("gastos").select("monto").gte("fecha", a).lte("fecha", b).order("id"))).reduce((t,g)=>t + (+g.monto || 0), 0) }catch(e){}
+    if(n !== GN.boton) return;
+    /* sin conexión: deja lo último que se vio */
+    if(!d && c.url && /\d/.test(eg.textContent)) return;
+    poner(ex, gastos); poner(eg, d && gastos !== null ? gnSuma(d.ganancias, a, b) - gastos : null);
+  }
   /* solo = actualización automática: no avisa "Leyendo…" y, si falla, deja los números que ya estaban */
   async function gnCargar(solo){
     solo = solo === true;
@@ -2947,13 +2969,8 @@ function totales() {
     if(!solo){ $("#gnMsg").textContent = "Leyendo la planilla…"; $("#gnMsg").style.color = "var(--muted)" }
     GN.leyendo = Date.now();
     try{
-      /* desde el corte, los gastos son los de la pantalla GASTOS */
-      const [d, gp] = await Promise.all([gnPedir(c.url, c.clave), vcTodo(()=>sb.from("gastos").select("fecha,monto").gte("fecha", GN_CORTE).order("id")).catch(()=>null)]);
-      if(n !== GN.pedido) return;
-      d.sinGastosPanel = !gp;
-      Object.keys(d.gastos).forEach(k=>{ if(k >= GN_CORTE) delete d.gastos[k] });
-      (gp||[]).forEach(x=>{ d.gastos[x.fecha] = (d.gastos[x.fecha]||0) + (+x.monto || 0) });
-      GN.datos = d; GN.hora = new Date().toLocaleTimeString("es-AR", { hour:"2-digit", minute:"2-digit", second:"2-digit", hour12:false }); gnPintar();
+      const d = await gnLeer(c); if(n !== GN.pedido) return;
+      GN.datos = d; GN.hora = gnHora(); gnPintar();
     }catch(e){
       if(n !== GN.pedido) return;
       if(solo && GN.datos){ $("#gnMsg").style.color = "#e0b060"; $("#gnMsg").textContent = `Ahora no se pudo actualizar. Estos números son de las ${GN.hora}. Se vuelve a intentar solo.`; return }
@@ -3007,7 +3024,11 @@ function totales() {
   }
   /* tiempo real: con GANANCIAS a la vista se vuelve a leer cada 20 s y al volver a la pestaña */
   const GN_CADA = 20000;
-  const gnAuto = () => { if(!document.hidden && !$("#ganancias").hidden && $("#gnConectar").hidden && gnCfg().url && Date.now() - (GN.leyendo||0) >= GN_CADA) gnCargar(true) };
+  const gnAuto = () => {
+    /* en la pantalla de inicio, los totales de los botones cada 1 minuto */
+    if(!document.hidden && !$("#pick").hidden && Date.now() - (GN.leyendo||0) >= 60000){ gnBotones(); duBoton(); return }
+    if(!document.hidden && !$("#ganancias").hidden && $("#gnConectar").hidden && gnCfg().url && Date.now() - (GN.leyendo||0) >= GN_CADA) gnCargar(true);
+  };
   setInterval(gnAuto, 5000);
   document.addEventListener("visibilitychange", gnAuto);
   function gananciasInit(){ if(!GN.bind) gnBind(); gnPintar(); gnCargar() }
@@ -3094,10 +3115,10 @@ grant usage, select on sequence public.deudas_id_seq to authenticated;`;
     }
     duCargar();
   }
-  /* total en el botón DEUDAS */
+  /* suma de las deudas con la tilde Venta pasada, en el botón DEUDAS */
   async function duBoton(){
     const el = $("#cntDeu");
-    try{ const l = await duLeer("importe"); el.hidden = !l.length; el.textContent = `Total ${fmt(duSuma(l))}` }catch(e){ el.hidden = true }
+    try{ const l = await duLeer("importe,venta_pasada"); el.hidden = !l.length; el.textContent = `Venta pasada ${fmt(duSuma(l.filter(d=>d.venta_pasada)))}` }catch(e){ el.hidden = true }
   }
 
   boot();
