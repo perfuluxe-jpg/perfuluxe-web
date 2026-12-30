@@ -2783,14 +2783,14 @@ grant usage, select on sequence public.gastos_id_seq to authenticated;`;
   }
   /* el mismo período en las fechas con que se guardan los gastos */
   const perReal = ([a, b]) => [a === ENE_DIA ? ENE_INI : a, b >= ENE_INI && b < ENE_DIA ? isoAdd(ENE_INI,-1) : b];
-  const gaRango = () => perReal(perRango(GA.per, $("#gaDesde").value, $("#gaHasta").value));
+  const gaRango = () => perRango(GA.per, $("#gaDesde").value, $("#gaHasta").value);
   async function gaCargar(){
-    const [a, b] = gaRango(), n = GA.pedido = (GA.pedido||0) + 1;
+    const [a, b] = gaRango(), [ra, rb] = perReal([a, b]), n = GA.pedido = (GA.pedido||0) + 1;
     $("#gaList").innerHTML = `<span class="rhint">Cargando…</span>`;
     try{
-      const g = await vcTodo(()=>sb.from("gastos").select("*").gte("fecha", a).lte("fecha", b).order("fecha",{ascending:false}).order("id",{ascending:false}));
+      const g = await vcTodo(()=>sb.from("gastos").select("*").gte("fecha", ra).lte("fecha", rb).order("fecha",{ascending:false}).order("id",{ascending:false}));
       if(n !== GA.pedido) return;   // ya se eligió otro período
-      GA.list = g; $("#gaSql").hidden = true; gaPintar(a, b);
+      g.forEach(x=>{ x.fecha = diaNeg(x.fecha) }); GA.list = g; $("#gaSql").hidden = true; gaPintar(a, b);
     }catch(e){
       if(n !== GA.pedido) return;
       GA.list = []; $("#gaTot").innerHTML = `<span>Gastos</span><b>—</b>`;
@@ -2808,13 +2808,13 @@ grant usage, select on sequence public.gastos_id_seq to authenticated;`;
     const conc = [...new Set(GA.list.map(g=>g.concepto))]; try{ JSON.parse(localStorage.getItem("pl_gastos_conc")||"[]").forEach(c=>{ if(!conc.includes(c)) conc.push(c) }) }catch(e){}
     $("#gaConcList").innerHTML = conc.slice(0,40).map(c=>`<option value="${esc(c)}">`).join("");
   }
-  function gaLimpiar(){ GA.edit = null; $("#gaMonto").value = ""; $("#gaConc").value = ""; $("#gaFecha").value = isoAR(); $("#gaFormT").textContent = "Pasar gasto"; $("#gaGuardar").textContent = "Guardar gasto"; $("#gaCancel").hidden = true }
+  function gaLimpiar(){ GA.edit = null; $("#gaMonto").value = ""; $("#gaConc").value = ""; $("#gaFecha").value = diaNeg(isoAR()); $("#gaFormT").textContent = "Pasar gasto"; $("#gaGuardar").textContent = "Guardar gasto"; $("#gaCancel").hidden = true }
   async function gaGuardar(e){
     e.preventDefault(); const msg = $("#gaMsg"); msg.style.color = "";
     const monto = vcNum($("#gaMonto").value), concepto = $("#gaConc").value.trim();
     if(!monto){ msg.textContent = "Poné el monto."; return $("#gaMonto").focus() }
     if(!concepto){ msg.textContent = "Escribí en qué se gastó."; return $("#gaConc").focus() }
-    const row = { fecha:$("#gaFecha").value || isoAR(), concepto, monto };
+    const row = { fecha:diaNeg($("#gaFecha").value || isoAR()), concepto, monto };
     $("#gaGuardar").disabled = true; msg.textContent = "Guardando…";
     const { error } = await (GA.edit ? sb.from("gastos").update(row).eq("id", GA.edit.id) : sb.from("gastos").insert(row));
     $("#gaGuardar").disabled = false;
@@ -2836,7 +2836,7 @@ grant usage, select on sequence public.gastos_id_seq to authenticated;`;
     GA.bind = true;
     $("#backPick8").onclick = ()=>{ location.hash = "" };
     $("#gaPer").addEventListener("click", e=>{ const b = e.target.closest("[data-gper]"); if(!b) return; GA.per = b.dataset.gper;
-      if(GA.per==="rango" && !$("#gaDesde").value){ [$("#gaDesde").value, $("#gaHasta").value] = perReal(perRango("mes")) }
+      if(GA.per==="rango" && !$("#gaDesde").value){ [$("#gaDesde").value, $("#gaHasta").value] = perRango("mes") }
       gaChips(); gaCargar() });
     $("#gaRango").addEventListener("change", ()=>gaCargar());
     $("#gaForm").addEventListener("submit", gaGuardar); $("#gaCancel").onclick = ()=>{ gaLimpiar(); $("#gaMsg").textContent = "" };
