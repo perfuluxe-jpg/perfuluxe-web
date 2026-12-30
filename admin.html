@@ -353,6 +353,9 @@
   /* GANANCIAS */
   .choice.gan{border-color:#4f9a66;background:linear-gradient(135deg,#122019,#0d1510)}
   .choice.gan b{font-size:1.7rem}
+  .ganfila{display:flex;gap:10px;align-items:stretch}.ganfila .choice{flex:1;min-width:0}
+  .uni{flex:0 0 34%;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:2px;padding:8px}
+  .uni[hidden]{display:none}.uni small,.uni span{color:var(--muted);font-size:.78rem}.uni b{color:var(--ok);font-size:1.7rem;line-height:1.1}
   .choice.gan .vhoy{color:var(--ok)}.choice.gan .vhoy.neg{color:#ff8a8a}
   .gntot{border:1px solid #4f9a66;background:#122019;border-radius:14px;padding:14px 12px;margin:6px 0 10px;text-align:center}
   .gntot>span{font-size:.75rem;letter-spacing:.06em;color:var(--muted);text-transform:uppercase;font-weight:600}
@@ -407,7 +410,10 @@
   <div class="msg" id="nubeAviso" hidden style="color:#e0b060;margin-bottom:8px">⚠️ Celu y compu todavía no se sincronizan: falta correr el SQL sql/sincronizar-panel.sql en Supabase.</div>
   <section id="pick" hidden>
     <button class="choice gas" data-cat="gastos"><b>GASTOS</b><span class="vhoy" id="cntGas" hidden></span></button>
-    <button class="choice gan" data-cat="ganancias"><b>GANANCIAS</b><span class="vhoy" id="cntGan" hidden></span></button>
+    <div class="ganfila">
+      <button class="choice gan" data-cat="ganancias"><b>GANANCIAS</b><span class="vhoy" id="cntGan" hidden></span></button>
+      <div class="uni" id="uniBox" hidden><small>Unidades vendidas</small><b id="uniN">—</b><span id="uniMes"></span></div>
+    </div>
     <button class="choice deu" data-cat="deudas"><b>DEUDAS</b><span class="vhoy" id="cntDeu" hidden></span></button>
     <button class="choice may" data-cat="mayorista"><b>MAYORISTA</b><span id="cntMay" hidden></span></button>
     <button class="choice min" data-cat="minorista"><b>MINORISTA</b><span id="cntMin" hidden></span></button>
@@ -2896,7 +2902,7 @@ function totales() {
   const avisar = (en, d) => { en.revisar[d] = (en.revisar[d] || 0) + 1; };
 
   // hoja nueva: vale la ganancia escrita a mano; si no hay, se calcula total de la venta menos costo
-  const nuevas = nuevo(); let sinFecha = 0;
+  const nuevas = nuevo(), unidades = {}; let sinFecha = 0;
   {
     const v = hoja2.getDataRange().getValues(), f1 = v[0];
     const cG = col(f1, "ganancia", hoja2), cP = col(f1, "precio unitario", hoja2), cN = col(f1, "cantidad", hoja2);
@@ -2910,9 +2916,10 @@ function totales() {
     fechas(hoja2, 0, v.length).forEach((d, i) => {
       if (i === 0) return;
       const r = v[i], aMano = typeof r[cG] === "number" && !formulas[i][0];
-      // fila sin producto, sin cantidad y sin ganancia escrita: todavía no es una venta
-      if (!aMano && !(num(r[cN]) > 0) && !/^[a-z]\\d/.test(txt(r[cK]))) return;
+      // fila sin producto y sin ganancia escrita: todavía no es una venta, aunque ya tenga fecha o cantidad
+      if (!aMano && !/^[a-z]\\d/.test(txt(r[cK]))) return;
       if (!d) { sinFecha++; return; }
+      unidades[d] = (unidades[d] || 0) + num(r[cN]);
       if (aMano) { sumar(nuevas, d, r[cG]); return; }
       const cant = num(r[cN]), precio = num(r[cP]), total = cant * precio;
       const costo = num(r[cC]) > 0 ? r[cC] : cant * (costos[txt(r[cK])] || 0);
@@ -2943,7 +2950,7 @@ function totales() {
       break;
     }
   }
-  return { version: 4, libro: ss.getName(), nuevas, viejas, gastos, sinFecha };
+  return { version: 5, libro: ss.getName(), nuevas, unidades, viejas, gastos, sinFecha };
 }
 ` }
   const gnHora = () => new Date().toLocaleTimeString("es-AR", { hour:"2-digit", minute:"2-digit", second:"2-digit", hour12:false });
@@ -2973,6 +2980,7 @@ function totales() {
     const [d, gp] = await Promise.all([gnPedir(c.url, c.clave), vcTodo(()=>sb.from("gastos").select("fecha,monto").gte("fecha", ENE_INI).order("id")).catch(()=>null)]);
     d.sinGastosPanel = !gp;
     const juntar = (o, dia) => Object.keys(o).reduce((t,k)=>{ const x = dia(k); t[x] = (t[x]||0) + o[k]; return t }, {});
+    if(d.unidades) d.unidades = juntar(d.unidades, diaNeg);
     if(d.nuevas) ["ganancias","filas","revisar"].forEach(c=>{ d.nuevas[c] = juntar(d.nuevas[c], diaNeg) });
     if(d.nuevas){
       /* antes del corte vale la hoja vieja; desde el corte, la nueva */
@@ -2999,6 +3007,11 @@ function totales() {
     if(d && !(d.sinGastosPanel && b >= GN_CORTE)) gastos = gnSuma(d.gastos, a, b);
     else if(a >= GN_CORTE) try{ gastos = (await vcTodo(()=>sb.from("gastos").select("monto").gte("fecha", perReal([a, b])[0]).lte("fecha", b).order("id"))).reduce((t,g)=>t + (+g.monto || 0), 0) }catch(e){}
     if(n !== GN.boton) return;
+    /* contador de unidades del mes (columna Cantidad de Copia de VENTAS); lo manda el código de planilla desde la versión 5 */
+    if(d || !c.url){
+      $("#uniBox").hidden = !c.url; $("#uniMes").textContent = d && !d.unidades ? "Falta pegar el código nuevo" : mes;
+      $("#uniN").textContent = d && d.unidades ? gnSuma(d.unidades, a, b).toLocaleString("es-AR") : "—";
+    }
     /* sin conexión: deja lo último que se vio */
     if(!d && c.url && /\d/.test(eg.textContent)) return;
     poner(ex, gastos); poner(eg, d && gastos !== null ? gnSuma(d.ganancias, a, b) - gastos : null);
@@ -3036,9 +3049,9 @@ function totales() {
         return `<tr><td>${esc(fechaTxt(k).slice(0,5))}${k.slice(0,4)===isoAR().slice(0,4) ? "" : "/" + k.slice(2,4)}</td><td>${fmt(p)}</td><td>${q ? fmt(q) : "—"}</td><td class="${p-q<0?"neg":""}">${fmt(p-q)}</td></tr>` }).join("")}</tbody></table>`
       : `<span class="rhint">No hay ventas ni gastos en estas fechas.</span>`;
     const ult = Object.keys(d.ganancias).sort().pop(), sf = d.sinFecha || 0, ant = d.anterior || 0, falta = d.sinVieja && a < GN_CORTE;
-    $("#gnMsg").style.color = mal || otra || sf || ant || falta ? "#e0b060" : "var(--muted)";
-    $("#gnMsg").textContent = (falta ? `⚠️ Lo anterior al ${fechaTxt(ENE_INI)} no se ve: la hoja VENTAS ya no está en la planilla. ` : "") + (sf ? `⚠️ ${sf} ${sf===1?"venta no tiene":"ventas no tienen"} fecha y no se ${sf===1?"sumó":"sumaron"}. ` : "") + (ant ? `⚠️ ${ant} ${ant===1?"venta":"ventas"} de Copia de VENTAS ${ant===1?"tiene":"tienen"} fecha anterior al ${fechaTxt(ENE_INI)} y no se ${ant===1?"sumó":"sumaron"}: fijate el año. ` : "") + (mal ? `⚠️ ${mal} ${mal===1?"fila":"filas"} de estas fechas no se ${mal===1?"sumó":"sumaron"}: ${mal===1?"tiene":"tienen"} un error o falta precio, cantidad o costo. ` : "") + (otra ? `⚠️ ${otra} ${otra===1?"venta está":"ventas están"} en la hoja equivocada y no se ${otra===1?"sumó":"sumaron"}: desde el ${fechaTxt(ENE_INI)} van en Copia de VENTAS. ` : "") + `Planilla${d.libro ? ` "${d.libro}"` : ""} leída a las ${GN.hora} (se actualiza sola). ` + (ult ? `Última venta: ${fechaTxt(ult)}.` : "No encontré ventas con fecha.");
-    if(!(d.version >= 4)){ $("#gnMsg").style.color = "#e0b060"; $("#gnMsg").textContent += " ⚠️ El código de tu planilla es el anterior: tocá Volver a conectar, copiá el nuevo y pegalo." }
+    $("#gnMsg").style.color = otra || sf || ant || falta ? "#e0b060" : "var(--muted)";
+    $("#gnMsg").textContent = (falta ? `⚠️ Lo anterior al ${fechaTxt(ENE_INI)} no se ve: la hoja VENTAS ya no está en la planilla. ` : "") + (sf ? `⚠️ ${sf} ${sf===1?"venta no tiene":"ventas no tienen"} fecha y no se ${sf===1?"sumó":"sumaron"}. ` : "") + (ant ? `⚠️ ${ant} ${ant===1?"venta":"ventas"} de Copia de VENTAS ${ant===1?"tiene":"tienen"} fecha anterior al ${fechaTxt(ENE_INI)} y no se ${ant===1?"sumó":"sumaron"}: fijate el año. ` : "") + (mal ? `${mal} ${mal===1?"fila no tiene":"filas no tienen"} ganancia escrita (está bien si la pusiste una sola vez por venta). ` : "") + (otra ? `⚠️ ${otra} ${otra===1?"venta está":"ventas están"} en la hoja equivocada y no se ${otra===1?"sumó":"sumaron"}: desde el ${fechaTxt(ENE_INI)} van en Copia de VENTAS. ` : "") + `Planilla${d.libro ? ` "${d.libro}"` : ""} leída a las ${GN.hora} (se actualiza sola). ` + (ult ? `Última venta: ${fechaTxt(ult)}.` : "No encontré ventas con fecha.");
+    if(!(d.version >= 5)){ $("#gnMsg").style.color = "#e0b060"; $("#gnMsg").textContent += " ⚠️ El código de tu planilla es el anterior: tocá Volver a conectar, copiá el nuevo y pegalo." }
   }
   function gnBind(){
     GN.bind = true;
