@@ -2972,14 +2972,13 @@ function totales() {
   async function gnLeer(c){
     const [d, gp] = await Promise.all([gnPedir(c.url, c.clave), vcTodo(()=>sb.from("gastos").select("fecha,monto").gte("fecha", ENE_INI).order("id")).catch(()=>null)]);
     d.sinGastosPanel = !gp;
-    /* en la hoja nueva, "1/1" escrito antes de fin de año queda con 2026: ese enero es el de 2027 */
     const juntar = (o, dia) => Object.keys(o).reduce((t,k)=>{ const x = dia(k); t[x] = (t[x]||0) + o[k]; return t }, {});
-    if(d.nuevas) ["ganancias","filas","revisar"].forEach(c=>{ d.nuevas[c] = juntar(d.nuevas[c], k=>diaNeg(k.replace(/^2026-01-/, "2027-01-"))) });
+    if(d.nuevas) ["ganancias","filas","revisar"].forEach(c=>{ d.nuevas[c] = juntar(d.nuevas[c], diaNeg) });
     if(d.nuevas){
       /* antes del corte vale la hoja vieja; desde el corte, la nueva */
-      d.ganancias = {}; d.revisar = {}; d.otraHoja = {}; d.sinVieja = !d.viejas;
+      d.ganancias = {}; d.revisar = {}; d.otraHoja = {}; d.anterior = 0; d.sinVieja = !d.viejas;
       [[d.viejas, k=>k < ENE_INI], [d.nuevas, k=>k >= GN_CORTE]].forEach(([h, vale])=>{ if(!h) return;
-        Object.keys(h.ganancias).forEach(k=>{ if(vale(k)) d.ganancias[k] = h.ganancias[k]; else d.otraHoja[k] = h.filas[k] });
+        Object.keys(h.ganancias).forEach(k=>{ if(vale(k)) d.ganancias[k] = h.ganancias[k]; else if(h === d.nuevas) d.anterior += h.filas[k]; else d.otraHoja[k] = h.filas[k] });
         Object.keys(h.revisar).forEach(k=>{ if(vale(k)) d.revisar[k] = h.revisar[k] }) });
     }
     Object.keys(d.gastos).forEach(k=>{ if(k >= ENE_INI) delete d.gastos[k] });
@@ -3036,9 +3035,9 @@ function totales() {
     $("#gnList").innerHTML = dias.length ? `<table class="gnt"><thead><tr><th>Día</th><th>Ganancia</th><th>Gastos</th><th>Queda</th></tr></thead><tbody>${dias.map(k=>{ const p = d.ganancias[k]||0, q = d.gastos[k]||0;
         return `<tr><td>${esc(fechaTxt(k).slice(0,5))}${k.slice(0,4)===isoAR().slice(0,4) ? "" : "/" + k.slice(2,4)}</td><td>${fmt(p)}</td><td>${q ? fmt(q) : "—"}</td><td class="${p-q<0?"neg":""}">${fmt(p-q)}</td></tr>` }).join("")}</tbody></table>`
       : `<span class="rhint">No hay ventas ni gastos en estas fechas.</span>`;
-    const ult = Object.keys(d.ganancias).sort().pop(), sf = d.sinFecha || 0, falta = d.sinVieja && a < GN_CORTE;
-    $("#gnMsg").style.color = mal || otra || sf || falta ? "#e0b060" : "var(--muted)";
-    $("#gnMsg").textContent = (falta ? `⚠️ Lo anterior al ${fechaTxt(ENE_INI)} no se ve: la hoja VENTAS ya no está en la planilla. ` : "") + (sf ? `⚠️ ${sf} ${sf===1?"venta no tiene":"ventas no tienen"} fecha y no se ${sf===1?"sumó":"sumaron"}. ` : "") + (mal ? `⚠️ ${mal} ${mal===1?"fila":"filas"} de estas fechas no se ${mal===1?"sumó":"sumaron"}: ${mal===1?"tiene":"tienen"} un error o falta precio, cantidad o costo. ` : "") + (otra ? `⚠️ ${otra} ${otra===1?"venta está":"ventas están"} en la hoja equivocada y no se ${otra===1?"sumó":"sumaron"}: desde el ${fechaTxt(ENE_INI)} van en Copia de VENTAS. ` : "") + `Planilla${d.libro ? ` "${d.libro}"` : ""} leída a las ${GN.hora} (se actualiza sola). ` + (ult ? `Última venta: ${fechaTxt(ult)}.` : "No encontré ventas con fecha.");
+    const ult = Object.keys(d.ganancias).sort().pop(), sf = d.sinFecha || 0, ant = d.anterior || 0, falta = d.sinVieja && a < GN_CORTE;
+    $("#gnMsg").style.color = mal || otra || sf || ant || falta ? "#e0b060" : "var(--muted)";
+    $("#gnMsg").textContent = (falta ? `⚠️ Lo anterior al ${fechaTxt(ENE_INI)} no se ve: la hoja VENTAS ya no está en la planilla. ` : "") + (sf ? `⚠️ ${sf} ${sf===1?"venta no tiene":"ventas no tienen"} fecha y no se ${sf===1?"sumó":"sumaron"}. ` : "") + (ant ? `⚠️ ${ant} ${ant===1?"venta":"ventas"} de Copia de VENTAS ${ant===1?"tiene":"tienen"} fecha anterior al ${fechaTxt(ENE_INI)} y no se ${ant===1?"sumó":"sumaron"}: fijate el año. ` : "") + (mal ? `⚠️ ${mal} ${mal===1?"fila":"filas"} de estas fechas no se ${mal===1?"sumó":"sumaron"}: ${mal===1?"tiene":"tienen"} un error o falta precio, cantidad o costo. ` : "") + (otra ? `⚠️ ${otra} ${otra===1?"venta está":"ventas están"} en la hoja equivocada y no se ${otra===1?"sumó":"sumaron"}: desde el ${fechaTxt(ENE_INI)} van en Copia de VENTAS. ` : "") + `Planilla${d.libro ? ` "${d.libro}"` : ""} leída a las ${GN.hora} (se actualiza sola). ` + (ult ? `Última venta: ${fechaTxt(ult)}.` : "No encontré ventas con fecha.");
     if(!(d.version >= 4)){ $("#gnMsg").style.color = "#e0b060"; $("#gnMsg").textContent += " ⚠️ El código de tu planilla es el anterior: tocá Volver a conectar, copiá el nuevo y pegalo." }
   }
   function gnBind(){
