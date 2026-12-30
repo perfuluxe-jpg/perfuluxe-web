@@ -2766,19 +2766,24 @@ grant usage, select on sequence public.gastos_id_seq to authenticated;`;
       <textarea readonly rows="8" style="font-size:.75rem;color:var(--gold2)" onclick="this.select()">${esc(sql)}</textarea><small>(${esc(err.message||err)})</small>`;
   }
   const gaSqlBox = err => faltaSqlBox($("#gaSql"), "Gastos", SQL_GASTOS, err);
-  /* período elegido en los botones (Gastos y Ganancias) -> [desde, hasta] */
+  /* enero 2027 arrancó antes: del 30/12/2026 al 1/1/2027 todo cuenta como 1/1/2027; desde el 2/1 valen las fechas reales */
+  const ENE_INI = "2026-12-30", ENE_DIA = "2027-01-01";
+  const diaNeg = k => k >= ENE_INI && k < ENE_DIA ? ENE_DIA : k;
+  /* período elegido en los botones (Gastos y Ganancias) -> [desde, hasta], con ese calendario */
   function perRango(per, desde, hasta){
-    const h = isoAR(), mes = h.slice(0,8) + "01";
+    const h = diaNeg(isoAR()), mes = h.slice(0,8) + "01";
     switch(per){
       case "hoy": return [h, h];
       case "ayer": return [isoAdd(h,-1), isoAdd(h,-1)];
       case "7": return [isoAdd(h,-6), h];
       case "mes": return [mes, h];
       case "mesp": return [isoAdd(mes,-1).slice(0,8) + "01", isoAdd(mes,-1)];
-      default: { let a = desde || h, b = hasta || h; if(a > b) [a,b] = [b,a]; return [a, b] }
+      default: { let a = desde || h, b = hasta || h; if(a > b) [a,b] = [b,a]; if(a >= ENE_INI){ a = diaNeg(a); b = diaNeg(b) } return [a, b] }
     }
   }
-  const gaRango = () => perRango(GA.per, $("#gaDesde").value, $("#gaHasta").value);
+  /* el mismo período en las fechas con que se guardan los gastos */
+  const perReal = ([a, b]) => [a === ENE_DIA ? ENE_INI : a, b >= ENE_INI && b < ENE_DIA ? isoAdd(ENE_INI,-1) : b];
+  const gaRango = () => perReal(perRango(GA.per, $("#gaDesde").value, $("#gaHasta").value));
   async function gaCargar(){
     const [a, b] = gaRango(), n = GA.pedido = (GA.pedido||0) + 1;
     $("#gaList").innerHTML = `<span class="rhint">Cargando…</span>`;
@@ -2831,7 +2836,7 @@ grant usage, select on sequence public.gastos_id_seq to authenticated;`;
     GA.bind = true;
     $("#backPick8").onclick = ()=>{ location.hash = "" };
     $("#gaPer").addEventListener("click", e=>{ const b = e.target.closest("[data-gper]"); if(!b) return; GA.per = b.dataset.gper;
-      if(GA.per==="rango" && !$("#gaDesde").value){ const h = isoAR(); $("#gaDesde").value = h.slice(0,8) + "01"; $("#gaHasta").value = h }
+      if(GA.per==="rango" && !$("#gaDesde").value){ [$("#gaDesde").value, $("#gaHasta").value] = perReal(perRango("mes")) }
       gaChips(); gaCargar() });
     $("#gaRango").addEventListener("change", ()=>gaCargar());
     $("#gaForm").addEventListener("submit", gaGuardar); $("#gaCancel").onclick = ()=>{ gaLimpiar(); $("#gaMsg").textContent = "" };
@@ -2851,12 +2856,12 @@ grant usage, select on sequence public.gastos_id_seq to authenticated;`;
   /* ================= GANANCIAS =================
      Ganancia menos gastos entre dos fechas. Los datos salen de la hoja VENTAS de la planilla de Google:
      "Ganancia $" con la fecha de la columna A, y la lista GASTOS (Fecha / Producto / Importe) de la misma hoja.
-     Desde GN_CORTE las ventas salen de la segunda hoja ("Copia de VENTAS") y los gastos de la pantalla GASTOS del panel.
+     Desde GN_CORTE (enero 2027, que arrancó el 30/12: ver ENE_INI) las ventas salen de la segunda hoja ("Copia de VENTAS") y los gastos de la pantalla GASTOS del panel.
      La hoja VENTAS puede no estar más en la planilla: en ese caso no hay datos de antes del corte.
      El script devuelve las dos hojas por separado y el corte se aplica acá, así cambiarlo no obliga a pegar el código otra vez.
      Un Apps Script pegado en la planilla devuelve los totales por día solo si recibe la clave.
      URL y clave quedan en pl_ganancias (panel_datos, solo el admin). */
-  const GN_CORTE = "2026-12-30";
+  const GN_CORTE = ENE_DIA;
   function gnScript(clave){ return `/** @OnlyCurrentDoc */
 // PERFU LUXE: totales por día de la hoja VENTAS para el panel. No modifica la planilla.
 const CLAVE = "${clave}";
@@ -2965,17 +2970,20 @@ function totales() {
   }
   /* planilla + gastos del panel (desde el corte, los gastos son los de la pantalla GASTOS) */
   async function gnLeer(c){
-    const [d, gp] = await Promise.all([gnPedir(c.url, c.clave), vcTodo(()=>sb.from("gastos").select("fecha,monto").gte("fecha", GN_CORTE).order("id")).catch(()=>null)]);
+    const [d, gp] = await Promise.all([gnPedir(c.url, c.clave), vcTodo(()=>sb.from("gastos").select("fecha,monto").gte("fecha", ENE_INI).order("id")).catch(()=>null)]);
     d.sinGastosPanel = !gp;
+    /* en la hoja nueva, "1/1" escrito antes de fin de año queda con 2026: ese enero es el de 2027 */
+    const juntar = (o, dia) => Object.keys(o).reduce((t,k)=>{ const x = dia(k); t[x] = (t[x]||0) + o[k]; return t }, {});
+    if(d.nuevas) ["ganancias","filas","revisar"].forEach(c=>{ d.nuevas[c] = juntar(d.nuevas[c], k=>diaNeg(k.replace(/^2026-01-/, "2027-01-"))) });
     if(d.nuevas){
       /* antes del corte vale la hoja vieja; desde el corte, la nueva */
       d.ganancias = {}; d.revisar = {}; d.otraHoja = {}; d.sinVieja = !d.viejas;
-      [[d.viejas, k=>k < GN_CORTE], [d.nuevas, k=>k >= GN_CORTE]].forEach(([h, vale])=>{ if(!h) return;
+      [[d.viejas, k=>k < ENE_INI], [d.nuevas, k=>k >= GN_CORTE]].forEach(([h, vale])=>{ if(!h) return;
         Object.keys(h.ganancias).forEach(k=>{ if(vale(k)) d.ganancias[k] = h.ganancias[k]; else d.otraHoja[k] = h.filas[k] });
         Object.keys(h.revisar).forEach(k=>{ if(vale(k)) d.revisar[k] = h.revisar[k] }) });
     }
-    Object.keys(d.gastos).forEach(k=>{ if(k >= GN_CORTE) delete d.gastos[k] });
-    (gp||[]).forEach(x=>{ d.gastos[x.fecha] = (d.gastos[x.fecha]||0) + (+x.monto || 0) });
+    Object.keys(d.gastos).forEach(k=>{ if(k >= ENE_INI) delete d.gastos[k] });
+    (gp||[]).forEach(x=>{ const k = diaNeg(x.fecha); d.gastos[k] = (d.gastos[k]||0) + (+x.monto || 0) });
     return d;
   }
   const gnSuma = (o, a, b) => Object.keys(o).reduce((t,k)=>k >= a && k <= b ? t + o[k] : t, 0);
@@ -2983,14 +2991,14 @@ function totales() {
   async function gnBotones(){
     const c = gnCfg(), [a, b] = perRango("mes"), eg = $("#cntGan"), ex = $("#cntGas"), n = GN.boton = (GN.boton||0) + 1;
     const mes = new Date(a + "T12:00:00Z").toLocaleDateString("es-AR", { month:"long", timeZone:"UTC" }).replace(/^./, x=>x.toUpperCase());
-    const poner = (el, v) => { el.hidden = v === null; if(v !== null){ el.textContent = `${d && d.sinVieja && a < GN_CORTE ? "Desde " + fechaTxt(GN_CORTE).slice(0,5) : mes} ${fmt(v)}`; el.classList.toggle("neg", v < 0) } };
+    const poner = (el, v) => { el.hidden = v === null; if(v !== null){ el.textContent = `${d && d.sinVieja && a < GN_CORTE ? "Desde " + fechaTxt(ENE_INI).slice(0,5) : mes} ${fmt(v)}`; el.classList.toggle("neg", v < 0) } };
     if(c.url && !GN.datos && eg.hidden){ eg.hidden = false; eg.classList.remove("neg"); eg.textContent = `${mes} …` }
     if(c.url && !GN.datos && ex.hidden){ ex.hidden = false; ex.textContent = `${mes} …` }
     GN.leyendo = Date.now();
     let d = null, gastos = null;
     if(c.url) try{ d = GN.datos = await gnLeer(c); GN.hora = gnHora() }catch(e){}
     if(d && !(d.sinGastosPanel && b >= GN_CORTE)) gastos = gnSuma(d.gastos, a, b);
-    else if(a >= GN_CORTE) try{ gastos = (await vcTodo(()=>sb.from("gastos").select("monto").gte("fecha", a).lte("fecha", b).order("id"))).reduce((t,g)=>t + (+g.monto || 0), 0) }catch(e){}
+    else if(a >= GN_CORTE) try{ gastos = (await vcTodo(()=>sb.from("gastos").select("monto").gte("fecha", perReal([a, b])[0]).lte("fecha", b).order("id"))).reduce((t,g)=>t + (+g.monto || 0), 0) }catch(e){}
     if(n !== GN.boton) return;
     /* sin conexión: deja lo último que se vio */
     if(!d && c.url && /\d/.test(eg.textContent)) return;
@@ -3030,14 +3038,14 @@ function totales() {
       : `<span class="rhint">No hay ventas ni gastos en estas fechas.</span>`;
     const ult = Object.keys(d.ganancias).sort().pop(), sf = d.sinFecha || 0, falta = d.sinVieja && a < GN_CORTE;
     $("#gnMsg").style.color = mal || otra || sf || falta ? "#e0b060" : "var(--muted)";
-    $("#gnMsg").textContent = (falta ? `⚠️ Lo anterior al ${fechaTxt(GN_CORTE)} no se ve: la hoja VENTAS ya no está en la planilla. ` : "") + (sf ? `⚠️ ${sf} ${sf===1?"venta no tiene":"ventas no tienen"} fecha y no se ${sf===1?"sumó":"sumaron"}. ` : "") + (mal ? `⚠️ ${mal} ${mal===1?"fila":"filas"} de estas fechas no se ${mal===1?"sumó":"sumaron"}: ${mal===1?"tiene":"tienen"} un error o falta precio, cantidad o costo. ` : "") + (otra ? `⚠️ ${otra} ${otra===1?"venta está":"ventas están"} en la hoja equivocada y no se ${otra===1?"sumó":"sumaron"}: desde el ${fechaTxt(GN_CORTE)} van en Copia de VENTAS. ` : "") + `Planilla${d.libro ? ` "${d.libro}"` : ""} leída a las ${GN.hora} (se actualiza sola). ` + (ult ? `Última venta: ${fechaTxt(ult)}.` : "No encontré ventas con fecha.");
+    $("#gnMsg").textContent = (falta ? `⚠️ Lo anterior al ${fechaTxt(ENE_INI)} no se ve: la hoja VENTAS ya no está en la planilla. ` : "") + (sf ? `⚠️ ${sf} ${sf===1?"venta no tiene":"ventas no tienen"} fecha y no se ${sf===1?"sumó":"sumaron"}. ` : "") + (mal ? `⚠️ ${mal} ${mal===1?"fila":"filas"} de estas fechas no se ${mal===1?"sumó":"sumaron"}: ${mal===1?"tiene":"tienen"} un error o falta precio, cantidad o costo. ` : "") + (otra ? `⚠️ ${otra} ${otra===1?"venta está":"ventas están"} en la hoja equivocada y no se ${otra===1?"sumó":"sumaron"}: desde el ${fechaTxt(ENE_INI)} van en Copia de VENTAS. ` : "") + `Planilla${d.libro ? ` "${d.libro}"` : ""} leída a las ${GN.hora} (se actualiza sola). ` + (ult ? `Última venta: ${fechaTxt(ult)}.` : "No encontré ventas con fecha.");
     if(!(d.version >= 4)){ $("#gnMsg").style.color = "#e0b060"; $("#gnMsg").textContent += " ⚠️ El código de tu planilla es el anterior: tocá Volver a conectar, copiá el nuevo y pegalo." }
   }
   function gnBind(){
     GN.bind = true;
     $("#backPick10").onclick = ()=>{ location.hash = "" };
     $("#gnPer").addEventListener("click", e=>{ const b = e.target.closest("[data-nper]"); if(!b) return; GN.per = b.dataset.nper;
-      if(GN.per==="rango" && !$("#gnDesde").value){ const h = isoAR(); $("#gnDesde").value = h.slice(0,8) + "01"; $("#gnHasta").value = h }
+      if(GN.per==="rango" && !$("#gnDesde").value){ [$("#gnDesde").value, $("#gnHasta").value] = perRango("mes") }
       gnPintar() });
     $("#gnRango").addEventListener("change", gnPintar);
     $("#gnActualizar").onclick = gnCargar;
