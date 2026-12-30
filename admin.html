@@ -632,11 +632,12 @@
   <section id="ganancias" hidden>
     <div class="cathead"><h1>Ganancias</h1><button class="btn ghost" id="backPick10">← Volver</button></div>
     <div class="sync" id="gnConectar" hidden>
-      <b>Conectar con tu planilla (una sola vez, desde la compu)</b>
+      <b>Conectar con tu planilla (desde la compu)</b>
       <ol class="gnpasos">
         <li>Abrí tu planilla de Google y tocá <b>Extensiones → Apps Script</b>.</li>
         <li>Borrá lo que aparezca, pegá este código y guardá (💾).<br><button type="button" class="btn" id="gnCopiar" style="margin-top:6px">📋 Copiar código</button><div class="msg" id="gnMsgCod"></div><textarea id="gnCodigo" rows="6" readonly hidden style="width:100%;font-size:.75rem" onclick="this.select()"></textarea></li>
         <li>Tocá <b>Implementar → Nueva implementación</b>, elegí el tipo <b>Aplicación web</b> (en la ruedita ⚙️). En "Ejecutar como" poné <b>Yo</b> y en "Quién tiene acceso", <b>Cualquier persona</b> (no la que dice "con cuenta de Google"). Tocá <b>Implementar</b> y aceptá los permisos.</li>
+        <li><b>¿Ya la habías conectado?</b> En lugar del paso 3, tocá <b>Implementar → Administrar implementaciones → ✏️</b>, en "Versión" elegí <b>Nueva versión</b> y tocá <b>Implementar</b>. La URL queda igual.</li>
         <li>Copiá la URL que termina en <b>/exec</b> y pegala acá:<br><input id="gnUrl" type="url" inputmode="url" autocomplete="off" placeholder="https://script.google.com/macros/s/…/exec" style="width:100%;margin-top:6px"></li>
       </ol>
       <div class="row2"><button type="button" class="btn" id="gnConecta">Conectar</button></div>
@@ -2851,9 +2852,11 @@ grant usage, select on sequence public.gastos_id_seq to authenticated;`;
      Ganancia menos gastos entre dos fechas. Los datos salen de la hoja VENTAS de la planilla de Google:
      "Ganancia $" con la fecha de la columna A, y la lista GASTOS (Fecha / Producto / Importe) de la misma hoja.
      Desde GN_CORTE las ventas salen de la segunda hoja ("Copia de VENTAS") y los gastos de la pantalla GASTOS del panel.
+     La hoja VENTAS puede no estar más en la planilla: en ese caso no hay datos de antes del corte.
+     El script devuelve las dos hojas por separado y el corte se aplica acá, así cambiarlo no obliga a pegar el código otra vez.
      Un Apps Script pegado en la planilla devuelve los totales por día solo si recibe la clave.
      URL y clave quedan en pl_ganancias (panel_datos, solo el admin). */
-  const GN_CORTE = "2027-01-01";
+  const GN_CORTE = "2026-12-30";
   function gnScript(clave){ return `/** @OnlyCurrentDoc */
 // PERFU LUXE: totales por día de la hoja VENTAS para el panel. No modifica la planilla.
 const CLAVE = "${clave}";
@@ -2866,52 +2869,76 @@ function doPost(e) {
 }
 
 function totales() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet(), CORTE = "${GN_CORTE}";
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
   // las hojas se buscan por su número interno: se les puede cambiar el nombre
   const buscar = (id, nombre) => ss.getSheets().find(h => h.getSheetId() === id) || ss.getSheetByName(nombre);
-  const hoja = buscar(1687124634, "VENTAS"), hoja2 = buscar(2134034666, "Copia de VENTAS");
-  if (!hoja) throw new Error("No encuentro la hoja VENTAS");
-  if (!hoja2) throw new Error("No encuentro la segunda hoja de ventas (Copia de VENTAS)");
-  const v = hoja.getDataRange().getValues(), v2 = hoja2.getDataRange().getValues();
+  const hoja = buscar(1687124634, "VENTAS"), hoja2 = buscar(2134034666, "Copia de VENTAS"), prod = ss.getSheetByName("PRODUCTOS");
+  if (!hoja2) throw new Error("No encuentro la hoja de ventas (Copia de VENTAS)");
   const txt = x => String(x).trim().toLowerCase();
+  const num = x => typeof x === "number" ? x : 0;
   // las fechas se leen como se ven en la planilla (26/12/2026)
   const fechas = (h, col, n) => h.getRange(1, col + 1, n, 1).getDisplayValues().map(f => {
     const m = f[0].trim().match(/^(\\d{1,2})[\\/-](\\d{1,2})[\\/-](\\d{4})$/);
     return m ? m[3] + "-" + m[2].padStart(2, "0") + "-" + m[1].padStart(2, "0") : "";
   });
-  const colDe = (fila, h) => {
-    const c = fila.findIndex(x => txt(x).startsWith("ganancia"));
-    if (c < 0) throw new Error("No encuentro la columna Ganancia en la hoja " + h.getName());
+  const col = (fila, nombre, h) => {
+    const c = fila.findIndex(x => txt(x).startsWith(nombre));
+    if (c < 0 && h) throw new Error("No encuentro la columna " + nombre + " en la hoja " + h.getName());
     return c;
   };
-  const colG = colDe(v[0], hoja), colG2 = colDe(v2[0], hoja2);
-  let filaT = -1, colF = -1, colI = -1;
-  for (let i = 0; i < Math.min(5, v.length) && colI < 0; i++) {
-    const f = v[i].findIndex((x, c) => c > colG && txt(x) === "fecha"), m = v[i].findIndex((x, c) => c > f && txt(x) === "importe");
-    if (f >= 0 && m >= 0) { filaT = i; colF = f; colI = m; }
+  const nuevo = () => ({ ganancias: {}, filas: {}, revisar: {} });
+  const sumar = (en, d, n) => { en.ganancias[d] = (en.ganancias[d] || 0) + n; en.filas[d] = (en.filas[d] || 0) + 1; };
+  const avisar = (en, d) => { en.revisar[d] = (en.revisar[d] || 0) + 1; };
+
+  // hoja nueva: vale la ganancia escrita a mano; si no hay, se calcula total de la venta menos costo
+  const nuevas = nuevo(); let sinFecha = 0;
+  {
+    const v = hoja2.getDataRange().getValues(), f1 = v[0];
+    const cG = col(f1, "ganancia", hoja2), cP = col(f1, "precio unitario", hoja2), cN = col(f1, "cantidad", hoja2);
+    const cC = col(f1, "costo", hoja2), cK = col(f1, "codigo", hoja2);
+    const formulas = hoja2.getRange(1, cG + 1, v.length, 1).getFormulas();
+    const costos = {};
+    if (prod) {
+      const p = prod.getDataRange().getValues(), c = col(p[0], "costo");
+      if (c >= 0) p.forEach(f => { if (txt(f[0]) && num(f[c]) > 0) costos[txt(f[0])] = f[c]; });
+    }
+    fechas(hoja2, 0, v.length).forEach((d, i) => {
+      if (i === 0) return;
+      const r = v[i], aMano = typeof r[cG] === "number" && !formulas[i][0];
+      // fila sin producto, sin cantidad y sin ganancia escrita: todavía no es una venta
+      if (!aMano && !(num(r[cN]) > 0) && !/^[a-z]\\d/.test(txt(r[cK]))) return;
+      if (!d) { sinFecha++; return; }
+      if (aMano) { sumar(nuevas, d, r[cG]); return; }
+      const cant = num(r[cN]), precio = num(r[cP]), total = cant * precio;
+      const costo = num(r[cC]) > 0 ? r[cC] : cant * (costos[txt(r[cK])] || 0);
+      if (total > 0 && formulas[i][0] && typeof r[cG] === "number") sumar(nuevas, d, r[cG]);
+      else if (total > 0 && costo > 0) sumar(nuevas, d, total - costo);
+      else avisar(nuevas, d);
+    });
   }
-  if (colI < 0) throw new Error("No encuentro la lista de gastos (Fecha / Producto / Importe) en la hoja VENTAS");
-  // la segunda hoja trae fórmulas en Ganancia: si la fila no tiene precio, esa fórmula da "menos el costo" y no es una venta cargada
-  const colP2 = v2[0].findIndex(x => txt(x) === "precio unitario");
-  hoja2.getRange(1, colG2 + 1, v2.length, 1).getFormulas().forEach((f, i) => {
-    if (i && f[0] && !(v2[i][colP2] > 0)) v2[i][colG2] = "";
-  });
-  const ganancias = {}, gastos = {}, revisar = {}, otraHoja = {};
-  const sumar = (en, d, n) => {
-    if (n === "" || n === null) return;
-    if (typeof n === "number" && d) en[d] = (en[d] || 0) + n;
-    else if (n !== 0) revisar[d] = (revisar[d] || 0) + 1;
-  };
-  // antes del corte vale la primera hoja; desde el corte, la segunda
-  const ventas = (h, filas, col, vale) => fechas(h, 0, filas.length).forEach((d, i) => {
-    if (i === 0) return;
-    if (!d || vale(d)) sumar(ganancias, d, filas[i][col]);
-    else if (typeof filas[i][col] === "number" && filas[i][col]) otraHoja[d] = (otraHoja[d] || 0) + 1;
-  });
-  ventas(hoja, v, colG, d => d < CORTE);
-  ventas(hoja2, v2, colG2, d => d >= CORTE);
-  fechas(hoja, colF, v.length).forEach((d, i) => { if (i > filaT && d < CORTE) sumar(gastos, d, v[i][colI]); });
-  return { version: 3, libro: ss.getName(), ganancias, gastos, revisar, otraHoja };
+
+  // hoja vieja (VENTAS), si todavía está: ganancias y la lista de gastos del costado
+  let viejas = null; const gastos = {};
+  if (hoja) {
+    viejas = nuevo();
+    const v = hoja.getDataRange().getValues(), cG = col(v[0], "ganancia", hoja);
+    fechas(hoja, 0, v.length).forEach((d, i) => {
+      const n = v[i][cG];
+      if (i === 0 || !d || n === "" || n === null) return;
+      if (typeof n === "number") { if (n) sumar(viejas, d, n); } else avisar(viejas, d);
+    });
+    for (let i = 0; i < Math.min(5, v.length); i++) {
+      const f = v[i].findIndex((x, c) => c > cG && txt(x) === "fecha"), m = v[i].findIndex((x, c) => c > f && txt(x) === "importe");
+      if (f < 0 || m < 0) continue;
+      fechas(hoja, f, v.length).forEach((d, j) => {
+        const n = v[j][m];
+        if (j <= i || !d || n === "") return;
+        if (typeof n === "number") gastos[d] = (gastos[d] || 0) + n; else avisar(viejas, d);
+      });
+      break;
+    }
+  }
+  return { version: 4, libro: ss.getName(), nuevas, viejas, gastos, sinFecha };
 }
 ` }
   const gnHora = () => new Date().toLocaleTimeString("es-AR", { hour:"2-digit", minute:"2-digit", second:"2-digit", hour12:false });
@@ -2931,13 +2958,22 @@ function totales() {
     try{ d = await res.json() }
     catch(e){ throw new Error(`Google contestó con un error (${res.status}) en lugar de los números. Fijate que el código esté pegado completo y hacé otra implementación.`) }
     if(d.error === "clave") throw new Error("La clave del código no coincide. Copiá el código de nuevo, pegalo en Apps Script y hacé otra implementación.");
-    if(d.error || !d.ganancias || !d.gastos) throw new Error(d.error || "La planilla contestó algo que no entiendo.");
+    /* el código anterior (versión 3) exigía la hoja VENTAS */
+    if(/hoja VENTAS$/.test(d.error || "")) throw new Error("El código de tu planilla es el anterior y busca la hoja VENTAS, que ya no está. Tocá Volver a conectar, copiá el código nuevo y pegalo.");
+    if(d.error || !(d.nuevas || d.ganancias) || !d.gastos) throw new Error(d.error || "La planilla contestó algo que no entiendo.");
     return d;
   }
   /* planilla + gastos del panel (desde el corte, los gastos son los de la pantalla GASTOS) */
   async function gnLeer(c){
     const [d, gp] = await Promise.all([gnPedir(c.url, c.clave), vcTodo(()=>sb.from("gastos").select("fecha,monto").gte("fecha", GN_CORTE).order("id")).catch(()=>null)]);
     d.sinGastosPanel = !gp;
+    if(d.nuevas){
+      /* antes del corte vale la hoja vieja; desde el corte, la nueva */
+      d.ganancias = {}; d.revisar = {}; d.otraHoja = {}; d.sinVieja = !d.viejas;
+      [[d.viejas, k=>k < GN_CORTE], [d.nuevas, k=>k >= GN_CORTE]].forEach(([h, vale])=>{ if(!h) return;
+        Object.keys(h.ganancias).forEach(k=>{ if(vale(k)) d.ganancias[k] = h.ganancias[k]; else d.otraHoja[k] = h.filas[k] });
+        Object.keys(h.revisar).forEach(k=>{ if(vale(k)) d.revisar[k] = h.revisar[k] }) });
+    }
     Object.keys(d.gastos).forEach(k=>{ if(k >= GN_CORTE) delete d.gastos[k] });
     (gp||[]).forEach(x=>{ d.gastos[x.fecha] = (d.gastos[x.fecha]||0) + (+x.monto || 0) });
     return d;
@@ -2947,7 +2983,7 @@ function totales() {
   async function gnBotones(){
     const c = gnCfg(), [a, b] = perRango("mes"), eg = $("#cntGan"), ex = $("#cntGas"), n = GN.boton = (GN.boton||0) + 1;
     const mes = new Date(a + "T12:00:00Z").toLocaleDateString("es-AR", { month:"long", timeZone:"UTC" }).replace(/^./, x=>x.toUpperCase());
-    const poner = (el, v) => { el.hidden = v === null; if(v !== null){ el.textContent = `${mes} ${fmt(v)}`; el.classList.toggle("neg", v < 0) } };
+    const poner = (el, v) => { el.hidden = v === null; if(v !== null){ el.textContent = `${d && d.sinVieja && a < GN_CORTE ? "Desde " + fechaTxt(GN_CORTE).slice(0,5) : mes} ${fmt(v)}`; el.classList.toggle("neg", v < 0) } };
     if(c.url && !GN.datos && eg.hidden){ eg.hidden = false; eg.classList.remove("neg"); eg.textContent = `${mes} …` }
     if(c.url && !GN.datos && ex.hidden){ ex.hidden = false; ex.textContent = `${mes} …` }
     GN.leyendo = Date.now();
@@ -2992,10 +3028,10 @@ function totales() {
     $("#gnList").innerHTML = dias.length ? `<table class="gnt"><thead><tr><th>Día</th><th>Ganancia</th><th>Gastos</th><th>Queda</th></tr></thead><tbody>${dias.map(k=>{ const p = d.ganancias[k]||0, q = d.gastos[k]||0;
         return `<tr><td>${esc(fechaTxt(k).slice(0,5))}${k.slice(0,4)===isoAR().slice(0,4) ? "" : "/" + k.slice(2,4)}</td><td>${fmt(p)}</td><td>${q ? fmt(q) : "—"}</td><td class="${p-q<0?"neg":""}">${fmt(p-q)}</td></tr>` }).join("")}</tbody></table>`
       : `<span class="rhint">No hay ventas ni gastos en estas fechas.</span>`;
-    const ult = Object.keys(d.ganancias).sort().pop();
-    $("#gnMsg").style.color = mal || otra ? "#e0b060" : "var(--muted)";
-    $("#gnMsg").textContent = (mal ? `⚠️ ${mal} ${mal===1?"fila tiene":"filas tienen"} un error en la planilla en estas fechas y no se ${mal===1?"sumó":"sumaron"}. ` : "") + (otra ? `⚠️ ${otra} ${otra===1?"venta está":"ventas están"} en la hoja equivocada y no se ${otra===1?"sumó":"sumaron"}: desde el ${fechaTxt(GN_CORTE)} van en la segunda hoja. ` : "") + `Planilla${d.libro ? ` "${d.libro}"` : ""} leída a las ${GN.hora} (se actualiza sola). ` + (ult ? `Última venta: ${fechaTxt(ult)}.` : "No encontré ventas con fecha.");
-    if(!(d.version >= 3)){ $("#gnMsg").style.color = "#e0b060"; $("#gnMsg").textContent += " ⚠️ El código de tu planilla es el anterior: tocá Volver a conectar, copiá el nuevo y pegalo." }
+    const ult = Object.keys(d.ganancias).sort().pop(), sf = d.sinFecha || 0, falta = d.sinVieja && a < GN_CORTE;
+    $("#gnMsg").style.color = mal || otra || sf || falta ? "#e0b060" : "var(--muted)";
+    $("#gnMsg").textContent = (falta ? `⚠️ Lo anterior al ${fechaTxt(GN_CORTE)} no se ve: la hoja VENTAS ya no está en la planilla. ` : "") + (sf ? `⚠️ ${sf} ${sf===1?"venta no tiene":"ventas no tienen"} fecha y no se ${sf===1?"sumó":"sumaron"}. ` : "") + (mal ? `⚠️ ${mal} ${mal===1?"fila":"filas"} de estas fechas no se ${mal===1?"sumó":"sumaron"}: ${mal===1?"tiene":"tienen"} un error o falta precio, cantidad o costo. ` : "") + (otra ? `⚠️ ${otra} ${otra===1?"venta está":"ventas están"} en la hoja equivocada y no se ${otra===1?"sumó":"sumaron"}: desde el ${fechaTxt(GN_CORTE)} van en Copia de VENTAS. ` : "") + `Planilla${d.libro ? ` "${d.libro}"` : ""} leída a las ${GN.hora} (se actualiza sola). ` + (ult ? `Última venta: ${fechaTxt(ult)}.` : "No encontré ventas con fecha.");
+    if(!(d.version >= 4)){ $("#gnMsg").style.color = "#e0b060"; $("#gnMsg").textContent += " ⚠️ El código de tu planilla es el anterior: tocá Volver a conectar, copiá el nuevo y pegalo." }
   }
   function gnBind(){
     GN.bind = true;
