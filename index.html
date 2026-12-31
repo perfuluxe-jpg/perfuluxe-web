@@ -274,13 +274,30 @@
   #canalDlg .wa{display:block;margin-top:6px}
   #canalDlg .later{background:none;border:0;color:var(--muted);margin-top:12px;text-decoration:underline;font-size:.88rem}
   /* Cartel de envío gratis al entrar al mayorista */
-  #gratisDlg{margin:auto;border:1px solid var(--gold);border-radius:20px;background:radial-gradient(ellipse at top,#2a2015,var(--card) 65%);color:var(--text);width:min(380px,90vw);padding:26px 20px 20px;text-align:center}
+  #gratisDlg{margin:auto;border:2px solid var(--gold2);border-radius:24px;background:#17110a;color:#fff;width:min(400px,92vw);max-height:94vh;padding:0;text-align:center;overflow:hidden auto;box-shadow:0 0 60px #c9a45c80}
+  #gratisDlg[open]{animation:grIn .45s cubic-bezier(.2,1.4,.4,1)}
   #gratisDlg::backdrop{background:#000c;backdrop-filter:blur(3px)}
-  #gratisDlg i{display:block;font-style:normal;font-size:2.8rem;line-height:1}
-  #gratisDlg h3{font-family:"Cormorant Garamond",serif;color:var(--gold2);font-size:2.3rem;line-height:1.05;margin:12px 0 8px;text-wrap:balance}
-  #gratisDlg p{font-size:1.1rem}
-  #gratisDlg button{width:100%;min-height:48px;margin-top:20px;border-radius:12px;border:0;background:var(--gold);color:#1a1209;font-weight:700}
-  #gratisDlg button:focus{outline:none}
+  #gratisDlg .caja{position:relative;overflow:hidden;padding:30px 18px 20px}
+  #gratisDlg .caja::before{content:"";position:absolute;left:50%;top:150px;width:900px;height:900px;margin:-450px 0 0 -450px;background:repeating-conic-gradient(#e6c98a30 0 9deg,transparent 9deg 18deg);-webkit-mask:radial-gradient(circle,#000 10%,transparent 62%);mask:radial-gradient(circle,#000 10%,transparent 62%);animation:grGira 50s linear infinite}
+  #gratisDlg .caja>*{position:relative}
+  #gratisDlg h3{font-weight:800;text-transform:uppercase;line-height:.92;letter-spacing:-.02em;font-size:clamp(3.4rem,18vw,4.7rem);background:linear-gradient(100deg,#d9b066 20%,#fff6dc 45%,#fff6dc 55%,#d9b066 80%) 0/220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:grBrilla 2.8s linear infinite}
+  #gratisDlg h3 small{display:block;font-size:.5em;letter-spacing:.02em;line-height:1.1}
+  #gratisDlg .suc{font-weight:600;font-size:1.05rem;margin-top:8px}
+  #gratisDlg .cinco{display:flex;justify-content:center;margin:18px 0 16px}
+  #gratisDlg .cinco span{width:23%;max-width:84px;aspect-ratio:1/1;border-radius:50%;overflow:hidden;border:2px solid var(--gold2);background:#221c15;margin:0 -2.2%;animation:grPop .5s cubic-bezier(.2,1.6,.4,1) both}
+  #gratisDlg .cinco img,#gratisDlg .cinco svg{width:100%;height:100%;object-fit:cover;display:block}
+  #gratisDlg .lleva{display:inline-block;background:#d62f2f;border-radius:999px;padding:10px 18px;white-space:nowrap;font-weight:800;font-size:clamp(.92rem,4.7vw,1.12rem);transform:rotate(-2deg)}
+  #gratisDlg .ahorro{margin-top:14px;font-size:1.05rem}
+  #gratisDlg .ahorro b{color:var(--gold2);font-size:1.3rem}
+  #gratisDlg #gratisOk{width:100%;min-height:56px;margin-top:16px;border-radius:14px;border:0;background:linear-gradient(100deg,#c9a45c,#f0dba6 50%,#c9a45c);color:#1a1209;font-weight:800;font-size:1.1rem;animation:grLate 1.6s ease-in-out infinite}
+  #gratisDlg #gratisOk:focus{outline:none}
+  #gratisDlg .caja>#gratisX{position:absolute;top:8px;right:8px;width:44px;height:44px;border:0;background:none;color:#fff;opacity:.75;font-size:1.3rem;z-index:1}
+  @keyframes grIn{from{transform:scale(.6);opacity:0}}
+  @keyframes grGira{to{transform:rotate(360deg)}}
+  @keyframes grBrilla{from{background-position:220% 0}to{background-position:0 0}}
+  @keyframes grPop{from{transform:scale(0)}}
+  @keyframes grLate{50%{transform:scale(1.03);box-shadow:0 0 26px #e6c98a99}}
+  @media (prefers-reduced-motion:reduce){#gratisDlg,#gratisDlg *,#gratisDlg .caja::before{animation:none!important}}
   footer{border-top:1px solid var(--line);text-align:center;color:var(--muted);font-size:.85rem;padding:24px}
   .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--gold);color:#1a1209;padding:10px 18px;border-radius:999px;font-weight:600;transition:.3s;z-index:50}
   .toast.on{transform:translateX(-50%) translateY(0)}
@@ -422,12 +439,15 @@
 </aside>
 <div class="toast" id="toast">Agregado al carrito</div>
 <dialog id="shrDlg" aria-label="Compartir"><b>Compartir</b><a class="wa" id="shrWa" href="#" target="_blank" rel="noopener">WhatsApp</a><button id="shrCopy">Copiar link</button><button id="shrX">Cerrar</button></dialog>
-<dialog id="gratisDlg" aria-labelledby="gratisTit">
-  <i>📦</i>
-  <h3 id="gratisTit">Envío gratis a sucursal</h3>
-  <p>A partir de <b id="gratisN">5</b> perfumes</p>
-  <button type="button" id="gratisOk" autofocus>Ver perfumes</button>
-</dialog>
+<dialog id="gratisDlg" aria-labelledby="gratisTit"><div class="caja">
+  <button type="button" id="gratisX" aria-label="Cerrar">✕</button>
+  <h3 id="gratisTit"><small>Envío</small>Gratis</h3>
+  <p class="suc">a sucursal de Correo Argentino 🚚</p>
+  <div class="cinco" id="gratisFotos"></div>
+  <p class="lleva">Llevando <span id="gratisN">5</span> perfumes o más</p>
+  <p class="ahorro">Te ahorrás <b id="gratisAhorro"></b></p>
+  <button type="button" id="gratisOk" autofocus>¡Quiero mi envío gratis!</button>
+</div></dialog>
 <dialog id="canalDlg" aria-label="Canal de WhatsApp">
   <div style="font-size:2.6rem" class="bell">🔔</div>
   <h3>¡Gracias por tu pedido!</h3>
@@ -1427,9 +1447,15 @@ function avisarGratis(){
   if(!promoGratis() || document.querySelector("dialog[open]") || $("#cart").classList.contains("on")) return;   // no tapar un perfume compartido ni el carrito
   try{ if(sessionStorage.getItem("pl_gratis")) return; sessionStorage.setItem("pl_gratis","1") }catch(e){}
   $("#gratisN").textContent = CONFIG.ENVIO_GRATIS_PERFUMES;
+  $("#gratisAhorro").textContent = fmt(toNum(CONFIG.ENVIO_SUCURSAL));
+  // 5 perfumes con stock, uno por marca, primero los nuevos
+  const marcas = new Set();
+  const fotos = porCatalogo[MODE].filter(p=>p.disponible && p.imagen && esPerfume(p) && !esCombo(p)).sort((a,b)=>(b.nuevoT||0)-(a.nuevoT||0))
+    .filter(p=>!marcas.has(p.marca) && marcas.add(p.marca)).slice(0,5);
+  $("#gratisFotos").innerHTML = fotos.map((p,i)=>`<span style="animation-delay:${.35+i*.15}s"><img src="${esc(p.imagen)}" alt=""></span>`).join("");
   $("#gratisDlg").showModal();
 }
-$("#gratisOk").onclick = ()=>$("#gratisDlg").close();
+$("#gratisOk").onclick = $("#gratisX").onclick = ()=>$("#gratisDlg").close();
 
 function route(){
   const mode = location.hash.replace("#","");
