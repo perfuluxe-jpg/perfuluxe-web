@@ -273,20 +273,14 @@
   #canalDlg ol li{margin:5px 0}
   #canalDlg .wa{display:block;margin-top:6px}
   #canalDlg .later{background:none;border:0;color:var(--muted);margin-top:12px;text-decoration:underline;font-size:.88rem}
-  /* Cartel de nuevos ingresos al entrar a un catálogo */
-  #nuevosDlg{margin:auto;border:1px solid var(--gold);border-radius:20px;background:radial-gradient(ellipse at top,#2a2015,var(--card) 65%);color:var(--text);width:min(420px,92vw);max-height:92vh;overflow:auto;padding:22px 18px 18px;text-align:center}
-  #nuevosDlg::backdrop{background:#000c;backdrop-filter:blur(3px)}
-  #nuevosDlg h3{font-family:"Cormorant Garamond",serif;color:var(--gold2);font-size:1.9rem;line-height:1.1;margin-bottom:14px;text-wrap:balance}
-  #nuevosDlg .minis{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 8px;cursor:pointer}
-  #nuevosDlg .mini{width:calc((100% - 16px)/3);min-width:0}
-  #nuevosDlg .mini .ft{position:relative;aspect-ratio:1/1;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#221c15}
-  #nuevosDlg .mini img,#nuevosDlg .mini svg{width:100%;height:100%;object-fit:cover;display:block}
-  #nuevosDlg .mini .mas{position:absolute;inset:0;display:grid;place-items:center;background:#000a;color:var(--gold2);font-weight:700;font-size:1.5rem}
-  #nuevosDlg .mini small{display:block;margin-top:4px;font-size:.74rem;line-height:1.2;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  #nuevosDlg .btns{display:grid;grid-template-columns:1fr 2fr;gap:8px;margin-top:16px}
-  #nuevosDlg .btns button{min-height:48px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--text);font-weight:600}
-  #nuevosDlg .btns .ver:focus{outline:none}
-  #nuevosDlg .btns .ver{background:var(--gold);border-color:var(--gold);color:#1a1209;font-weight:700}
+  /* Cartel de envío gratis al entrar al mayorista */
+  #gratisDlg{margin:auto;border:1px solid var(--gold);border-radius:20px;background:radial-gradient(ellipse at top,#2a2015,var(--card) 65%);color:var(--text);width:min(380px,90vw);padding:26px 20px 20px;text-align:center}
+  #gratisDlg::backdrop{background:#000c;backdrop-filter:blur(3px)}
+  #gratisDlg i{display:block;font-style:normal;font-size:2.8rem;line-height:1}
+  #gratisDlg h3{font-family:"Cormorant Garamond",serif;color:var(--gold2);font-size:2.3rem;line-height:1.05;margin:12px 0 8px;text-wrap:balance}
+  #gratisDlg p{font-size:1.1rem}
+  #gratisDlg button{width:100%;min-height:48px;margin-top:20px;border-radius:12px;border:0;background:var(--gold);color:#1a1209;font-weight:700}
+  #gratisDlg button:focus{outline:none}
   footer{border-top:1px solid var(--line);text-align:center;color:var(--muted);font-size:.85rem;padding:24px}
   .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--gold);color:#1a1209;padding:10px 18px;border-radius:999px;font-weight:600;transition:.3s;z-index:50}
   .toast.on{transform:translateX(-50%) translateY(0)}
@@ -428,10 +422,11 @@
 </aside>
 <div class="toast" id="toast">Agregado al carrito</div>
 <dialog id="shrDlg" aria-label="Compartir"><b>Compartir</b><a class="wa" id="shrWa" href="#" target="_blank" rel="noopener">WhatsApp</a><button id="shrCopy">Copiar link</button><button id="shrX">Cerrar</button></dialog>
-<dialog id="nuevosDlg" aria-labelledby="nuevosTit">
-  <h3 id="nuevosTit">No te pierdas lo nuevo del mercado</h3>
-  <div class="minis" id="nuevosMinis"></div>
-  <div class="btns"><button type="button" id="nuevosCerrar">Cerrar</button><button type="button" class="ver" id="nuevosVer" autofocus>Ver lo nuevo</button></div>
+<dialog id="gratisDlg" aria-labelledby="gratisTit">
+  <i>📦</i>
+  <h3 id="gratisTit">Envío gratis a sucursal</h3>
+  <p>A partir de <b id="gratisN">5</b> perfumes</p>
+  <button type="button" id="gratisOk" autofocus>Ver perfumes</button>
 </dialog>
 <dialog id="canalDlg" aria-label="Canal de WhatsApp">
   <div style="font-size:2.6rem" class="bell">🔔</div>
@@ -460,6 +455,8 @@ const CONFIG = Object.assign({
   ENVIO_DOMICILIO: 23000,     // mayorista: envío por correo a domicilio
   ENVIO_SUCURSAL_MIN: 6000,   // minorista: envío por correo a sucursal
   ENVIO_DOMICILIO_MIN: 10000, // minorista: envío por correo a domicilio
+  ENVIO_GRATIS_PERFUMES: 5,   // mayorista: desde cuántos perfumes el correo a sucursal es gratis (0 = nunca)
+  ENVIO_GRATIS_DESDE: "",     // fecha de inicio (se cambia en config.js)
   RECARGO_MINORISTA: 15000,   // solo si todavía no cargaste el catálogo minorista en el admin
   // Carrito: cuadrito que pide el WhatsApp del cliente (lo ves en el panel, "Carritos sin enviar")
   CARRITO_TITULO: "📱 Dejanos tu WhatsApp y te guardamos el carrito",
@@ -939,7 +936,7 @@ async function load(){
   products = porCatalogo[MODE];
   // Sacar del carrito lo que ya no existe y refrescar precios
   for(const id in cart) if(!products.find(p=>p.id===pid(id))) delete cart[id];
-  renderChips(); render(); renderCart(); abrirCompartido(); avisarNuevos();
+  renderChips(); render(); renderCart(); abrirCompartido(); avisarGratis();
 }
 
 /* Ilustración de frasco generada para cada perfume (se reemplaza por la foto si cargás "imagen") */
@@ -1151,7 +1148,7 @@ function renderCart(){
     <button type="button" id="keepShopping">Seguir eligiendo perfumes</button>`;
   $("#minWarn").hidden = !count || !falta;
   $("#minWarn").textContent = `El pedido ${MODE} es a partir de ${MINIMO[MODE]} perfumes. Te ${falta===1?"falta 1":"faltan "+falta}.`;
-  $("#sendWa").classList.toggle("off", !count || falta>0); updateShip();
+  $("#sendWa").classList.toggle("off", !count || falta>0); paintOpts(); updateShip();
 }
 
 function openCart(on){ $("#cart").classList.toggle("on",on); $("#overlay").classList.toggle("on",on); if(on){ $("#opts").classList.remove("pulse"); void $("#opts").offsetWidth; $("#opts").classList.add("pulse") } }
@@ -1160,8 +1157,11 @@ function toast(){ const t=$("#toast");
   t.textContent = f>0 ? `Agregado ✓ · Mínimo ${MINIMO[MODE]} perfumes: te ${f===1?"falta 1":"faltan "+f}` : "Agregado al carrito ✓";
   t.classList.add("on"); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove("on"),2200) }
 
+/* Envío gratis a sucursal: solo mayorista, desde CONFIG.ENVIO_GRATIS_PERFUMES perfumes (se cuentan igual que para el mínimo) */
+const promoGratis = () => MODE==="mayorista" && CONFIG.ENVIO_GRATIS_PERFUMES>0 && Date.now() >= new Date(CONFIG.ENVIO_GRATIS_DESDE || 0).getTime();
+const sucursalGratis = () => promoGratis() && perfumesCarrito() >= CONFIG.ENVIO_GRATIS_PERFUMES;
 const ENVIOS = {
-  sucursal:{txt:"Envío por correo a sucursal", costo:()=>toNum(MODE==="minorista" ? CONFIG.ENVIO_SUCURSAL_MIN : CONFIG.ENVIO_SUCURSAL)},
+  sucursal:{txt:"Envío por correo a sucursal", costo:()=>sucursalGratis() ? 0 : toNum(MODE==="minorista" ? CONFIG.ENVIO_SUCURSAL_MIN : CONFIG.ENVIO_SUCURSAL)},
   domicilio:{txt:"Envío por correo a domicilio", costo:()=>toNum(MODE==="minorista" ? CONFIG.ENVIO_DOMICILIO_MIN : CONFIG.ENVIO_DOMICILIO)},
   moto:{txt:"Envío por motomensajería (a coordinar)", costo:()=>0},
   retiro:{txt:"Retiro en domicilio", costo:()=>0},
@@ -1180,7 +1180,7 @@ function fillDelivery(){
 }
 function paintOpts(){
   const cur = $("#cDelivery").value;
-  $("#opts").innerHTML = OPCIONES[MODE].map(([v,ic,t,pr])=>`<button type="button" class="opt ${v===cur?"on":""}" data-opt="${v}"><i>${ic}</i><strong>${t}</strong><span>${pr || fmt(ENVIOS[v].costo())}</span></button>`).join("");
+  $("#opts").innerHTML = OPCIONES[MODE].map(([v,ic,t,pr])=>`<button type="button" class="opt ${v===cur?"on":""}" data-opt="${v}"><i>${ic}</i><strong>${t}</strong><span>${pr || (v==="sucursal" && sucursalGratis() ? "GRATIS" : fmt(ENVIOS[v].costo()))}</span></button>`).join("");
 }
 document.addEventListener("change", e=>{ if(e.target.id==="aroma") e.target.classList.remove("bad") });
 document.addEventListener("click", e=>{ const o = e.target.closest("[data-opt]"); if(!o) return;
@@ -1199,7 +1199,7 @@ function updateShip(){
   const sub = Object.keys(cart).reduce((a,id)=>{ const p=products.find(x=>x.id===pid(id)); return a + (p?priceOf(id,p)*cart[id]:0) },0);
   const envio = v ? ENVIOS[v].costo() : 0;
   $("#subtotal").textContent = fmt(sub);
-  $("#shipCost").textContent = !v ? "Elegí una opción" : envio ? fmt(envio) : (v==="moto"||v==="menvio" ? "A coordinar" : "Sin cargo");
+  $("#shipCost").textContent = !v ? "Elegí una opción" : envio ? fmt(envio) : (v==="moto"||v==="menvio" ? "A coordinar" : v==="sucursal" ? "GRATIS" : "Sin cargo");
   $("#total").textContent = fmt(sub + envio);
   updateWaLink();
 }
@@ -1217,7 +1217,7 @@ function buildMessage(){
     ...lines, ``,
     `🧴 *Cantidad de unidades: ${unidadesCarrito()}*`,
     `Subtotal: ${fmt(total)}`,
-    `Entrega: ${v?ENVIOS[v].txt:"-"}${envio?" — "+fmt(envio):""}`,
+    `Entrega: ${v?ENVIOS[v].txt:"-"}${envio?" — "+fmt(envio):v==="sucursal"?" — GRATIS":""}`,
     `*Total: ${fmt(total+envio)}*${consult?" + productos a consultar":""}${v==="moto"||v==="menvio"?" + envío a coordinar":""}`, ``,
     ...(isCorreo() ? [
       `📦 *Datos para el envío*`,
@@ -1419,27 +1419,17 @@ function abrirCompartido(){
   openDet(id);
 }
 
-/* Cartel "lo nuevo": al entrar al mayorista o al minorista, una vez por visita en cada catálogo. Si no hay nuevos ingresos no aparece. */
-let nuevosPend = false;
-function avisarNuevos(){
-  if(!nuevosPend || !porCatalogo[MODE].length) return;   // los productos todavía no cargaron: se vuelve a llamar desde load()
-  nuevosPend = false;
-  if(document.querySelector("dialog[open]") || $("#cart").classList.contains("on")) return;   // no tapar un perfume compartido ni el carrito
-  const nuevos = porCatalogo[MODE].filter(p=>p.nuevoT).sort((a,b)=>(b.disponible-a.disponible)||(!!b.imagen-!!a.imagen)||(b.nuevoT-a.nuevoT));
-  if(!nuevos.length) return;
-  try{ const k = "pl_nuevos_"+MODE; if(sessionStorage.getItem(k)) return; sessionStorage.setItem(k,"1") }catch(e){}
-  const vis = nuevos.slice(0,6), mas = nuevos.length - vis.length;
-  $("#nuevosMinis").innerHTML = vis.map((p,i)=>{ const u = mas>0 && i===vis.length-1;
-    return `<div class="mini"><div class="ft">${p.imagen?`<img src="${esc(p.imagen)}" alt="">`:bottle(p)}${u?`<span class="mas">+${mas+1}</span>`:""}</div><small>${u?"y más":esc(String(p.nombre).replace(/\s+EDP$/i,""))}</small></div>` }).join("");
-  $("#nuevosDlg").showModal();
+/* Cartel "Envío gratis a sucursal": al entrar al mayorista, una vez por visita, desde CONFIG.ENVIO_GRATIS_DESDE */
+let gratisPend = false;
+function avisarGratis(){
+  if(!gratisPend || !porCatalogo[MODE].length) return;   // los productos todavía no cargaron: se vuelve a llamar desde load()
+  gratisPend = false;
+  if(!promoGratis() || document.querySelector("dialog[open]") || $("#cart").classList.contains("on")) return;   // no tapar un perfume compartido ni el carrito
+  try{ if(sessionStorage.getItem("pl_gratis")) return; sessionStorage.setItem("pl_gratis","1") }catch(e){}
+  $("#gratisN").textContent = CONFIG.ENVIO_GRATIS_PERFUMES;
+  $("#gratisDlg").showModal();
 }
-function verNuevos(){
-  $("#nuevosDlg").close(); filter = "Nuevos"; query = ""; $("#search").value = ""; renderChips(); render();
-  $("#shopBody").scrollIntoView({behavior:"smooth", block:"start"});
-}
-$("#nuevosVer").onclick = verNuevos;
-$("#nuevosMinis").onclick = verNuevos;
-$("#nuevosCerrar").onclick = ()=>$("#nuevosDlg").close();
+$("#gratisOk").onclick = ()=>$("#gratisDlg").close();
 
 function route(){
   const mode = location.hash.replace("#","");
@@ -1458,8 +1448,8 @@ function route(){
     $("#shopBody").hidden = false; $("#soon").hidden = true;
   }
   openCart(false); if($("#det").open) $("#det").close(); window.scrollTo(0,0);
-  if($("#nuevosDlg").open) $("#nuevosDlg").close();
-  nuevosPend = inShop; avisarNuevos();
+  if($("#gratisDlg").open) $("#gratisDlg").close();
+  gratisPend = inShop; avisarGratis();
 }
 window.addEventListener("hashchange", route);
 fillDelivery();
