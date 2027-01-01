@@ -39,6 +39,7 @@ ni tu contraseña.** Yo las pongo en `config.js`.
 
 ## Costos de envío (en index.html, CONFIG)
 - Mayorista: correo a sucursal $18.000, a domicilio $23.000
+- Mayorista con 5 perfumes o más: correo a sucursal GRATIS desde el 1/1/2027 (se cambia en config.js, ENVIO_GRATIS_...)
 - Minorista: correo a sucursal $6.000, a domicilio $10.000
 
 ## Nuevos ingresos ✨
