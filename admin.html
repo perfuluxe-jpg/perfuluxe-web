@@ -248,7 +248,6 @@
   .pvpick{display:grid;gap:12px}
   .pvdol{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   .pvdol label{display:flex;flex-direction:column;gap:3px;font-size:.8rem;color:var(--muted)}
-  #pvDolar{font-size:1.4rem;font-weight:700;color:var(--gold2)}
   .pvsubir{display:grid;place-items:center;text-align:center}
   #pvImg{width:100%;border-radius:8px;border:1px solid var(--line);background:#fff}
   .pvtabla{display:flex;flex-direction:column;gap:4px}
@@ -271,6 +270,28 @@
   .pvhist h3{margin-bottom:6px}
   .pvhist > div{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--line);padding:8px 0;font-size:.9rem}
   .pvhist .btn{min-height:36px;padding:6px 12px;font-size:.85rem}
+  #pvDolar,#pcDolar{font-size:1.4rem;font-weight:700;color:var(--gold2)}
+  .pcsub{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+  .pcsub > div{display:flex;flex-direction:column;gap:5px;min-width:0}
+  .pcsub b{color:var(--gold2)}.pcsub small{color:var(--muted);font-size:.78rem;line-height:1.3}.pcsub small.mal{color:#e0b060}
+  .pcsub .btn{white-space:normal;line-height:1.15;padding:8px;font-size:.9rem}
+  .pcsub.lee .pvsubir{opacity:.45;pointer-events:none}
+  .pcchips{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+  .pcchips button{border:1px solid var(--line);background:none;color:var(--text);border-radius:99px;padding:8px 13px;font-size:.85rem}
+  .pcchips button.on{border-color:var(--gold2);color:var(--gold2);font-weight:600}
+  .pcg{margin-bottom:12px}
+  .pcg h3{margin-bottom:4px}
+  .pcr{display:grid;grid-template-columns:minmax(0,1fr) 190px 190px;gap:8px;align-items:stretch;border-top:1px solid var(--line);padding:9px 0}
+  .pcr.h{border:0;padding:0;color:var(--muted);font-size:.72rem;text-transform:uppercase;letter-spacing:.05em}.pcr.h span:nth-child(n+2){padding-left:9px}
+  .pcn{min-width:0;display:flex;flex-direction:column;gap:2px;justify-content:center}
+  .pcn b{font-weight:600}.pcn small{color:var(--muted);font-size:.76rem;line-height:1.35}.pcn .gana{color:var(--ok);font-size:.82rem;font-weight:600}.pcn .ojo{color:#e0b060}
+  .pcn button:not(.btn){align-self:flex-start;background:none;border:0;padding:4px 0;color:var(--muted);font-size:.74rem;text-decoration:underline}
+  .pcn .sn{display:flex;gap:6px;margin-top:4px}.pcn .sn .btn{min-height:36px;padding:5px 13px;font-size:.85rem}
+  .pcc{border:1px solid var(--line);border-radius:9px;padding:6px 8px;font-size:.78rem;color:var(--muted);display:flex;flex-direction:column;gap:1px;min-width:0}
+  .pcc b{color:var(--text);font-size:.98rem}.pcc .ok{color:var(--ok)}.pcc .mal{color:var(--red)}
+  .pcc.win{border-color:var(--ok);background:#0f2016}.pcc.vacio{border-style:dashed;opacity:.5}
+  .pcc i{display:none;font-style:normal;font-size:.7rem;text-transform:uppercase;letter-spacing:.05em}
+  @media(max-width:700px){ .pcr{grid-template-columns:1fr 1fr}.pcr .pcn{grid-column:1/-1}.pcr.h{display:none}.pcc i{display:block} }
   #pvTool .mbtns .btn{white-space:normal;line-height:1.15}
   @media(max-width:700px){
     .pvcat{grid-template-columns:1fr}.pvg{text-align:left}
@@ -688,8 +709,18 @@
       <button class="choice prov" data-cat="prov-drako"><b>PROVEEDOR DRAKO</b></button>
       <button class="choice prov" data-cat="prov-facundo"><b>PROVEEDOR FACUNDO</b></button>
       <button class="choice prov" data-cat="prov-gonzalo"><b>PROVEEDOR GONZALO</b></button>
+      <button class="choice prov" data-cat="prov-comparar"><b>COMPARAR PRECIOS</b></button>
     </div>
     <div id="pvPronto" class="empty" hidden>Muy pronto. Mandame una lista de este proveedor y la armamos igual que la de Gonzalo.</div>
+    <div id="pvComp" hidden>
+      <div class="rcard mform">
+        <div class="pvdol"><label>Dólar del día<input id="pcDolar" inputmode="decimal" placeholder="Ej: 1450"></label></div>
+        <div class="pcsub" id="pcSub"></div>
+        <div class="msg" id="pcMsg"></div>
+      </div>
+      <div class="pcchips" id="pcChips"></div>
+      <div id="pcLista"></div>
+    </div>
     <div id="pvTool" hidden>
       <div class="mgrid">
         <div class="rcard mform">
@@ -2020,10 +2051,10 @@ grant usage, select on sequence public.pedidos_id_seq to anon, authenticated;`;
   /* a cada precio en dólares: primero se suman los USD fijos, después el % de recargo, y recién ahí se pasa a pesos */
   const PV_FIJO = {};
   const PV_RECARGO = {};
-  const pvFijo = () => PV_FIJO[PV.prov] || 0;
-  const pvRec = () => PV_RECARGO[PV.prov] || 0;
-  const pvUsdFin = usd => (+usd||0) ? ((+usd||0) + pvFijo()) * (1 + pvRec()/100) : 0;
-  const pvC = (usd, dol) => Math.round(pvUsdFin(usd) * dol);
+  const pvFijo = (p = PV.prov) => PV_FIJO[p] || 0;
+  const pvRec = (p = PV.prov) => PV_RECARGO[p] || 0;
+  const pvUsdFin = (usd, p) => (+usd||0) ? ((+usd||0) + pvFijo(p)) * (1 + pvRec(p)/100) : 0;
+  const pvC = (usd, dol, p) => Math.round(pvUsdFin(usd, p) * dol);
   const pvRecTxt = () => [pvFijo() ? String(pvFijo()).replace(".",",") + " USD" : "", pvRec() ? String(pvRec()).replace(".",",") + "%" : ""].filter(Boolean).join(" + ");
   const TESS_URL = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
   const PV = { prov:null, d:null, listo:false };
@@ -2033,7 +2064,11 @@ grant usage, select on sequence public.pedidos_id_seq to anon, authenticated;`;
   const pvUsd = n => (Math.round(n*100)/100).toLocaleString("es-AR",{maximumFractionDigits:2});
   const pvFecha = f => f ? f.split("-").reverse().join("/") : hoy();
   const pvHoyISO = () => new Date(Date.now()-3*3600e3).toISOString().slice(0,10);
-  function pvGuardar(){ try{ localStorage.setItem(pvKey(PV.prov), JSON.stringify(PV.d)) }catch(e){ try{ const d = {...PV.d, foto:""}; localStorage.setItem(pvKey(PV.prov), JSON.stringify(d)) }catch(_){} } }
+  function pvGuardar(prov = PV.prov, d = PV.d){ try{ localStorage.setItem(pvKey(prov), JSON.stringify(d)) }catch(e){ try{ localStorage.setItem(pvKey(prov), JSON.stringify({...d, foto:""})) }catch(_){} } }
+  function pvAbrirLista(p){ let d = null; try{ d = JSON.parse(localStorage.getItem(pvKey(p))||"null") }catch(e){} return d || { fecha:"", dolar:"", filas:[], total:0, foto:"" } }
+  /* mientras se lee un archivo, la foto y los avisos van a la lista que se está leyendo aunque se cambie de pantalla */
+  const pvMsgEl = () => $(PV.lee ? PV.lee.msg : "#pvMsg");
+  function pvPonerFoto(url){ const L = PV.lee; L.d.foto = url; if(PV.d === L.d){ $("#pvImg").hidden = !url; if(url) $("#pvImg").src = url } pvGuardar(L.prov, L.d) }
   function pvHist(){ try{ return JSON.parse(localStorage.getItem(pvHKey(PV.prov))||"[]") }catch(e){ return [] } }
   function cargarTess(){
     if(window.Tesseract) return Promise.resolve();
@@ -2142,7 +2177,7 @@ grant usage, select on sequence public.pedidos_id_seq to anon, authenticated;`;
   const pvTotalMal = r => !!r.total && Math.abs(r.total - pvSuma(r)) > .02 + r.filas.reduce((a,f)=>a+(f.sub ? 0 : (+f.cant||0)*.005),0);
   /* PDF: si trae texto lo leo directo; si es escaneado, lo paso a imagen y lo leo como foto */
   async function pvPDF2(file){
-    const msg = t => { $("#pvMsg").style.color = "var(--muted)"; $("#pvMsg").textContent = t };
+    const msg = t => { pvMsgEl().style.color = "var(--muted)"; pvMsgEl().textContent = t };
     msg("Abriendo el PDF…");
     if(!window.pdfjsLib) await cargarJs("https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js");
     pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
@@ -2164,7 +2199,7 @@ grant usage, select on sequence public.pedidos_id_seq to anon, authenticated;`;
     const W = 1100, alto = hojas.reduce((a,c)=>a + Math.round(c.height*W/c.width), 0), cv = document.createElement("canvas");
     cv.width = W; cv.height = Math.min(alto, 16000); let yy = 0; const cx = cv.getContext("2d");
     hojas.forEach(c=>{ const h = Math.round(c.height*W/c.width); cx.drawImage(c, 0, yy, W, h); yy += h });
-    PV.d.foto = cv.toDataURL("image/jpeg", .7); $("#pvImg").src = PV.d.foto; $("#pvImg").hidden = false; pvGuardar();
+    pvPonerFoto(cv.toDataURL("image/jpeg", .7));
     const r = pvLeer(lineas.join("\n"));
     if(r.filas.length >= 2) return r;
     /* sin texto (escaneado): leo cada hoja como foto */
@@ -2191,7 +2226,7 @@ grant usage, select on sequence public.pedidos_id_seq to anon, authenticated;`;
     return cv.toDataURL("image/jpeg", .75);
   }
   async function pvExcel(file){
-    $("#pvMsg").style.color = "var(--muted)"; $("#pvMsg").textContent = "Abriendo el Excel…";
+    pvMsgEl().style.color = "var(--muted)"; pvMsgEl().textContent = "Abriendo el Excel…";
     if(!window.XLSX) await cargarJs("https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js");
     const wb = XLSX.read(new Uint8Array(await file.arrayBuffer()), { type:"array" });
     const res = { filas:[], total:0 }; let vista = [];
@@ -2225,13 +2260,13 @@ grant usage, select on sequence public.pedidos_id_seq to anon, authenticated;`;
         res.filas.push({ nombre, cant:q||0, usd:p, rev, ...(pvCierra(q,p,s) ? { sub:s } : {}) });
       });
     }
-    PV.d.foto = vista.length ? pvVistaTabla(vista) : ""; $("#pvImg").hidden = !PV.d.foto; if(PV.d.foto) $("#pvImg").src = PV.d.foto; pvGuardar();
+    pvPonerFoto(vista.length ? pvVistaTabla(vista) : "");
     return res;
   }
   async function pvOCR(file, img0, sinFoto){
     if(file && pvEsExcel(file)) return pvExcel(file);
     if(file && (file.type === "application/pdf" || /\.pdf$/i.test(file.name))) return pvPDF2(file);
-    const msg = t => { $("#pvMsg").style.color = "var(--muted)"; $("#pvMsg").textContent = t };
+    const msg = t => { pvMsgEl().style.color = "var(--muted)"; pvMsgEl().textContent = t };
     let img = img0;
     if(!img){
     msg("Preparando la foto…");
@@ -2242,7 +2277,7 @@ grant usage, select on sequence public.pedidos_id_seq to anon, authenticated;`;
     if(!sinFoto){
     const kk = Math.min(1, 1300/img.naturalWidth), cv = document.createElement("canvas");
     cv.width = Math.round(img.naturalWidth*kk); cv.height = Math.round(img.naturalHeight*kk); cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);
-    PV.d.foto = cv.toDataURL("image/jpeg", .72); $("#pvImg").src = PV.d.foto; $("#pvImg").hidden = false; pvGuardar();
+    pvPonerFoto(cv.toDataURL("image/jpeg", .72));
     }
     msg("Leyendo la lista… (la primera vez tarda unos segundos)");
     await cargarTess();
@@ -2406,17 +2441,134 @@ function pvMatch(nombre, prods){
       return `<div><span><b>${pvFecha(x.fecha)}</b> · dólar $ ${fmtN(pvNum(x.dolar))} · ${u} unidades</span>
         <span style="display:flex;gap:6px;flex:none"><button class="btn ghost" data-pvabrir="${i}">Abrir</button><button class="btn danger" data-pvborrar="${i}">🗑️</button></span></div>` }).join("");
   }
+  /* lee el archivo y lo guarda como lista de ese proveedor (se usa en la pantalla de cada proveedor y en Comparar precios) */
+  async function pvSubir(file, prov, d, msg){
+    const aviso = (t, c) => { $(msg).style.color = c; $(msg).textContent = t };
+    if(PV.lee) return aviso("Esperá que termine de leer la otra lista.", "#e0b060");
+    PV.lee = { prov, d, msg };
+    try{
+      const r = await pvOCR(file);
+      if(!r || !r.filas.length) return aviso("No pude leer la lista. Probá con otro archivo o cargala a mano.", "var(--red)");
+      d.filas = r.filas; d.total = r.total; pvGuardar(prov, d); if(PV.d === d) pvRender();
+      const malas = r.filas.filter(f=>f.rev).length, tMal = pvTotalMal(r), todas = r.filas.every(f=>f.sub);
+      aviso((malas || tMal ? `⚠️ ${r.filas.length} perfumes leídos.` + (malas ? ` ${malas} no cierra${malas>1?"n":""} (cantidad × precio): revisá lo que está en amarillo.` : "") + (tMal ? ` La suma da USD ${pvUsd(pvSuma(r))} y la lista dice ${pvUsd(r.total)}: fijate si falta algún perfume.` : "")
+        : `Listo: ${r.filas.length} perfumes leídos` + (todas ? " y controlados con el subtotal ✓" : ".")) + (pvNum(d.dolar) ? "" : " Poné el dólar del día."), malas || tMal ? "#e0b060" : "var(--ok)");
+      return true;
+    }catch(err){ aviso("No pude leer el archivo (" + (err.message||err) + "). Revisá la conexión e intentá de nuevo.", "var(--red)") }
+    finally{ PV.lee = null }
+  }
+
+  /* ================= COMPARAR PRECIOS: Facundo contra Gonzalo =================
+     Usa la misma lista que tiene cada proveedor. Solo se juntan solos los que son el mismo perfume sin dudas;
+     si hay duda (Parfum / EDP, edición limitada, otro tamaño, nombre distinto) se pregunta y no se marca ganador. */
+  const PC = { ver:"todos", listo:false, L:{} }, PC_P = ["facundo","gonzalo"], PC_K = "pl_prov_pares";
+  const pcTxt = s => String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim();
+  const pcPares = () => { try{ return JSON.parse(localStorage.getItem(PC_K)||"{}") }catch(e){ return {} } };
+  const pcPar = (f,g) => pcTxt(f.nombre) + "|" + pcTxt(g.nombre);
+  /* lo que hace que dos nombres parecidos sean perfumes distintos */
+  const pcSeña = s => { const t = pcTxt(s), ml = t.match(/\b(\d{2,3}) ?ml\b/);
+    return { ml: ml ? ml[1] : "", otro: [pvConc(s), pvGen(" "+t+" "), /\b(limitad[ao]|limited)\b/.test(t), /\b(kit|set|combo)\b/.test(t), /\btester\b/.test(t)].join() } };
+  function pcMismaSeña(a, b){ const x = pcSeña(a), y = pcSeña(b); return x.otro === y.otro && (!x.ml || !y.ml || x.ml === y.ml) }
+  /* 2 = seguro el mismo, 1 = puede ser (preguntar), 0 = no */
+  function pcIgual(f, g){
+    const p = pvProd(f), q = pvProd(g), a = pvNorm(f.nombre), b = pvNorm(g.nombre);
+    if(p && q){
+      if(pvPk(p) !== pvPk(q)) return 0;
+      const mt = pvToks(pvNorm(p.marca)), sin = s => pvToks(s).filter(t=>!mt.includes(t)).join("") || s.replace(/ /g,"");
+      return pcMismaSeña(f.nombre, g.nombre) && (sin(a) === sin(b) || pvDice(sin(a), sin(b)) >= .8) ? 2 : 1;
+    }
+    if(a.trim() && a.replace(/ /g,"") === b.replace(/ /g,"")) return pcMismaSeña(f.nombre, g.nombre) ? 2 : 1;
+    return pvMatch(f.nombre, [{ nombre:g.nombre, marca:"" }]) || pvMatch(g.nombre, [{ nombre:f.nombre, marca:"" }]) ? 1 : 0;
+  }
+  /* si un proveedor repite el mismo perfume, queda el más barato de los que se leyeron bien */
+  function pcUnicos(filas){
+    const m = new Map();
+    filas.filter(f=>String(f.nombre||"").trim() && +f.usd > 0).forEach(f=>{ const k = pcTxt(f.nombre), o = m.get(k);
+      if(!o || (o.rev && !f.rev) || (!!o.rev === !!f.rev && f.usd < o.usd)) m.set(k, f) });
+    return [...m.values()];
+  }
+  function pcArmar(){
+    const F = pcUnicos(PC.L.facundo.filas), G = pcUnicos(PC.L.gonzalo.filas), dicho = pcPares(), c = [];
+    F.forEach(f=>G.forEach(g=>{ const d = dicho[pcPar(f,g)]; if(d === 0) return;
+      const n = d === 1 ? 3 : pcIgual(f,g); if(n) c.push({ f, g, n, s:pvDice(pvNorm(f.nombre), pvNorm(g.nombre)) }) }));
+    c.sort((a,b)=>b.n-a.n || b.s-a.s);
+    const uf = new Set(), ug = new Set(), filas = [];
+    c.forEach(x=>{ if(uf.has(x.f) || ug.has(x.g)) return; uf.add(x.f); ug.add(x.g);
+      const a = pvUsdFin(x.f.usd,"facundo"), b = pvUsdFin(x.g.usd,"gonzalo"), dif = Math.abs(a-b);
+      filas.push({ facundo:x.f, gonzalo:x.g, dif, tipo: x.n === 1 ? "duda" : x.f.rev || x.g.rev ? "revisar" : dif < .005 ? "igual" : a < b ? "facundo" : "gonzalo" }) });
+    F.forEach(f=>{ if(!uf.has(f)) filas.push({ facundo:f, tipo:"solo-facundo" }) });
+    G.forEach(g=>{ if(!ug.has(g)) filas.push({ gonzalo:g, tipo:"solo-gonzalo" }) });
+    filas.forEach(x=>{ x.p = (x.facundo && pvProd(x.facundo)) || (x.gonzalo && pvProd(x.gonzalo)) || null; x.nom = x.p && x.tipo !== "duda" ? x.p.nombre : (x.facundo||x.gonzalo).nombre });
+    return filas.sort((a,b)=>byName(a.nom,b.nom));
+  }
+  const PC_G = [["duda","¿Es el mismo perfume?","Para confirmar"],["revisar","Precio para revisar","Para revisar"],["facundo","Más baratos con Facundo","Facundo más barato"],["gonzalo","Más baratos con Gonzalo","Gonzalo más barato"],
+    ["igual","Mismo precio","Mismo precio"],["solo-facundo","Solo los tiene Facundo","Solo Facundo"],["solo-gonzalo","Solo los tiene Gonzalo","Solo Gonzalo"]];
+  function pcCelda(x, prov, dol){
+    const f = x[prov]; if(!f) return `<div class="pcc vacio"><i>${PV_NOMBRES[prov]}</i></div>`;
+    const c = pvC(f.usd, dol, prov), p = pvProd(f), g = p && pvGan(+p.precio, c);
+    return `<div class="pcc${x.tipo === prov ? " win" : ""}"><i>${PV_NOMBRES[prov]}</i><b>USD ${pvUsd(pvUsdFin(f.usd, prov))}</b>${dol ? `<span>${fmt(c)}</span>` : ""}${g ? `<span class="${g.g>=0?"ok":"mal"}">${g.g>=0?"Ganás":"Perdés"} ${fmt(Math.abs(g.g))} (${g.pc}%)</span>` : ""}${f.rev ? `<span style="color:#e0b060">⚠️ Revisar</span>` : ""}</div>`;
+  }
+  function pcFila(x, i, dol){
+    const a = x.facundo, b = x.gonzalo, sinEdp = t => pcTxt(t).replace(/\bedp\b/g,"").trim(), distinto = f => f && sinEdp(f.nombre) !== sinEdp(x.nom);
+    const orig = x.tipo === "duda" ? `<small>Facundo: ${esc(a.nombre)}</small><small>Gonzalo: ${esc(b.nombre)}</small>`
+      : a && b ? (distinto(a) || distinto(b) ? `<small>En las listas: ${esc(a.nombre)}${pcTxt(a.nombre) !== pcTxt(b.nombre) ? " / " + esc(b.nombre) : ""}</small>` : "") : distinto(a||b) ? `<small>En la lista: ${esc((a||b).nombre)}</small>` : "";
+    return `<div class="pcr" data-i="${i}"><div class="pcn"><b>${esc(x.nom)}</b>${orig}
+      <small>${x.p ? "Mayorista " + fmt(+x.p.precio) : "No está en el catálogo"}</small>
+      ${PC_P.includes(x.tipo) ? `<span class="gana">${PV_NOMBRES[x.tipo]}: USD ${pvUsd(x.dif)} menos${dol ? ` (${fmt(Math.round(x.dif*dol))})` : ""}</span>` : ""}
+      ${x.tipo === "revisar" ? `<small class="ojo">Una fila no se leyó bien. Corregila en ${PC_P.filter(p=>x[p].rev).map(p=>`<a href="#prov-${p}" style="color:inherit">Proveedor ${PV_NOMBRES[p]}</a>`).join(" y ")}.</small>` : ""}
+      ${x.tipo === "duda" ? `<span class="sn"><button class="btn" data-pcsi>Sí, es el mismo</button><button class="btn ghost" data-pcno>No</button></span>` : a && b ? `<button data-pcno>No es el mismo perfume</button>` : ""}</div>
+      ${pcCelda(x,"facundo",dol)}${pcCelda(x,"gonzalo",dol)}</div>`;
+  }
+  function pcRender(){
+    const dol = pvNum($("#pcDolar").value), filas = PC.filas = pcArmar(), n = t => filas.filter(x=>x.tipo===t).length;
+    PC_P.forEach(p=>{ const d = PC.L[p], el = $(`#pcSub [data-pcinfo=${p}]`), mal = d.filas.length && pvTotalMal(d), rev = d.filas.filter(f=>f.rev).length;
+      el.className = mal || rev ? "mal" : "";
+      el.textContent = d.filas.length ? `${d.filas.length} perfumes · lista del ${pvFecha(d.fecha)}` + (rev ? ` · ⚠️ ${rev} para revisar` : "") + (mal ? ` · ⚠️ la suma no da con el total de la lista` : "") : "Todavía no hay lista" });
+    const hay = PC_G.filter(g=>n(g[0])); if(PC.ver !== "todos" && !n(PC.ver)) PC.ver = "todos";
+    $("#pcChips").innerHTML = filas.length ? [["todos","","Todos"]].concat(hay).map(g=>`<button data-pcver="${g[0]}" class="${PC.ver===g[0]?"on":""}">${g[2]} (${g[0]==="todos" ? filas.length : n(g[0])})</button>`).join("") : "";
+    $("#pcLista").innerHTML = filas.length ? hay.filter(g=>PC.ver==="todos" || PC.ver===g[0]).map(g=>`<div class="rcard pcg"><h3>${g[1]} (${n(g[0])})</h3><div class="pcr h"><span>Perfume</span><span>Facundo</span><span>Gonzalo</span></div>${filas.map((x,i)=>x.tipo===g[0] ? pcFila(x,i,dol) : "").join("")}</div>`).join("")
+      : `<div class="empty">Subí la lista de Facundo y la de Gonzalo.</div>`;
+  }
+  function pcInit(){
+    PC_P.forEach(p=>{ PC.L[p] = PV.lee && PV.lee.prov === p ? PV.lee.d : pvAbrirLista(p) });
+    PV.prov = null; PV.d = null;
+    if(!PC.listo){
+      PC.listo = true;
+      $("#pcSub").innerHTML = PC_P.map(p=>`<div><b>${PV_NOMBRES[p]}</b><label class="btn ghost pvsubir"><span>📎 Subir lista (foto o PDF)</span><input type="file" data-pcfile="${p}" accept="${esc($("#pvFoto").accept)}" hidden></label><small data-pcinfo="${p}"></small></div>`).join("");
+      $("#pcDolar").addEventListener("input", ()=>{ try{ localStorage.setItem("pl_prov_dolar", $("#pcDolar").value) }catch(e){} pcRender() });
+      $("#pcSub").addEventListener("change", async e=>{
+        const p = e.target.dataset.pcfile, file = e.target.files && e.target.files[0]; if(!p || !file) return; e.target.value = "";
+        const d = { ...PC.L[p], dolar:$("#pcDolar").value || PC.L[p].dolar, fecha:pvHoyISO() };
+        $("#pcSub").classList.add("lee");
+        const antes = localStorage.getItem(pvKey(p)), ok = await pvSubir(file, p, d, "#pcMsg");
+        $("#pcSub").classList.remove("lee");
+        if(ok){ PC.L[p] = d; $("#pcMsg").textContent = PV_NOMBRES[p] + ": " + $("#pcMsg").textContent }
+        else if(antes === null) localStorage.removeItem(pvKey(p)); else localStorage.setItem(pvKey(p), antes); /* no se pudo leer: queda la lista que estaba */
+        if(!$("#pvComp").hidden) pcRender();
+      });
+      $("#pcChips").addEventListener("click", e=>{ const b = e.target.closest("[data-pcver]"); if(b){ PC.ver = b.dataset.pcver; pcRender() } });
+      $("#pcLista").addEventListener("click", e=>{ const si = e.target.closest("[data-pcsi]"), no = e.target.closest("[data-pcno]"); if(!si && !no) return;
+        const x = PC.filas[+e.target.closest(".pcr").dataset.i], d = pcPares(); d[pcPar(x.facundo, x.gonzalo)] = si ? 1 : 0;
+        try{ localStorage.setItem(PC_K, JSON.stringify(d)) }catch(_){} pcRender() });
+    }
+    let dol = ""; try{ dol = localStorage.getItem("pl_prov_dolar") || "" }catch(e){}
+    $("#pcDolar").value = dol || PC.L.facundo.dolar || PC.L.gonzalo.dolar || "";
+    if(!PV.lee) $("#pcMsg").textContent = "";
+    pcRender();
+    pvCargarCatalogo().then(()=>{ if(location.hash==="#prov-comparar"){ PC_P.forEach(p=>PC.L[p].filas.forEach(f=>{ if(f.pk === "-") delete f.pk })); pcRender() } }).catch(()=>{});
+  }
   function provInit(h){
     const p = h.startsWith("prov-") ? h.slice(5) : "";
     $("#pvPick").hidden = !!p; $("#pvPronto").hidden = !p || PV_ACTIVOS.includes(p); $("#pvTool").hidden = !PV_ACTIVOS.includes(p);
-    $("#pvTitle").textContent = p ? "Proveedor " + (PV_NOMBRES[p]||p) : "Stock proveedores";
+    $("#pvComp").hidden = p !== "comparar"; if(p === "comparar") $("#pvPronto").hidden = true;
+    $("#pvTitle").textContent = p === "comparar" ? "Comparar precios" : p ? "Proveedor " + (PV_NOMBRES[p]||p) : "Stock proveedores";
     $("#backPick7").onclick = ()=>{ location.hash = p ? "proveedores" : "" };
+    if(p === "comparar") return pcInit();
     if(!PV_ACTIVOS.includes(p)) return;
     PV.prov = p;
     $("#pvSubirT").textContent = "📎 Subir la lista (foto, PDF o Excel)";
     $("#pvRecAviso").hidden = !pvRecTxt(); $("#pvRecAviso").textContent = pvRecTxt() ? `A cada precio en dólares se le suma${pvFijo() ? " "+String(pvFijo()).replace(".",",")+" USD" : ""}${pvFijo() && pvRec() ? " y después" : ""}${pvRec() ? " un "+String(pvRec()).replace(".",",")+"%" : ""}, y recién ahí se pasa a pesos.` : "";
-    try{ PV.d = JSON.parse(localStorage.getItem(pvKey(p))||"null") }catch(e){}
-    if(!PV.d) PV.d = { fecha:"", dolar:"", filas:[], total:0, foto:"" };
+    PV.d = PV.lee && PV.lee.prov === p ? PV.lee.d : pvAbrirLista(p);
     if(!PV.d.dolar){ try{ PV.d.dolar = localStorage.getItem("pl_prov_dolar")||"" }catch(e){} }
     if(!PV.d.fecha) PV.d.fecha = pvHoyISO();
     $("#pvDolar").value = PV.d.dolar; $("#pvFecha").value = PV.d.fecha;
@@ -2427,16 +2579,7 @@ function pvMatch(nombre, prods){
       $("#pvDolar").addEventListener("input", ()=>{ PV.d.dolar = $("#pvDolar").value; try{ localStorage.setItem("pl_prov_dolar", PV.d.dolar) }catch(e){} pvGuardar(); pvRender() });
       $("#pvFecha").addEventListener("change", ()=>{ PV.d.fecha = $("#pvFecha").value; pvGuardar() });
       $("#pvFoto").addEventListener("change", async e=>{
-        const f = e.target.files[0]; e.target.value = ""; if(!f) return;
-        try{
-          const r = await pvOCR(f);
-          if(!r || !r.filas.length){ $("#pvMsg").style.color = "var(--red)"; $("#pvMsg").textContent = "No pude leer la lista. Probá con otro archivo o cargala a mano."; return }
-          PV.d.filas = r.filas; PV.d.total = r.total; pvGuardar(); pvRender();
-          const malas = r.filas.filter(f=>f.rev).length, tMal = pvTotalMal(r), todas = r.filas.every(f=>f.sub);
-          $("#pvMsg").style.color = malas || tMal ? "#e0b060" : "var(--ok)";
-          $("#pvMsg").textContent = (malas || tMal ? `⚠️ ${r.filas.length} perfumes leídos.` + (malas ? ` ${malas} no cierra${malas>1?"n":""} (cantidad × precio): revisá lo que está en amarillo.` : "") + (tMal ? ` La suma da USD ${pvUsd(pvSuma(r))} y la lista dice ${pvUsd(r.total)}: fijate si falta algún perfume.` : "")
-            : `Listo: ${r.filas.length} perfumes leídos` + (todas ? " y controlados con el subtotal ✓" : ".")) + (pvNum(PV.d.dolar) ? "" : " Poné el dólar del día.");
-        }catch(err){ $("#pvMsg").style.color = "var(--red)"; $("#pvMsg").textContent = "No pude leer el archivo (" + (err.message||err) + "). Revisá la conexión e intentá de nuevo." }
+        const f = e.target.files[0]; e.target.value = ""; if(f) await pvSubir(f, PV.prov, PV.d, "#pvMsg");
       });
       $("#pvTabla").addEventListener("input", e=>{
         const r = e.target.closest(".pvr"), k = e.target.dataset.k; if(!r || !k) return;
