@@ -938,17 +938,20 @@ async function load(){
   const minKeys = new Set(minRows.map(kMM));
   const gemeloMay = m => mayMap.get(kMM(m)) || (m.imagen && fotoMin.get(m.imagen)===1 && mayPorFoto.has(m.imagen) && !minKeys.has(kMM(mayPorFoto.get(m.imagen))) ? mayPorFoto.get(m.imagen) : null);
   const R2 = toNum(CONFIG.RECARGO_MINORISTA), regMin = p => { const r = Math.max(toNum(p.precio), toNum(p.precio_antes)); return r ? r + R2 : 0 };
-  /* Mayorista = fuente: stock, nuevo ingreso y precio (precio normal del Mayorista + recargo; si el Minorista tiene su propia oferta y sigue siendo más barata, se mantiene) */
+  /* Mayorista = fuente: stock, nuevo ingreso y precio (precio normal del Mayorista + recargo; si el Minorista tiene su propia oferta y sigue siendo más barata, se mantiene).
+     Lo que está en oferta en el Mayorista también lo está en el Minorista: precio de oferta + recargo. Los combos no. */
+  const ofMin = M => { const p = toNum(M.precio), a = toNum(M.precio_antes); return a > p && p > 0 ? p + R2 : 0 };
   const enMinSec = p => SECCIONES_MINORISTA.includes(secOf(p));
   minRows = minRows.map(m=>{ const M = esCombo(m) ? null : gemeloMay(m); if(!M) return m;
     const out = {...m, stock:M.stock, nuevo_desde:M.nuevo_desde||null};
     const nuevo = enMinSec(M) ? regMin(M) : 0;
     if(nuevo){ const p = toNum(m.precio), a = toNum(m.precio_antes);
-      if(a > p && p > 0 && p < nuevo){ out.precio_antes = nuevo } else { out.precio = nuevo; out.precio_antes = 0 } }
+      if(a > p && p > 0 && p < nuevo){ out.precio_antes = nuevo } else { out.precio = nuevo; out.precio_antes = 0 }
+      const o = ofMin(M); if(o && o < toNum(out.precio)){ out.precio = o; out.precio_antes = nuevo } }
     else if(!toNum(m.precio)) out.precio = regMin(M);
     return out });
   const enMin = new Set(minRows.map(m=>{ const M = esCombo(m) ? null : gemeloMay(m); return M ? kMM(M) : kMM(m) }));
-  for(const M of mayMap.values()) if(nuevoDesde(M) && !enMin.has(kMM(M))) minRows.push({...M, id:"x"+M.id, catalogo:"minorista", precio:regMin(M), precio_antes:0});
+  for(const M of mayMap.values()) if((nuevoDesde(M) || ofMin(M)) && !enMin.has(kMM(M))) minRows.push({...M, id:"x"+M.id, catalogo:"minorista", precio:ofMin(M)||regMin(M), precio_antes:ofMin(M)?regMin(M):0});
   porCatalogo.minorista = prep(minRows, "m").filter(p=>SECCIONES_MINORISTA.includes(secOf(p)));
   products = porCatalogo[MODE];
   // Sacar del carrito lo que ya no existe y refrescar precios

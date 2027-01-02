@@ -944,8 +944,9 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
   const estadoOk = (i,e) => !e || (e==="con"&&i.stock) || (e==="sin"&&!i.stock) || (e==="oferta"&&Number(i.precio_antes)>Number(i.precio)) || (e==="sinprecio"&&!Number(i.precio)) || (e==="nuevo"&&nuevoHasta(i)) || (e.startsWith("s:")&&secName(i)===e.slice(2));
   function render(){
     const q = $("#q").value.toLowerCase(), m = $("#fMarca").value, e = $("#fEstado").value;
-    const list = items.filter(i => (!m || i.marca===m) && estadoOk(i,e) && (!q || (i.nombre+" "+i.marca).toLowerCase().includes(q)));
-    $("#stats").textContent = `Catálogo ${CAT}: ${items.length} perfumes · ${items.filter(i=>!i.stock).length} sin stock · ${items.filter(i=>!Number(i.precio)).length} sin precio · ${items.filter(i=>Number(i.precio_antes)>Number(i.precio)).length} en oferta` + (hasNuevoCol ? ` · ${items.filter(nuevoHasta).length} nuevos ingresos` : "");
+    const her = CAT==="minorista" ? ofertasHeredadas(all) : new Map(), vistos = items.map(i=>her.has(i.id) ? {...i, ...her.get(i.id)} : i);
+    const list = vistos.filter(i => (!m || i.marca===m) && estadoOk(i,e) && (!q || (i.nombre+" "+i.marca).toLowerCase().includes(q)));
+    $("#stats").textContent = `Catálogo ${CAT}: ${items.length} perfumes · ${items.filter(i=>!i.stock).length} sin stock · ${items.filter(i=>!Number(i.precio)).length} sin precio · ${vistos.filter(i=>Number(i.precio_antes)>Number(i.precio)).length} en oferta` + (hasNuevoCol ? ` · ${items.filter(nuevoHasta).length} nuevos ingresos` : "");
     if(!items.length){
       $("#list").innerHTML = `<div class="empty">Todavía no hay perfumes cargados en el catálogo ${CAT}.</div>`; return;
     }
@@ -966,7 +967,7 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
             <button type="button" class="btn ghost copyAro" data-copy="${i.id}">Copiar esta lista a los demás decants ${/alta gama|caro/i.test(i.nombre)?"de perfume caro":"de perfume económico"}</button></label>` : ""}
           <div class="actions">
             <label class="stock"><input type="checkbox" data-f="stock" ${i.stock?"checked":""}> Hay stock</label>
-            <label class="stock oferta"><input type="checkbox" data-f="oferta" ${Number(i.precio_antes)>Number(i.precio)&&Number(i.precio)>0?"checked":""}> 🔥 En ofertas${Number(i.precio_antes)>Number(i.precio)&&Number(i.precio)>0?` <small>-${Math.round((1-Number(i.precio)/Number(i.precio_antes))*100)}%</small>`:Number(i.precio_antes)>0?` <small>⚠ "Precio antes" tiene que ser mayor que "Precio"</small>`:""}</label>
+            <label class="stock oferta"><input type="checkbox" data-f="oferta" ${Number(i.precio_antes)>Number(i.precio)&&Number(i.precio)>0?"checked":""}> 🔥 En ofertas${Number(i.precio_antes)>Number(i.precio)&&Number(i.precio)>0?` <small>-${Math.round((1-Number(i.precio)/Number(i.precio_antes))*100)}%</small>`:Number(i.precio_antes)>0?` <small>⚠ "Precio antes" tiene que ser mayor que "Precio"</small>`:""}${her.has(i.id)?` <small>viene del Mayorista</small>`:""}</label>
             ${hasNuevoCol ? `<label class="stock nuevo"><input type="checkbox" data-f="nuevo" ${nuevoHasta(i)?"checked":""}> ✨ Nuevo ingreso${nuevoHasta(i)?` <small>hasta el ${nuevoHasta(i).toLocaleDateString("es-AR",{day:"numeric",month:"numeric"})}</small>`:""}</label>` : ""}
             <span class="saved" data-saved="${i.id}"></span>
             <button class="btn danger" data-del="${i.id}">Borrar</button>
@@ -1021,8 +1022,9 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
   /* GEMELO: el mismo perfume en el otro catálogo. Busca por marca + nombre (sin tildes, mayúsculas ni signos);
      si no lo encuentra (por ej. le cambiaron el nombre en un solo lado), busca por la misma foto */
   const nk = s => String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim();
+  const TODOS = () => all;
   const kTw = r => nk(r.marca)+"|"+nk(r.nombre);
-  function gemelo(it){
+  function gemelo(it, all = TODOS()){
     if(!it || !hasCatCol) return null;
     const otro = catOf(it)==="mayorista" ? "minorista" : "mayorista";
     const cands = all.filter(i=>i.id!=it.id && catOf(i)===otro && !esCombo(i));
@@ -1042,6 +1044,21 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
     if(a > p && p > 0) return a===nuevo ? null : (p < nuevo ? {precio_antes:nuevo} : {precio:nuevo, precio_antes:0});
     return p===nuevo && !a ? null : {precio:nuevo, precio_antes:0};
   }
+  /* OFERTAS del Mayorista -> también en el Minorista: precio de oferta + RECARGO (igual que en la tienda).
+     Se calcula al mostrar y no se guarda en la base: cuando termina la oferta del Mayorista, termina sola acá.
+     Si el Minorista tiene una oferta propia más barata, queda la propia. Devuelve Map(id minorista -> {precio, precio_antes}) */
+  const ofertaMin = M => Number(M.precio)>0 && Number(M.precio_antes)>Number(M.precio) ? Number(M.precio) + RECARGO : 0;
+  function ofertasHeredadas(lista){
+    const r = new Map();
+    for(const M of lista){
+      const o = vaAlMin(M) ? ofertaMin(M) : 0; if(!o) continue;
+      const m = gemelo(M, lista); if(!m) continue;
+      const propia = Number(m.precio_antes)>Number(m.precio) && Number(m.precio)>0 && Number(m.precio)<=o;
+      if(!propia) r.set(m.id, {precio:o, precio_antes:precioMin(M)});
+    }
+    return r;
+  }
+  const conOfertas = lista => { const h = ofertasHeredadas(lista); return lista.map(i=>h.has(i.id) ? {...i, ...h.get(i.id)} : i) };
   const copiaMin = M => ({ nombre:M.nombre, marca:M.marca, ml:M.ml||"", categoria:M.categoria||"", descripcion:M.descripcion||"", imagen:M.imagen||"", stock:!!M.stock,
     precio:precioMin(M), precio_antes:0, catalogo:"minorista", ...(hasNuevoCol ? {nuevo_desde:M.nuevo_desde===undefined ? new Date().toISOString() : M.nuevo_desde} : {}) });
   const vaAlMin = M => hasCatCol && catOf(M)==="mayorista" && !esCombo(M) && SEC_MIN.includes(secName(M));
@@ -1073,14 +1090,14 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
   }
   function faltanMin(){
     if(!hasCatCol || !hasNuevoCol) return [];
-    return all.filter(M => { if(!vaAlMin(M) || !nuevoHasta(M)) return false; const m = gemelo(M); return !m || (!Number(m.precio) && precioMin(M)) });
+    return all.filter(M => { if(!vaAlMin(M) || !(nuevoHasta(M) || ofertaMin(M))) return false; const m = gemelo(M); return !m || (!Number(m.precio) && precioMin(M)) });
   }
   function checkMin(){
     const box = $("#minSync"); if(!box) return;
     const d = faltanMin();
     if(!d.length){ box.hidden = true; return }
     box.hidden = false;
-    box.innerHTML = `<div><b>${d.length} nuevo${d.length>1?"s":""} ingreso${d.length>1?"s":""} del Mayorista sin pasar al Minorista.</b><br><small>${d.slice(0,8).map(M=>esc(M.marca+" · "+M.nombre)+" → "+(precioMin(M)?fmt(precioMin(M)):"sin precio")).join("<br>")}${d.length>8?`<br>… y ${d.length-8} más`:""}</small></div>
+    box.innerHTML = `<div><b>${d.length} perfume${d.length>1?"s":""} del Mayorista (nuevos u ofertas) sin pasar al Minorista.</b><br><small>${d.slice(0,8).map(M=>esc(M.marca+" · "+M.nombre)+" → "+(precioMin(M)?fmt(precioMin(M)):"sin precio")).join("<br>")}${d.length>8?`<br>… y ${d.length-8} más`:""}</small></div>
       <div class="row2"><button class="btn" id="minGo">Pasarlos al Minorista (+${fmt(RECARGO)})</button></div><div class="msg" id="minMsg"></div>`;
     $("#minGo").onclick = async ()=>{
       $("#minGo").disabled = true; $("#minMsg").textContent = "Guardando…"; let fails = 0;
@@ -1094,7 +1111,9 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
     const f = e.target.dataset.f; if(!f) return;
     const id = e.target.closest(".row").dataset.id;
     if(f==="oferta"){ /* 🔥 Ofertas manual: tilde -> pide el precio con oferta; sin tilde -> vuelve al precio normal */
-      const it = items.find(i=>i.id==id); const reg = Math.max(Number(it.precio)||0, Number(it.precio_antes)||0);
+      const it = items.find(i=>i.id==id);
+      if(!e.target.checked && CAT==="minorista" && ofertasHeredadas(all).has(it.id)){ e.target.checked = true; alert("Esta oferta viene del Mayorista. Para sacarla, destildala en el Mayorista."); return }
+      const reg = Math.max(Number(it.precio)||0, Number(it.precio_antes)||0);
       if(e.target.checked){
         const r = prompt(`${it.nombre}\nPrecio normal: ${fmt(reg)}\n\n¿Precio CON oferta?`, "");
         const of = toNum(r||"");
@@ -1116,7 +1135,9 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
     if((f==="nombre"||f==="marca") && !v){ e.target.value = items.find(i=>i.id==id)[f]; return }
     /* el gemelo se busca ANTES de guardar (si cambiás el nombre, después ya no coincide) */
     const M0 = all.find(i=>i.id==id), tw0 = M0 && catOf(M0)==="mayorista" && !esCombo(M0) ? gemelo(M0) : null;
-    save(id, {[f]:v}).then(async err=>{
+    /* precio más barato escrito a mano sobre una oferta heredada = oferta propia del Minorista */
+    const her0 = CAT==="minorista" && f==="precio" && v>0 ? ofertasHeredadas(all).get(M0 && M0.id) : null;
+    save(id, her0 && v < her0.precio ? {precio:v, precio_antes:her0.precio_antes} : {[f]:v}).then(async err=>{
       const M = all.find(i=>i.id==id);
       if(err || !M) return;
       const tag = document.querySelector(`[data-saved="${id}"]`);
@@ -1128,7 +1149,7 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
       /* Mayorista -> Minorista: precio normal + RECARGO, en TODOS los perfumes */
       if(!(f==="precio"||f==="precio_antes") || !vaAlMin(M)) return;
       const tw = tw0 || gemelo(M);
-      if(!tw){ if(nuevoHasta(M)){ await pasarAlMin(M); checkMin() } return }
+      if(!tw){ if(nuevoHasta(M) || ofertaMin(M)){ await pasarAlMin(M); checkMin() } return }
       const patch = patchPrecioMin(M, tw);
       if(patch){
         const { error } = await sb.from("productos").update(patch).eq("id", tw.id);
@@ -1360,7 +1381,7 @@ if(!C.SUPABASE_URL || !C.SUPABASE_KEY || !window.supabase){
     rPendiente = false;
     $("#rMsg").textContent = "";
     const { data } = await sb.from("productos").select("*");
-    R.prods = (data||[]).sort((a,b)=>byName(a.marca,b.marca)||byName(a.nombre,b.nombre));
+    R.prods = conOfertas(data||[]).sort((a,b)=>byName(a.marca,b.marca)||byName(a.nombre,b.nombre));
     rSearch(); rRender(); rHist();
   }
   const rCatProds = () => R.prods.filter(p=>catOf(p)===$("#rCat").value);
@@ -1804,7 +1825,7 @@ grant usage, select on sequence public.pedidos_id_seq to anon, authenticated;`;
   async function pedidosInit(id){
     if(!pReady){ pReady = true; pBind() }
     $("#pMsg").textContent = "";
-    if(!P.prods.length){ const { data } = await sb.from("productos").select("*"); P.prods = (data||[]).sort((a,b)=>byName(a.marca,b.marca)||byName(a.nombre,b.nombre)) }
+    if(!P.prods.length){ const { data } = await sb.from("productos").select("*"); P.prods = conOfertas(data||[]).sort((a,b)=>byName(a.marca,b.marca)||byName(a.nombre,b.nombre)) }
     await pCargarLista();
     if(id){ const r = P.list.find(x=>x.id===id) || (await sb.from("pedidos").select("*").eq("id",id).single()).data; if(r) return pAbrir(r) }
     $("#pEdit").hidden = true; $("#pLista").hidden = false; P.cur = null;
