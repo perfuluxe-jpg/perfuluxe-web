@@ -292,7 +292,7 @@
   .pcc.win{border-color:var(--ok);background:#0f2016}.pcc.vacio{border-style:dashed;opacity:.5}
   .pcc i{display:none;font-style:normal;font-size:.7rem;text-transform:uppercase;letter-spacing:.05em}
   @media(max-width:700px){ .pcr{grid-template-columns:1fr 1fr}.pcr .pcn{grid-column:1/-1}.pcr.h{display:none}.pcc i{display:block} }
-  #pvTool .mbtns .btn{white-space:normal;line-height:1.15}
+  #pvTool .mbtns .btn,#pcBtns .mbtns .btn{white-space:normal;line-height:1.15}
   @media(max-width:700px){
     .pvcat{grid-template-columns:1fr}.pvg{text-align:left}
     .pvr{grid-template-columns:52px 64px minmax(0,1fr) 26px;row-gap:3px;padding:6px 0;border-bottom:1px solid var(--line)}
@@ -309,6 +309,7 @@
   .pv-hoja .n{text-align:right;white-space:nowrap}.pv-hoja .c{text-align:center}
   .pv-hoja tr.tot td{font-weight:700;border-top:1.2pt solid #111;font-size:11pt}
   .pv-hoja tr{page-break-inside:avoid}
+  .pv-hoja.pc tr.g td{background:#eee;font-weight:700;-webkit-print-color-adjust:exact;print-color-adjust:exact}.pv-hoja.pc tr.g{page-break-after:avoid}.pv-hoja.pc table{table-layout:fixed;font-size:7.4pt}.pv-hoja.pc th{font-size:7pt;padding:3px;white-space:normal}.pv-hoja.pc td{padding:2px 3px}
   #printArea{display:none}
   @page{size:A4;margin:12mm}
   @media print{
@@ -717,6 +718,16 @@
         <div class="pvdol"><label>Dólar del día<input id="pcDolar" inputmode="decimal" placeholder="Ej: 1450"></label></div>
         <div class="pcsub" id="pcSub"></div>
         <div class="msg" id="pcMsg"></div>
+      </div>
+      <div class="rcard" id="pcBtns" style="margin-top:12px" hidden>
+        <div class="mbtns">
+          <button class="btn" id="pcPdf">📄 Descargar PDF</button>
+          <button class="btn ghost" id="pcPrint">🖨️ Imprimir</button>
+          <button class="btn ghost" id="pcCopy">📋 Copiar para Excel</button>
+          <button class="btn ghost" id="pcSave">💾 Guardar las 2 listas</button>
+          <button class="btn danger" id="pcClear" style="grid-column:1/-1">Borrar todo</button>
+        </div>
+        <div class="msg" id="pcMsg2"></div>
       </div>
       <div class="pcchips" id="pcChips"></div>
       <div id="pcLista"></div>
@@ -2525,15 +2536,70 @@ function pvMatch(nombre, prods){
       el.className = mal || rev ? "mal" : "";
       el.textContent = d.filas.length ? `${d.filas.length} perfumes · lista del ${pvFecha(d.fecha)}` + (rev ? ` · ⚠️ ${rev} para revisar` : "") + (mal ? ` · ⚠️ la suma no da con el total de la lista` : "") : "Todavía no hay lista" });
     const hay = PC_G.filter(g=>n(g[0])); if(PC.ver !== "todos" && !n(PC.ver)) PC.ver = "todos";
+    $("#pcBtns").hidden = !filas.length;
     $("#pcChips").innerHTML = filas.length ? [["todos","","Todos"]].concat(hay).map(g=>`<button data-pcver="${g[0]}" class="${PC.ver===g[0]?"on":""}">${g[2]} (${g[0]==="todos" ? filas.length : n(g[0])})</button>`).join("") : "";
     $("#pcLista").innerHTML = filas.length ? hay.filter(g=>PC.ver==="todos" || PC.ver===g[0]).map(g=>`<div class="rcard pcg"><h3>${g[1]} (${n(g[0])})</h3><div class="pcr h"><span>Perfume</span><span>Facundo</span><span>Gonzalo</span></div>${filas.map((x,i)=>x.tipo===g[0] ? pcFila(x,i,dol) : "").join("")}</div>`).join("")
       : `<div class="empty">Subí la lista de Facundo y la de Gonzalo.</div>`;
+  }
+  /* lo que se ve en pantalla (con el filtro elegido), para imprimir, PDF y Excel */
+  function pcTabla(dol){
+    const usd = (x,p) => x[p] ? pvUsdFin(x[p].usd, p) : null, cos = (x,p) => x[p] ? pvC(x[p].usd, dol, p) : null;
+    const gan = (x,p) => { const q = x[p] && pvProd(x[p]); return q ? pvGan(+q.precio, cos(x,p)) : null };
+    return PC_G.filter(g=>PC.ver==="todos" || PC.ver===g[0]).map(g=>({ tit:g[1], filas: PC.filas.filter(x=>x.tipo===g[0]).map(x=>({
+      nom: x.tipo === "duda" ? x.facundo.nombre + " / " + x.gonzalo.nombre : x.nom, may: x.p ? +x.p.precio : null, tipo: x.tipo,
+      fu: usd(x,"facundo"), fc: cos(x,"facundo"), fg: gan(x,"facundo"), gu: usd(x,"gonzalo"), gc: cos(x,"gonzalo"), gg: gan(x,"gonzalo"),
+      conv: PC_P.includes(x.tipo) ? PV_NOMBRES[x.tipo] : x.tipo === "igual" ? "Igual" : x.tipo === "duda" ? "Confirmar" : x.tipo === "revisar" ? "Revisar" : "" })) })).filter(g=>g.filas.length);
+  }
+  const PC_COL = ["Perfume","Mayorista $","Facundo USD","Facundo $","Ganancia","Gonzalo USD","Gonzalo $","Ganancia","Más barato"];
+  const pcCeldas = f => { const $$ = n => n === null ? "" : "$ " + fmtN(n), u = n => n === null ? "" : pvUsd(n), g = x => x ? $$(x.g) + " (" + x.pc + "%)" : "";
+    return [f.nom, $$(f.may), u(f.fu), $$(f.fc), g(f.fg), u(f.gu), $$(f.gc), g(f.gg), f.conv] };
+  function pcHoja(dol){
+    return `<div class="pv-hoja pc"><h1>PERFU LUXE</h1><div class="sub"><b>Comparación de precios · Facundo y Gonzalo</b><span>${hoy()} · Dólar: $ ${fmtN(dol)}</span></div>
+      <table><colgroup>${[22.5,9,7,9.5,13.5,7,9.5,13.5,8.5].map(w=>`<col style="width:${w}%">`).join("")}</colgroup><thead><tr>${PC_COL.map((c,i)=>`<th${i ? ' class="n"' : ""}>${c}</th>`).join("")}</tr></thead><tbody>${pcTabla(dol).map(g=>`<tr class="g"><td colspan="9">${g.tit} (${g.filas.length})</td></tr>` +
+        g.filas.map(f=>`<tr>${pcCeldas(f).map((c,i)=>{ const win = (f.tipo==="facundo" && (i===2||i===3)) || (f.tipo==="gonzalo" && (i===5||i===6)) || i===8; return `<td${i ? ' class="n"' : ""}>${win ? `<b>${esc(c)}</b>` : esc(c)}</td>` }).join("")}</tr>`).join("")).join("")}</tbody></table></div>`;
+  }
+  async function pcPDF(dol){
+    if(!window.jspdf) await cargarJs("https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js");
+    if(!(window.jspdf.jsPDF.API||{}).autoTable) await cargarJs("https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js");
+    const doc = new window.jspdf.jsPDF({ unit:"mm", format:"a4" }), body = [];
+    pcTabla(dol).forEach(g=>{ body.push([{ content:`${g.tit} (${g.filas.length})`, colSpan:9, styles:{ fontStyle:"bold", fillColor:[235,235,235], halign:"left" } }]);
+      g.filas.forEach(f=>body.push(pcCeldas(f).map((c,i)=>({ content:c, styles:{ ...((f.tipo==="facundo" && (i===2||i===3)) || (f.tipo==="gonzalo" && (i===5||i===6)) || i===8 ? { fontStyle:"bold" } : {}), ...((i===4||i===7) && /^\$ -/.test(c) ? { textColor:[190,30,30] } : {}) } })))) });
+    doc.setFont("helvetica","bold"); doc.setFontSize(18); doc.text("PERFU LUXE", 10, 16);
+    doc.setFontSize(11); doc.text("Comparación de precios · Facundo y Gonzalo", 10, 23);
+    doc.setFont("helvetica","normal"); doc.text(`${hoy()}  ·  Dólar: $ ${fmtN(dol)}`, 200, 23, { align:"right" });
+    doc.autoTable({ startY:27, margin:{ left:10, right:10 }, theme:"grid", head:[PC_COL.map((c,i)=>i ? c : { content:c, styles:{ halign:"left" } })], body, rowPageBreak:"avoid",
+      styles:{ fontSize:7.5, cellPadding:1.1, textColor:20, lineColor:150, lineWidth:.2, halign:"right" }, headStyles:{ fillColor:[235,235,235], textColor:20, fontStyle:"bold" },
+      columnStyles:{ 0:{ halign:"left", cellWidth:44 }, 1:{cellWidth:18}, 2:{cellWidth:15}, 3:{cellWidth:18}, 4:{cellWidth:23}, 5:{cellWidth:15}, 6:{cellWidth:18}, 7:{cellWidth:23}, 8:{cellWidth:16} } });
+    doc.save(`Comparacion Facundo y Gonzalo ${pvFecha(pvHoyISO()).replace(/\//g,"-")}.pdf`);
+  }
+  function pcBotones(){
+    const m = (t, c = "var(--red)") => { $("#pcMsg2").style.color = c; $("#pcMsg2").textContent = t };
+    const dolar = () => { const d = pvNum($("#pcDolar").value); if(!d){ m("Poné el dólar del día."); $("#pcDolar").focus() } return d };
+    $("#pcPrint").onclick = ()=>{ const d = dolar(); if(!d) return; m(""); $("#printArea").innerHTML = pcHoja(d); setTimeout(()=>window.print(), 100) };
+    $("#pcPdf").onclick = async ()=>{ const d = dolar(); if(!d) return; m("Armando el PDF…", "var(--muted)");
+      try{ await pcPDF(d); m("PDF descargado.", "var(--ok)") }catch(e){ m("No se pudo armar el PDF (" + (e.message||e) + "). Probá con Imprimir.") } };
+    $("#pcCopy").onclick = async ()=>{ const d = dolar(); if(!d) return; const u = n => n === null ? "" : String(Math.round(n*100)/100).replace(".",","), v = n => n ?? "";
+      const t = [PC_COL.join("\t")].concat(pcTabla(d).flatMap(g=>g.filas.map(f=>[f.nom, v(f.may), u(f.fu), v(f.fc), v(f.fg?.g), u(f.gu), v(f.gc), v(f.gg?.g), f.conv].join("\t")))).join("\n");
+      try{ await navigator.clipboard.writeText(t); m("Copiado. Pegalo en el Excel (una columna por dato).", "var(--ok)") }catch(e){ m("No se pudo copiar en este navegador.") } };
+    $("#pcSave").onclick = async ()=>{
+      if(PV.lee) return m("Esperá que termine de leer la lista.", "#e0b060");
+      const L = PC_P.filter(p=>PC.L[p].filas.length).map(p=>({ proveedor:p, fecha:PC.L[p].fecha || pvHoyISO(), dolar:pvNum(PC.L[p].dolar) || pvNum($("#pcDolar").value), filas:PC.L[p].filas, total:PC.L[p].total||0, foto:PC.L[p].foto||null }));
+      m("Guardando…", "var(--muted)");
+      const { error } = await sb.from(PVT).upsert(L, { onConflict:"proveedor,fecha" });
+      if(error) return m("No se pudo guardar: " + error.message);
+      m("Guardado en " + L.map(x=>`Proveedor ${PV_NOMBRES[x.proveedor]} (${pvFecha(x.fecha)})`).join(" y ") + ".", "var(--ok)") };
+    $("#pcClear").onclick = e=>{ const b = e.currentTarget;
+      if(PV.lee) return m("Esperá que termine de leer la lista.", "#e0b060");
+      if(!b.classList.contains("sure")){ b.classList.add("sure"); b.textContent = "¿Seguro? También se borran en Proveedor Facundo y Proveedor Gonzalo. Tocá otra vez"; setTimeout(()=>{ b.classList.remove("sure"); b.textContent = "Borrar todo" }, 6000); return }
+      b.classList.remove("sure"); b.textContent = "Borrar todo";
+      PC_P.forEach(p=>{ PC.L[p] = { fecha:pvHoyISO(), dolar:PC.L[p].dolar, filas:[], total:0, foto:"" }; pvGuardar(p, PC.L[p]) });
+      PC.ver = "todos"; m(""); $("#pcMsg").textContent = ""; pcRender() };
   }
   function pcInit(){
     PC_P.forEach(p=>{ PC.L[p] = PV.lee && PV.lee.prov === p ? PV.lee.d : pvAbrirLista(p) });
     PV.prov = null; PV.d = null;
     if(!PC.listo){
-      PC.listo = true;
+      PC.listo = true; pcBotones();
       $("#pcSub").innerHTML = PC_P.map(p=>`<div><b>${PV_NOMBRES[p]}</b><label class="btn ghost pvsubir"><span>📎 Subir lista (foto o PDF)</span><input type="file" data-pcfile="${p}" accept="${esc($("#pvFoto").accept)}" hidden></label><small data-pcinfo="${p}"></small></div>`).join("");
       $("#pcDolar").addEventListener("input", ()=>{ try{ localStorage.setItem("pl_prov_dolar", $("#pcDolar").value) }catch(e){} pcRender() });
       $("#pcSub").addEventListener("change", async e=>{
@@ -2554,6 +2620,7 @@ function pvMatch(nombre, prods){
     let dol = ""; try{ dol = localStorage.getItem("pl_prov_dolar") || "" }catch(e){}
     $("#pcDolar").value = dol || PC.L.facundo.dolar || PC.L.gonzalo.dolar || "";
     if(!PV.lee) $("#pcMsg").textContent = "";
+    $("#pcMsg2").textContent = "";
     pcRender();
     pvCargarCatalogo().then(()=>{ if(location.hash==="#prov-comparar"){ PC_P.forEach(p=>PC.L[p].filas.forEach(f=>{ if(f.pk === "-") delete f.pk })); pcRender() } }).catch(()=>{});
   }
